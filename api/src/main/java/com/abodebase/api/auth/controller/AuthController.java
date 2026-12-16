@@ -131,6 +131,11 @@ public class AuthController {
             // Successful login clears previous failed attempts.
             loginAttemptService.resetAttempts(loginKey);
 
+            // Change the session ID so one known before login stops working.
+            if (httpRequest.getSession(false) != null) {
+                httpRequest.changeSessionId();
+            }
+
             var securityContext =
                 org.springframework.security.core.context.SecurityContextHolder
                     .createEmptyContext();

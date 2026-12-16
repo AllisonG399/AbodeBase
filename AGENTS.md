@@ -100,7 +100,6 @@ The planning checklist marks some of these done, but the code does not support t
 
 1. **No way to get a CSRF token.** Nothing exposes one to the browser, so `web` cannot log in or register. Tests hide this by using `csrf()`.
 2. **No CORS configuration** for `localhost:3000`. Use explicit origins with credentials, never `*`. A same-origin Next.js proxy would avoid the need for it.
-3. **Session ID is not changed at login.** The controller authenticates manually, which bypasses Spring's session-fixation protection.
 
 **Fix before calling accounts finished**
 

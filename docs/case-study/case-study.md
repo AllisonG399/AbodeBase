@@ -730,7 +730,7 @@ Rules and permissions are tested automatically, because they are easy to break u
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 85 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
+There are 86 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -741,7 +741,6 @@ There are 85 automated test methods as of 2026-12-16. They currently share the d
 | Issue | Impact | Planned fix |
 |---|---|---|
 | The browser cannot get a CSRF token, and CORS is not set up | The website cannot log in | Milestone 1 |
-| The session ID does not change at login | Session fixation risk | Milestone 1 |
 | Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
 | The admin can delete their own account | The site could lose its only admin | Milestone 1 |
 
