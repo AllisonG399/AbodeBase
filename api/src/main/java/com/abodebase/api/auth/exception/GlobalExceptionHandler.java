@@ -2,7 +2,6 @@ package com.abodebase.api.auth.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -28,12 +27,13 @@ public class GlobalExceptionHandler {
     // ============================================
 
     @ExceptionHandler(LoginRateLimitException.class)
-    public ResponseEntity<String> handleLoginRateLimit(
+    public ProblemDetail handleLoginRateLimit(
         LoginRateLimitException exception
     ) {
-        return ResponseEntity
-            .status(HttpStatus.TOO_MANY_REQUESTS)
-            .body(exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.TOO_MANY_REQUESTS,
+            exception.getMessage()
+        );
     }
 
     // ============================================
@@ -41,11 +41,12 @@ public class GlobalExceptionHandler {
     // ============================================
 
     @ExceptionHandler(RegistrationRateLimitException.class)
-    public ResponseEntity<String> handleRegistrationRateLimit(
+    public ProblemDetail handleRegistrationRateLimit(
         RegistrationRateLimitException exception
     ) {
-        return ResponseEntity
-            .status(HttpStatus.TOO_MANY_REQUESTS)
-            .body(exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.TOO_MANY_REQUESTS,
+            exception.getMessage()
+        );
     }
 }

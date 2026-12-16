@@ -486,7 +486,8 @@ class AuthControllerTest {
                     }
                     """.formatted(identifier))
         )
-        .andExpect(status().isTooManyRequests());
+        .andExpect(status().isTooManyRequests())
+        .andExpect(jsonPath("$.detail").value("Too many login attempts. Please try again later."));
     }
 
     // ============================================
@@ -1267,6 +1268,7 @@ class AuthControllerTest {
                         timestamp
                     ))
         )
-        .andExpect(status().isTooManyRequests());
+        .andExpect(status().isTooManyRequests())
+        .andExpect(jsonPath("$.detail").value("Too many registration attempts. Please try again later."));
     }
 }
