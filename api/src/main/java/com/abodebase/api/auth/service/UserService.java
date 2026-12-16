@@ -1,6 +1,7 @@
 package com.abodebase.api.auth.service;
 
 import com.abodebase.api.auth.entity.User;
+import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ public class UserService {
     // Get User by Id
     public User getUserById(UUID id) {
         return userRepository.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException(
+            .orElseThrow(() -> new BadRequestException(
                 "User not found."
             ));
     }
@@ -35,7 +36,7 @@ public class UserService {
     private User getUserByEmail(String email) {
         return userRepository.findByEmailIgnoreCase(email)
             .orElseThrow(() ->
-                new IllegalArgumentException("User not found.")
+                new BadRequestException("User not found.")
             );
     }
 
@@ -50,7 +51,7 @@ public class UserService {
             password,
             user.getPasswordHash()
         )) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Invalid password."
             );
         }
@@ -71,7 +72,7 @@ public class UserService {
             password,
             user.getPasswordHash()
         )) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Invalid password."
             );
         }
@@ -84,7 +85,7 @@ public class UserService {
         User user = getUserByEmail(email);
 
         if (user.getDeletionRequestedAt() == null) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Account is not pending deletion."
             );
         }
@@ -101,7 +102,7 @@ public class UserService {
 
         // Prevent the sole admin from disabling their own account.
         if (!enabled && hasAdminRole(user)) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "The admin account cannot be disabled."
             );
         }

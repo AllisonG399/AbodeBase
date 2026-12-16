@@ -2,6 +2,7 @@ package com.abodebase.api.auth.validation;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.abodebase.api.auth.exception.BadRequestException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,9 +61,9 @@ class UsernameValidatorTest {
     @Test
     void nullUsernameIsRejected() {
 
-        IllegalArgumentException exception =
+        BadRequestException exception =
             assertThrows(
-                IllegalArgumentException.class,
+                BadRequestException.class,
                 () -> usernameValidator.validateAndNormalize(null)
             );
 
@@ -75,9 +76,9 @@ class UsernameValidatorTest {
     @Test
     void blankUsernameIsRejected() {
 
-        IllegalArgumentException exception =
+        BadRequestException exception =
             assertThrows(
-                IllegalArgumentException.class,
+                BadRequestException.class,
                 () -> usernameValidator.validateAndNormalize("   ")
             );
 
@@ -91,7 +92,7 @@ class UsernameValidatorTest {
     void usernameShorterThanThreeCharactersIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("ab")
         );
     }
@@ -100,7 +101,7 @@ class UsernameValidatorTest {
     void usernameLongerThanThirtyCharactersIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize(
                 "abcdefghijklmnopqrstuvwxyz12345"
             )
@@ -111,7 +112,7 @@ class UsernameValidatorTest {
     void usernameWithSpecialCharactersIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("allison_399")
         );
     }
@@ -120,7 +121,7 @@ class UsernameValidatorTest {
     void reservedUsernameIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("admin")
         );
     }
@@ -129,7 +130,7 @@ class UsernameValidatorTest {
     void reservedUsernameIsCaseInsensitive() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("ADMIN")
         );
     }
@@ -138,7 +139,7 @@ class UsernameValidatorTest {
     void blockedUsernameIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("blockeduser")
         );
     }
@@ -147,7 +148,7 @@ class UsernameValidatorTest {
     void blockedUsernameIsCaseInsensitive() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("BLOCKEDUSER")
         );
     }
@@ -156,7 +157,7 @@ class UsernameValidatorTest {
     void blockedUsernameWithWhitespaceIsRejected() {
 
         assertThrows(
-            IllegalArgumentException.class,
+            BadRequestException.class,
             () -> usernameValidator.validateAndNormalize("  blockeduser  ")
         );
     }

@@ -4,6 +4,7 @@ import com.abodebase.api.auth.dto.CurrentUserResponse;
 import com.abodebase.api.auth.dto.LoginRequest;
 import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.entity.User;
+import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.exception.LoginRateLimitException;
 import com.abodebase.api.auth.exception.RegistrationRateLimitException;
 import com.abodebase.api.auth.repository.UserRepository;
@@ -179,7 +180,7 @@ public class AuthController {
         User user = userRepository
             .findByEmailIgnoreCase(authentication.getName())
             .orElseThrow(() ->
-                new IllegalArgumentException("User not found.")
+                new BadRequestException("User not found.")
             );
 
         CurrentUserResponse response =

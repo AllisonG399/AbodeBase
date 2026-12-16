@@ -3,6 +3,7 @@ package com.abodebase.api.auth.service;
 import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.entity.Role;
 import com.abodebase.api.auth.entity.User;
+import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.repository.RoleRepository;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.validation.UsernameValidator;
@@ -48,13 +49,13 @@ public class RegistrationService {
             request.getEmail().trim().toLowerCase();
 
         if (userRepository.findByUsernameIgnoreCase(username).isPresent()) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Username is already taken."
             );
         }
 
         if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Email is already registered."
             );
         }

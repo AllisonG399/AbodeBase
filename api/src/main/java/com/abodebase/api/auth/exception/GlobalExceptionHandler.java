@@ -1,24 +1,26 @@
 package com.abodebase.api.auth.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     // ============================================
-    // Illegal Argument
+    // Bad Request
     // ============================================
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public void handleIllegalArgumentException(
-        IllegalArgumentException exception
+    @ExceptionHandler(BadRequestException.class)
+    public ProblemDetail handleBadRequestException(
+        BadRequestException exception
     ) {
-        // The exception is converted into a 400 Bad Request response.
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            exception.getMessage()
+        );
     }
 
     // ============================================

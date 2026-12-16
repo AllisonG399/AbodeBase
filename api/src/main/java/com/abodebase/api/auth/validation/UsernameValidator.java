@@ -2,6 +2,7 @@ package com.abodebase.api.auth.validation;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import com.abodebase.api.auth.exception.BadRequestException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,7 +34,7 @@ public class UsernameValidator {
     public String validateAndNormalize(String username) {
 
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Username is required."
             );
         }
@@ -41,19 +42,19 @@ public class UsernameValidator {
         String normalizedUsername = username.trim().toLowerCase();
 
         if (!normalizedUsername.matches("^[a-z0-9]{3,30}$")) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "Username must be 3-30 characters and contain only letters and numbers."
             );
         }
 
         if (RESERVED_USERNAMES.contains(normalizedUsername)) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "This username cannot be used."
             );
         }
 
         if (blockedUsernames.contains(normalizedUsername)) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                 "This username cannot be used."
             );
         }

@@ -3,6 +3,7 @@ package com.abodebase.api.auth.service;
 import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.entity.Role;
 import com.abodebase.api.auth.entity.User;
+import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.repository.RoleRepository;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.validation.UsernameValidator;
@@ -113,8 +114,8 @@ class RegistrationServiceTest {
         when(userRepository.findByUsernameIgnoreCase("user123"))
             .thenReturn(Optional.of(new User()));
 
-        IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
+        BadRequestException exception = assertThrows(
+            BadRequestException.class,
             () -> registrationService.register(request)
         );
 
@@ -146,8 +147,8 @@ class RegistrationServiceTest {
         when(userRepository.findByEmailIgnoreCase("allison@example.com"))
             .thenReturn(Optional.of(new User()));
 
-        IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
+        BadRequestException exception = assertThrows(
+            BadRequestException.class,
             () -> registrationService.register(request)
         );
 
