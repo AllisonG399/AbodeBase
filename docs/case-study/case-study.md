@@ -730,7 +730,7 @@ Rules and permissions are tested automatically, because they are easy to break u
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 84 automated test methods as of 2026-12-15. They currently share the development database; a separate test database is a recommended improvement.
+There are 85 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -742,7 +742,6 @@ There are 84 automated test methods as of 2026-12-15. They currently share the d
 |---|---|---|
 | The browser cannot get a CSRF token, and CORS is not set up | The website cannot log in | Milestone 1 |
 | The session ID does not change at login | Session fixation risk | Milestone 1 |
-| Many error responses have no readable message | Users cannot correct mistakes | Milestone 1 |
 | Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
 | The admin can delete their own account | The site could lose its only admin | Milestone 1 |
 
@@ -766,6 +765,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Shared block editor](../decisions/0004-shared-block-editor.md) | Separate editors, or articles as lessons | Build each block once | Changes affect both uses |
 | [Separate draft and published versions](../decisions/0006-draft-and-published-content.md) | Edit live pages, or keep two sets of blocks | Readers never see unfinished edits | Content is stored twice, with no version history |
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
+| [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
 
 ### 7.2. Challenges Encountered & Solutions
 

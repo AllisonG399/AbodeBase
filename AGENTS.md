@@ -75,6 +75,8 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 Every POST, PATCH and DELETE also needs a CSRF token. Bad input and unknown IDs return 400, missing or failed authentication 401, wrong role or missing CSRF 403, and rate limits 429.
 
+Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in `detail`, and form errors also list messages by field in `errors`. Throw `BadRequestException` for mistakes the user can fix, and only with text meant for users. `GlobalExceptionHandler` handles controller errors, and `SecurityErrorHandler` handles requests that Spring Security refuses. Failed logins always give the same message, whatever the cause.
+
 ## Account rules (decided)
 
 - **Auth is session-based** with an HTTP-only cookie. No JWT in `localStorage`.
@@ -92,14 +94,13 @@ Every POST, PATCH and DELETE also needs a CSRF token. Bad input and unknown IDs 
 
 ## Known gaps
 
-The planning checklist marks some of these done, but the code does not support that. Remove each entry when it is fixed and tested.
+The planning checklist marks some of these done, but the code does not support that. Remove each entry when it is fixed and tested, and keep the other numbers, because the roadmap refers to them.
 
 **Fix before connecting the frontend**
 
 1. **No way to get a CSRF token.** Nothing exposes one to the browser, so `web` cannot log in or register. Tests hide this by using `csrf()`.
 2. **No CORS configuration** for `localhost:3000`. Use explicit origins with credentials, never `*`. A same-origin Next.js proxy would avoid the need for it.
 3. **Session ID is not changed at login.** The controller authenticates manually, which bypasses Spring's session-fixation protection.
-4. **Error messages are lost.** `GlobalExceptionHandler` returns 400 with an empty body for `IllegalArgumentException`, so the UI cannot show "Username is already taken". Rate limits return plain text. Standardize on one JSON error shape.
 
 **Fix before calling accounts finished**
 
