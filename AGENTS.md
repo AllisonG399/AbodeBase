@@ -80,6 +80,7 @@ Every POST, PATCH and DELETE also needs a CSRF token. Bad input and unknown IDs 
 - **Auth is session-based** with an HTTP-only cookie. No JWT in `localStorage`.
 - **One admin, ever.** It is created from environment variables only when the users table is empty. Everyone else is `USER`. Do not build role management.
 - The admin account cannot be disabled.
+- **The admin must use two-factor login before the first public release** (planned, not built): an authenticator app plus one-time recovery codes. Write an ADR first. For learners it is optional and comes after milestone 11.
 - **Nobody can change another person's username, email or password, including the admin.** Everyone, admin included, changes their own, and must enter their current password. The admin can only view, disable or delete other accounts.
 - **Published content is readable without an account.** Accounts are for saving progress and creating personal flashcards.
 - **Usernames:** 3-30 letters and digits only, stored lowercase, unique, and checked against the reserved names and `username-blocklist.txt`. Matching is on the whole name, not substrings.
@@ -113,6 +114,7 @@ The planning checklist marks some of these done, but the code does not support t
 
 11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured.
 12. Rate limits are held in memory, so they reset on restart and are not shared between instances. Behind a proxy, all users may appear to share one IP.
+13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
 
 ## Roadmap
 

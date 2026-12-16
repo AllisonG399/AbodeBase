@@ -64,7 +64,7 @@ Visitors need no account, so the admin is the only person who must log in before
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | **Safe login foundation:** known gaps 1-6, then a trial deployment to the free hosts | A browser can log in, errors are readable, and the API and migrations run on Render and TiDB |
+| 1 | **Safe login foundation:** known gaps 1-6 and 13, then a trial deployment to the free hosts | A browser can log in, errors are readable, sign-ups can be switched off, and the API and migrations run on Render and TiDB |
 | 2 | **Design basics:** colors, fonts, buttons, inputs, page shell | The login page uses them |
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
 | 4 | **Courses:** table, API, admin screens, public list and page | A published course is readable while logged out, and a draft is not |
@@ -72,16 +72,20 @@ Visitors need no account, so the admin is the only person who must log in before
 | 6 | **Lesson editor:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing | The published order matches what a visitor sees, and unpublished edits stay hidden |
 | 7 | **Articles:** same editor as lessons | A visitor can read a published article |
 | 8 | **Learning blocks,** in this order: key words, images, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
-| 9 | **First public release** | Known gaps 11-12 are fixed, the database is backed up, and the admin can publish from the live site |
+| 9 | **First public release:** known gaps 11-12, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
 | 10 | **Flashcards:** official sets | A visitor can study a set made by the admin |
 | 11 | **Learner accounts:** register, account page, change details, password reset by email, deletion and recovery, known gaps 7-10 | A learner can manage their whole account |
 | 12 | **Personal flashcards and progress:** highlight to flashcard | A learner makes a card from lesson text, and it is there after logging in again |
 | 13 | **Search** | Searching a question finds the right lesson |
 | 14 | **Learning paths** | A beginner can follow courses in order |
 
-Registration stays switched off on the public site until milestone 11.
+Registration stays switched off on the public site until milestone 11. The API allows it today, so milestone 1 adds a setting that turns it off (known gap 13).
 
-After that: tests, PDFs, certifications, streaks, friends, mobile app.
+The trial deployment in milestone 1 is on the public internet before admin two-factor login exists. Keep registration off, use a throwaway database, and give the admin a password used nowhere else.
+
+Admin two-factor login uses an authenticator app and one-time recovery codes. It needs an ADR before it is built.
+
+After that: optional two-factor login for learners, tests, PDFs, certifications, streaks, friends, mobile app.
 
 ## Built to grow
 
