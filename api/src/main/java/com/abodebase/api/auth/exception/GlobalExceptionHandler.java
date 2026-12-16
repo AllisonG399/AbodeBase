@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -58,28 +59,43 @@ public class GlobalExceptionHandler {
     }
 
     // ============================================
-// Validation
-// ============================================
-
-@ExceptionHandler(MethodArgumentNotValidException.class)
-public ProblemDetail handleValidation(
-    MethodArgumentNotValidException exception
-) {
-    Map<String, List<String>> errors = new LinkedHashMap<>();
-
-    for (FieldError error : exception.getBindingResult().getFieldErrors()) {
-        errors
-            .computeIfAbsent(error.getField(), field -> new ArrayList<>())
-            .add(error.getDefaultMessage());
+    // Unauthorized
+    // ============================================  
+      
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthenticationFailure(
+        AuthenticationException exception
+    ) {
+        // Same message for every cause, so it never reveals which accounts exist.
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.UNAUTHORIZED,
+            "Incorrect username, email or password."
+        );
     }
 
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-        HttpStatus.BAD_REQUEST,
-        "Please check the highlighted fields."
-    );
+    // ============================================
+    // Validation
+    // ============================================
 
-    problem.setProperty("errors", errors);
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleValidation(
+        MethodArgumentNotValidException exception
+    ) {
+        Map<String, List<String>> errors = new LinkedHashMap<>();
 
-    return problem;
-}
+        for (FieldError error : exception.getBindingResult().getFieldErrors()) {
+            errors
+                .computeIfAbsent(error.getField(), field -> new ArrayList<>())
+                .add(error.getDefaultMessage());
+        }
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            "Please check the highlighted fields."
+        );
+
+        problem.setProperty("errors", errors);
+
+        return problem;
+    }
 }

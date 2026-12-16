@@ -226,7 +226,8 @@ class AuthControllerTest {
                             password
                         ))
         )
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Incorrect username, email or password."));
     }
 
     // ============================================
@@ -257,7 +258,8 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
         )
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Incorrect username, email or password."));
     }
 
     // ============================================ 
@@ -288,7 +290,8 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON) 
                 .content(requestBody) 
         ) 
-        .andExpect(status().isUnauthorized()); 
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Incorrect username, email or password."));
     }
 
     // ============================================ 
