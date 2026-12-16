@@ -52,7 +52,8 @@ class AdminControllerTest {
         mockMvc.perform(
             get("/api/admin/users")
         )
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Please sign in to continue."));
     }
 
     // ============================================
@@ -123,7 +124,8 @@ class AdminControllerTest {
             get("/api/admin/users")
                 .session(session)
         )
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.detail").value("You are not allowed to do this."));
     }
 
     // ============================================
