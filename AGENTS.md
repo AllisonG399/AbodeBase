@@ -25,7 +25,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | Hosting (accepted, not set up) | Vercel, Render, TiDB Cloud Starter (ADR-0005); Cloudinary for images (ADR-0007) |
 | Future mobile | React Native + Expo, using the same API |
 
-The API is a **modular monolith** organized by domain. `web` calls it over REST. Business rules and authorization live in the API; hiding something in the UI is not security.
+The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Business rules and authorization live in the API; hiding something in the UI is not security.
 
 Spring Boot 4 and Next.js 16 are recent. Check installed sources or docs before relying on remembered APIs. `web/AGENTS.md` has the Next.js rules.
 
@@ -99,7 +99,7 @@ The planning checklist marks some of these done, but the code does not support t
 **Fix before connecting the frontend**
 
 1. **No way to get a CSRF token.** Nothing exposes one to the browser, so `web` cannot log in or register. Tests hide this by using `csrf()`.
-2. **No CORS configuration** for `localhost:3000`. Use explicit origins with credentials, never `*`. A same-origin Next.js proxy would avoid the need for it.
+2. **The website is not connected to the API.** The browser must call `/api/...` on the website, and Next.js passes the request on (ADR-0009). Do not add CORS rules.
 
 **Fix before calling accounts finished**
 
@@ -113,8 +113,9 @@ The planning checklist marks some of these done, but the code does not support t
 **Fix before deployment**
 
 11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured.
-12. Rate limits are held in memory, so they reset on restart and are not shared between instances. Behind a proxy, all users may appear to share one IP.
+12. Rate limits are held in memory, so they reset on restart and are not shared between instances.
 13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
+14. **Visitors will appear to share one IP address** once requests pass through the website, so a stranger could lock the admin out of login. The website must send the visitor's address with a shared secret, and the API must ignore it without the correct secret (ADR-0009). Build it in milestone 1 before the trial deployment.
 
 ## Roadmap
 

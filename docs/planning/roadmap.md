@@ -64,7 +64,7 @@ Visitors need no account, so the admin is the only person who must log in before
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | **Safe login foundation:** known gaps 1-6 and 13, then a trial deployment to the free hosts | A browser can log in, errors are readable, sign-ups can be switched off, and the API and migrations run on Render and TiDB |
+| 1 | **Safe login foundation:** known gaps 1-6, 13 and 14, then a trial deployment to the free hosts | A browser can log in, errors are readable, sign-ups can be switched off, login limits apply to each visitor, and the API and migrations run on Render and TiDB |
 | 2 | **Design basics:** colors, fonts, buttons, inputs, page shell | The login page uses them |
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
 | 4 | **Courses:** table, API, admin screens, public list and page | A published course is readable while logged out, and a draft is not |

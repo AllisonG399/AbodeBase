@@ -12,5 +12,6 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0006](0006-draft-and-published-content.md) | Keep the published version separate from the draft | Accepted |
 | [0007](0007-image-storage.md) | Store images with Cloudinary | Accepted |
 | [0008](0008-api-error-format.md) | One JSON format for API errors | Accepted |
+| [0009](0009-website-to-api-connection.md) | The browser reaches the API through the website | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.

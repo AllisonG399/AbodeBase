@@ -740,7 +740,7 @@ There are 86 automated test methods as of 2026-12-16. They currently share the d
 
 | Issue | Impact | Planned fix |
 |---|---|---|
-| The browser cannot get a CSRF token, and CORS is not set up | The website cannot log in | Milestone 1 |
+| The browser cannot get a CSRF token, and the website is not connected to the API | The website cannot log in | Milestone 1 |
 | Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
 | The admin can delete their own account | The site could lose its only admin | Milestone 1 |
 
@@ -765,6 +765,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Separate draft and published versions](../decisions/0006-draft-and-published-content.md) | Edit live pages, or keep two sets of blocks | Readers never see unfinished edits | Content is stored twice, with no version history |
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
 | [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
+| [Browser reaches the API through the website](../decisions/0009-website-to-api-connection.md) | Calling the API directly with CORS | The login cookie works in every major browser and is better protected | The API needs a safe way to learn each visitor's address |
 
 ### 7.2. Challenges Encountered & Solutions
 
