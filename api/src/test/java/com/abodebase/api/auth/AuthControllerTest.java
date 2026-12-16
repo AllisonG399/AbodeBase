@@ -62,6 +62,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * Duplicate Email
  * Registration --> Login --> Current User
  * Registration Rate Limiting --> fifth allowed - sixth is blocked
+ * Broken JSON
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -1274,5 +1275,22 @@ class AuthControllerTest {
         )
         .andExpect(status().isTooManyRequests())
         .andExpect(jsonPath("$.detail").value("Too many registration attempts. Please try again later."));
+    }
+
+    // ============================================
+    // Broken JSON
+    // ============================================
+
+    @Test
+    void loginWithBrokenJsonReturnsBadRequest() throws Exception {
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{ broken")
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Failed to read request"));
     }
 }

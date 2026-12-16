@@ -5,16 +5,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // ============================================
     // Bad Request
@@ -61,7 +66,7 @@ public class GlobalExceptionHandler {
     // ============================================
     // Unauthorized
     // ============================================  
-      
+
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthenticationFailure(
         AuthenticationException exception
@@ -77,9 +82,12 @@ public class GlobalExceptionHandler {
     // Validation
     // ============================================
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidation(
-        MethodArgumentNotValidException exception
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+        MethodArgumentNotValidException exception,
+        HttpHeaders headers,
+        HttpStatusCode status,
+        WebRequest request
     ) {
         Map<String, List<String>> errors = new LinkedHashMap<>();
 
@@ -96,6 +104,22 @@ public class GlobalExceptionHandler {
 
         problem.setProperty("errors", errors);
 
-        return problem;
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    // ============================================
+    // Unexpected Error
+    // ============================================
+
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpectedError(
+        Exception exception
+    ) {
+        logger.error("Unexpected error", exception);
+
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "Something went wrong. Please try again later."
+        );
     }
 }
