@@ -1,0 +1,917 @@
+# AbodeBase
+
+**Your home base for tech education**
+
+- **Author:** Allison Golden
+- **Project status:** In development; account API built, website not started
+- **Technologies:** Java, Spring Boot, MySQL, Next.js, React, TypeScript, Tailwind CSS
+- **Links:** [Repository](https://github.com/AllisonG399/AbodeBase); live site to come
+- **Date / version:** Planning draft, 2026-12-15
+
+> **How this draft works.** Chapters are filled in as the project is built.
+> **TODO** marks something only Allison can supply. **Later** marks a section that waits for the build. Remove this note and every marker before publishing.
+> Feature chapters are numbered 5A, 5B and so on, so Chapters 6-10 keep the numbers used in the template.
+
+## Pre-planning checklist
+
+- [x] Project name, type and hook (1)
+- [x] Problem statement and identified challenges (1.2, 2.1)
+- [x] Target users and personas (1.2)
+- [x] Existing solutions reviewed (2.1)
+- [ ] Goals with success measures (2.2): targets need approval
+- [x] Constraints and assumptions (2.2)
+- [x] User stories and MVP feature list (2.3)
+- [x] Feature areas named, with a chapter started for each (2.4, 5)
+- [x] Tech stack chosen with reasons (1.4)
+- [ ] Design principles, colors, type and wireframes (3): home, course, lesson, quiz and block editor designed; article, login, search and account missing
+- [x] Architecture diagram and draft schema (4.1, 4.4)
+- [x] Testing strategy outlined (6.1)
+- [ ] Phases, deliverables and dates (9.5): dates missing
+- [x] Risks with mitigations (9.8)
+- [x] Decision log started (7)
+
+## Table of contents
+
+1. [Project Overview](#1-project-overview)
+2. [Problem & Solution](#2-problem--solution)
+3. [Design System](#3-design-system)
+4. [Application Architecture](#4-application-architecture)
+5. Features: [5A Accounts & Access](#5a-accounts--access), [5B Courses & Lessons](#5b-courses--lessons), [5C Block Editor](#5c-block-editor), [5D Articles](#5d-articles)
+6. [Testing & Quality Assurance](#6-testing--quality-assurance)
+7. [Technical Decisions & Challenges](#7-technical-decisions--challenges)
+8. [Results & Impact](#8-results--impact)
+9. [Current Stage & Future Development](#9-current-stage--future-development)
+10. [Conclusion](#10-conclusion)
+
+---
+
+## 1. Project Overview
+
+- **Project name:** AbodeBase, from "abode" and "database"
+- **Type:** Web-based technology learning platform with a content management system
+- **Hook:** AbodeBase is more than a collection of tutorials. It is a home base that shows people learning tech where to start, what comes next and how to make it stick.
+
+### 1.1. Project Summary
+
+AbodeBase is for college students and anyone learning technology. It organizes lessons into courses with a clear order, so learners don't have to piece together a route from articles, videos and separate study apps.
+
+The first release will offer structured courses, readable lessons and articles about technology news. Everything will be written in a custom block editor on the site itself, so publishing never requires a code change. Lessons will include key words, images and short quizzes. Flashcards, learning paths and progress tracking follow. The project is built one complete feature at a time, from database to screen.
+
+As a program, AbodeBase combines a Java REST API, a relational database, session-based security, automated testing and a React frontend. It is also a working learning diary: the author adds lessons while learning each subject.
+
+### 1.2. Purpose & Intended Users
+
+#### Purpose
+
+AbodeBase simplifies learning technology for people who don't know where to start or what to learn next.
+
+Learners often combine one site for explanations, another for structure and a third for practice. Nothing connects them, so gaps are easy to miss.
+
+**Primary objectives**
+
+- **Show the route:** Present courses and lessons in a recommended order.
+- **Make reading easier:** Break topics into short, consistent lessons.
+- **Support remembering:** Connect flashcards and quizzes to the lesson they come from.
+- **Stay open:** Let anyone read without creating an account.
+- **Make publishing simple:** Let the author build lessons and articles in the browser.
+
+These objectives decide what is built first. Reading and publishing come before learner accounts, because progress tracking has no value until there is something to learn.
+
+#### Intended Users
+
+The primary users are beginners and students learning software development and related technology.
+
+- College students in computing courses
+- Self-taught beginners choosing a first subject
+- Career changers
+- Developers filling a specific gap
+- Learners preparing for certifications (later)
+
+AbodeBase is designed for independent study. It is not a replacement for a school's learning management system and does not offer live classes or in-browser coding.
+
+**User personas** (illustrative, not based on interviews)
+
+- **Maya, first-year student.** Her class moves quickly and assumes knowledge she doesn't have. She wants to fill gaps before the next topic. *Biggest frustration:* explanations that rely on terms nobody has defined.
+- **Daniel, career changer.** He studies in the evenings and has started several tutorials. He wants a dependable route to a first developer job. *Biggest frustration:* not knowing whether he is learning things in the right order.
+
+#### Problem Identification
+
+The problem came from personal experience. While learning software development, the author often wished they had known one topic before starting another.
+
+Three challenges stood out: pages packed with content that beginners struggle to follow, no clear order for learning subjects, and study tools that work for vocabulary but not for code.
+
+**Core problem:** People learning technology need a practical way to know what to learn, and in what order, without piecing it together from disconnected sites.
+
+| Identified challenge | Intended application response |
+|---|---|
+| Content-heavy pages are hard to follow | Short lessons built from clear sections |
+| It is unclear where to begin | Ordered courses with difficulty and prerequisites, then learning paths |
+| Study tools don't suit code | Flashcards and quizzes tied to lessons with code examples |
+
+These challenges set the feature priorities. AbodeBase is meant to support learning; it cannot guarantee a result.
+
+### 1.3. My Role & Responsibilities
+
+I am the sole designer and developer, responsible for turning the problem into a plan, a design and working software.
+
+- **Planning:** Scope, roadmap and recorded decisions
+- **Database:** Schema design and versioned migrations
+- **Backend:** REST API, business rules and validation
+- **Security:** Authentication, authorization, sessions and rate limiting
+- **Testing:** Unit and integration tests
+- **Frontend:** Interface design and React development (upcoming)
+- **Content:** Writing the courses and articles (upcoming)
+
+**Team & collaborators:** Solo project.
+
+**Later:** What the project taught you about connecting the parts of a full system.
+
+### 1.4. Technology Stack
+
+AbodeBase is a full-stack web application: a Java API, a MySQL database and a React website.
+
+| Technology | Purpose |
+|---|---|
+| Java 21 | Backend language |
+| Spring Boot 4 | API framework |
+| Spring Security | Login, sessions, roles and CSRF protection |
+| Spring Data JPA / Hibernate | Reading and writing data |
+| MySQL | Relational storage |
+| Flyway | Versioned database changes |
+| TypeScript, React 19, Next.js 16 | Website |
+| Tailwind CSS 4 | Styling |
+| JUnit, Mockito, MockMvc | Automated tests |
+| Maven, Git, GitHub, VS Code | Build, version control and editing |
+
+**Why Java and Spring Boot?** They offer experience with object-oriented design, dependency injection and a widely used professional backend, and build on existing Java knowledge. **Why MySQL?** The content is strongly related, and MySQL was already familiar.
+
+#### Architecture and Development Practices
+
+All data lives in one MySQL database, which only the API can reach. The API is a modular monolith: one application, organized into separate areas such as accounts and content. That is simpler to build and run than several services, and the areas could be separated later if needed.
+
+Work happens on feature branches. Schema changes are versioned, automated tests accompany features, and significant choices are recorded as architecture decision records. Chapters 4, 6 and 7 go deeper.
+
+#### Planned Technologies and Infrastructure
+
+Docker, GitHub Actions, Playwright, OpenAPI and React Native are being considered. The first release is planned for free hosting on Vercel, Render and TiDB Cloud, with images on Cloudinary. Caching and dedicated search will be added only if real use calls for them. None of these are current features.
+
+### 1.5. Current Project Status
+
+AbodeBase is in development. The account API is largely built, and the website is still the starter template. There are no outside stakeholders yet.
+
+**Current capabilities (API only)**
+
+- Register, log in and log out with a username or email
+- Limit repeated login and registration attempts
+- Request account deletion, cancel it, or delete immediately
+- List, view, disable and re-enable users as the admin
+- End a user's active sessions when they are disabled
+
+#### Current Scope and Limitations
+
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet, and the API is not ready for a browser to connect. Chapter 6.3 lists the main known issues.
+
+#### Development Direction
+
+The next stage makes login safe and usable from a browser, then delivers the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+
+---
+
+## 2. Problem & Solution
+
+### 2.1. The Problem
+
+Learning technology means managing explanations, practice, revision and a sense of direction. Without one place for them, learners spend effort organizing their study instead of studying.
+
+#### Common Pain Points
+
+| Challenge | Impact on learners |
+|---|---|
+| No clear starting point | Time lost choosing, or giving up early |
+| Missing prerequisites | Lessons feel harder than they should |
+| Dense pages | Key ideas are lost |
+| Separate study tools | Flashcards must be rebuilt by hand |
+
+#### Existing Workflows
+
+Learners combine several methods today:
+
+- **Reference sites:** Looking up one topic at a time
+- **Course platforms:** Following a set curriculum
+- **Flashcard apps:** Memorizing terms
+- **Personal notes:** Collecting links and snippets
+
+Each works alone. As topics build on each other, the learner is left to connect them.
+
+**Core problem: learners can find plenty of information, but not a clear way through it.**
+
+#### Research & Competitive Analysis
+
+This comparison comes from the author's own experience as a learner. No interviews or surveys have been done yet.
+
+| Existing solution | What it does well | Gap AbodeBase fills |
+|---|---|---|
+| GeeksforGeeks | Broad, detailed explanations | Pages feel crowded and are hard to scan or navigate. AbodeBase uses short sections, summaries and clear navigation |
+| Codecademy | Structured, hands-on learning | Much of it is paid, and it is less useful as a quick reference or for topics such as accessibility. AbodeBase is free to read and covers more than writing code |
+| Quizlet | Flashcards and quizzes | Useful features are paid, and typing cards takes time. AbodeBase turns highlighted lesson text into a flashcard |
+| Duolingo | Motivation and progress | The same encouragement for technology subjects |
+
+**TODO (optional):** Check current prices before publishing. Asking a few classmates "what was hardest about starting?" would strengthen this section.
+
+### 2.2. Project Goals
+
+AbodeBase was designed around four primary goals.
+
+| Goal | Intended outcome | Proposed success measure |
+|---|---|---|
+| Give learners a clear route | A beginner knows what to study next | 4 of 5 testers find the right first lesson unaided |
+| Keep lessons readable | Ideas are understood without extra searching | Testers can explain the lesson's main idea |
+| Make publishing easy | Content grows without code changes | A lesson is published entirely from the site |
+| Show sound engineering | The system is secure, tested and explainable | All tests pass, and no high-risk issues are open at launch |
+
+**TODO:** Are these the results you would be proud to show an employer?
+
+#### Design Priorities
+
+- **Clarity:** One main idea per lesson
+- **Accessibility:** Usable by keyboard and screen reader, with readable contrast
+- **Consistency:** The same blocks look the same everywhere
+- **Security:** Rules are enforced by the API, not just hidden in the interface
+- **Extensibility:** New block types and learning paths fit without rework
+
+These describe intended benefits. Measured results belong in Chapter 8.
+
+#### Constraints & Assumptions
+
+- **Constraints:** One developer, learning parts of the stack while building; no fixed deadline, but an early release is a priority. There is no hosting budget, so every service must have a free plan.
+- **Assumptions:** Learners have internet access, many will visit on a phone, and one person writes all content.
+
+### 2.3. The Solution
+
+AbodeBase brings structured courses, readable lessons and technology articles together on a Next.js website backed by a Spring Boot API and MySQL.
+
+#### Problem-to-Solution Mapping
+
+| Problem | Project approach |
+|---|---|
+| No starting point | Difficulty, prerequisites and ordered courses; learning paths next |
+| Dense pages | Lessons divided into sections and blocks |
+| The same topic needed in several courses | One lesson can be shared between courses |
+| Disconnected revision | Flashcards and quizzes placed inside lessons |
+| Typing flashcards is slow | Highlight lesson text to create a card |
+
+#### How It Fits Into the User's Workflow
+
+**Discover → Read → Practice → Review → Continue**
+
+1. **Discover:** Choose a subject and a course.
+2. **Read:** Work through a lesson without signing in.
+3. **Practice:** Answer a short quiz.
+4. **Review:** Return to key terms with flashcards (after launch).
+5. **Continue:** Move to the next lesson, and later save progress with an account.
+
+Each step leads to the next, which is the direction learners are missing today.
+
+#### User Stories / Requirements
+
+- As a **visitor**, I want to read courses without an account so that I can start immediately.
+- As a **visitor**, I want to see what to learn first so that I don't get stuck on missing knowledge.
+- As a **visitor**, I want to look up a word without leaving the lesson so that new terms don't stop me.
+- As a **visitor**, I want to answer a short quiz so that I can check what I understood.
+- As a **visitor**, I want to read articles so that I can follow what is new in technology.
+- As the **admin**, I want to build lessons from blocks so that I can publish without changing code.
+- As the **admin**, I want to reuse a lesson in several courses so that I only maintain one copy.
+- As the **admin**, I want to save drafts so that unfinished work stays private.
+- As a **learner**, I want to save my progress so that I can continue where I stopped. *(Later)*
+- As a **learner**, I want to highlight lesson text to make a flashcard so that I don't have to type it out. *(Later)*
+- As a **learner**, I want to write my own flashcards so that I can study what I find difficult. *(Later)*
+
+| Feature | Priority | Release |
+|---|---|---|
+| Secure admin login | Must | MVP |
+| Public courses, modules and lessons | Must | MVP |
+| Block editor with drag and drop | Must | MVP |
+| Drafts and publishing | Must | MVP |
+| Articles | Must | MVP |
+| Key words, images and lesson quizzes | Must | MVP |
+| Flashcards, including highlight to flashcard | Should | Later, first after launch |
+| Search | Should | Later |
+| Learning paths | Should | Later |
+| Learner accounts and progress | Should | Later |
+| Module, course and path tests, PDFs, certifications | Could | Later |
+| Streaks, friends, mobile app | Could | Later |
+
+### 2.4. Key Features at a Glance
+
+| Feature area | What it does | Chapter |
+|---|---|---|
+| Accounts & Access | Signs people in and controls what they can do | 5A |
+| Courses & Lessons | Organizes content and shows it in order | 5B |
+| Block Editor | Builds lessons and articles from reusable pieces | 5C |
+| Articles | Publishes technology news and commentary | 5D |
+
+---
+
+## 3. Design System
+
+### 3.1. Brand Identity & Design Principles
+
+#### Brand Identity
+
+AbodeBase should feel **unique, cozy and clean**: a comfortable study space that is still quick to use. Navigation should be obvious. The setting is a warm, sunlit room with plants. It should not use neon colors, look like a generic template or present a wall of text.
+
+The [logo](../design/abodebase-icon.svg) combines a house, code brackets and a leaf growing from a circuit: a home, technology and growth.
+
+#### Design Principles
+
+| Principle | Application |
+|---|---|
+| Clarity | Each page has one obvious next step |
+| Consistency | Blocks, buttons and messages behave the same everywhere |
+| Practicality | Features serve reading or studying, not decoration |
+| Readability | Comfortable line length, spacing and text size |
+| Efficiency | Few steps from the home page to a lesson |
+| Maintainability | Shared components and named design values |
+
+Every new screen is checked against this list.
+
+### 3.2. Color Palette
+
+The palette comes from a sunlit room: linen, sand, palm green, terracotta and sea glass. Window light and plant shadows give the site its character without literal pictures of a place. Colors also separate activities: palm for reading, terracotta for flashcards and sea glass for quizzes. All artwork is drawn for the site.
+
+| Color role | Purpose | Hex |
+|---|---|---|
+| Primary | Main buttons and links | `#4A5A3C` |
+| Secondary | Flashcards | `#97523A` |
+| Interactive | Quizzes | `#3C5F58` |
+| Background | Page and hero wall | `#F8F3EA`, `#E6D3B7` |
+| Card / surface | Containers: light, sand, palm and sea glass | `#FFFDF9`, `#F1E4D0`, `#E4E8D8`, `#DDE8E1` |
+| Text | Main and secondary | `#2F261D`, `#685A4B` |
+| Success / warning / error | Feedback, always paired with text or an icon | **Later** |
+
+See the [design mockup](../design/style-options.html).
+
+### 3.3. Typography
+
+Marcellus gives headings a calm, distinctive character. Mulish is a plain, open font for long reading, and JetBrains Mono is used for code. **Later:** final sizes and weights.
+
+### 3.4. Spacing & Layout
+
+A top bar holds the main destinations, and a sidebar changes with the section. Reading pages limit line length. Content is grouped in soft, rounded containers so pages are easy to scan. **Later:** spacing values.
+
+### 3.5. Shapes, Borders & Elevation
+
+Containers have rounded corners, a thin border and very light shadows. In the editor, the block being used gets a dark green edge, a dragged block fades, and a thick line shows where it will land. **Later:** exact values.
+
+### 3.6. Reusable Components
+
+| Component | Purpose | Where used |
+|---|---|---|
+| Page shell | Navigation, sidebar and footer | Every page |
+| Button, input, message | Actions, forms and feedback | Every page |
+| Course card | Summarizes a course | Course list |
+| Content blocks | Display headings, text, code and more | Lessons and articles |
+| Vocabulary list | Opens a word's definition in an overlay | Lessons |
+| Quiz | Asks a question and explains the answer | Lessons |
+| Block editor | Adds, edits and reorders blocks | Admin |
+| Live outline | Shows the page's headings and jumps to them | Admin |
+
+### 3.7. Icons & Visual Indicators
+
+**Later:** choose one icon set and record the icons used.
+
+### 3.8. Screen Sizes & Responsive Layout Behavior
+
+Design starts with the smallest screen: 320 x 568, 768 x 1024, 1280 x 720 and 1440 x 900 pixels. On phones the sidebar becomes a menu drawer, and code blocks scroll without moving the page. **Later:** supported browsers.
+
+### 3.9. Accessibility & Usability Considerations
+
+- **Accessibility priorities:** WCAG AA contrast, keyboard use, visible focus, labelled fields, announced errors and reduced motion. Reordering blocks must also work without a mouse.
+- **Usability priorities:** Clear feedback, helpful empty pages and protection against losing unsaved work.
+- **Current state:** Not started, because no custom screens exist.
+- **Later:** an implementation example.
+
+### 3.10. Wireframes & Key Screens
+
+Designed so far: [home, course, lesson and quiz](../design/style-options.html), and the [admin block editor](../design/block-editor.html). Still to design: article, login, search, account and the admin course list. **Later:** final screenshots.
+
+---
+
+## 4. Application Architecture
+
+### 4.1. Architecture Overview
+
+AbodeBase is a web application written in Java and TypeScript, with a MySQL database.
+
+The website presents content and collects input. The API applies rules, checks permissions and controls access to data. The database stores everything except image files, which will be kept in Cloudinary.
+
+The account API is built. Content features, the website and the connection between browser and API are planned.
+
+This separation allows rules to be tested without a screen, and lets a future mobile app use the same API.
+
+#### Architecture Diagram
+
+Solid boxes exist. Dashed boxes are planned.
+
+```mermaid
+flowchart TB
+    web["Next.js website"]
+    mobile["Mobile app"]
+    subgraph api["Spring Boot API"]
+        security["Security: sessions, roles, CSRF"]
+        accounts["Accounts"]
+        content["Courses, lessons, articles"]
+    end
+    db[("MySQL")]
+    images["Cloudinary: images"]
+    web --> security
+    mobile --> security
+    security --> accounts --> db
+    security --> content --> db
+    content --> images
+    classDef planned stroke-dasharray: 5 5
+    class web,mobile,content,images planned
+```
+
+#### Architectural Components
+
+| Component | Responsibility |
+|---|---|
+| Pages and components | Display content and collect input (planned) |
+| API client | Send requests and handle errors (planned) |
+| Controllers | Receive requests and return responses |
+| Services | Apply business rules |
+| Repositories | Read and write entities |
+| Flyway migrations | Create and change tables |
+| MySQL | Store data and enforce relationships |
+| Cloudinary | Store and deliver lesson images (planned) |
+
+### 4.2. Project Structure & Code Organization
+
+```text
+AbodeBase/
+├── api/     Spring Boot API
+│   └── src/main/java/com/abodebase/api/auth/
+│       ├── config/       security and first-admin setup
+│       ├── controller/   web endpoints
+│       ├── dto/          request and response shapes
+│       ├── entity/       database objects
+│       ├── exception/    error handling
+│       ├── repository/   queries
+│       ├── service/      business rules
+│       └── validation/   username rules
+├── web/     Next.js website
+└── docs/    plans, decisions and this case study
+```
+
+Code is grouped by subject first, then by role. New areas such as courses will follow the same layout.
+
+### 4.3. Separation of Responsibilities
+
+Each layer has one job, so a rule can change without rewriting a screen, and can be tested directly.
+
+- The website never connects to the database.
+- Business rules belong in services, not controllers.
+- Services don't build web responses.
+- Entities are never returned directly; response objects leave out private fields such as the password hash.
+- Permissions are always enforced by the API.
+
+### 4.4. Database / Data Design
+
+| Table | Purpose | Key fields | Relationships | State |
+|---|---|---|---|---|
+| `users` | Accounts | username, email, password_hash, enabled, deletion_requested_at | Many roles | Built |
+| `roles` | Permissions | name | Many users | Built |
+| `user_roles` | Links users and roles | user_id, role_id | One user, one role | Built |
+| `courses` | One subject | title, slug, status | Many modules | Planned |
+| `modules` | A course chapter | course_id, display_order | Many lessons | Planned |
+| `lessons` | One reusable topic | document_id, slug, status | Many modules | Planned |
+| `module_lessons` | Places a lesson in a module | module_id, lesson_id, display_order | One module, one lesson | Planned |
+| `articles` | News and commentary | document_id, slug, status, published_at | One document | Planned |
+| `content_documents` | Holds editable content | id | Many sections | Planned |
+| `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Planned |
+| `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Planned |
+| `published_content` | The copy readers see | document_id, content, published_at | One document | Planned |
+
+```mermaid
+erDiagram
+    USERS }o--o{ ROLES : "user_roles"
+    COURSES ||--o{ MODULES : contains
+    MODULES ||--o{ MODULE_LESSONS : places
+    LESSONS ||--o{ MODULE_LESSONS : "appears in"
+    LESSONS |o--|| CONTENT_DOCUMENTS : "has content"
+    ARTICLES |o--|| CONTENT_DOCUMENTS : "has content"
+    CONTENT_DOCUMENTS ||--o{ CONTENT_SECTIONS : contains
+    CONTENT_SECTIONS ||--o{ CONTENT_BLOCKS : contains
+    CONTENT_DOCUMENTS ||--o| PUBLISHED_CONTENT : "published as"
+```
+
+- **Design specifications:** Users have random UUID identifiers. Usernames and emails are unique. Deleting a user removes their role links.
+- **Database access:** Spring Data JPA repositories, with Hibernate checking that code and tables match.
+- **Core access patterns:** Today, finding a user by email or username. Next, loading a published course with its ordered modules and lessons.
+- **Data integrity:** Foreign keys and unique constraints back up the validation in code.
+
+### 4.5. Data Flow
+
+**Worked example: logging in.** This is how the API behaves today, before a browser is involved.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as AuthController
+    participant L as LoginAttemptService
+    participant S as Spring Security
+    participant D as MySQL
+    C->>A: Identifier and password
+    A->>L: Too many failures?
+    alt Limit reached
+        A-->>C: 429
+    else Allowed
+        A->>S: Check the credentials
+        S->>D: Find by email or username
+        D-->>S: User, hash and roles
+        alt Correct and enabled
+            A->>L: Clear failures
+            A-->>C: 200 and session cookie
+        else Wrong or disabled
+            A->>L: Record failure
+            A-->>C: 401
+        end
+    end
+```
+
+A wrong password, an unknown account and a disabled account all return the same status, so the login response does not reveal which accounts exist.
+
+**Later:** replace this with a lesson traced from editor to reader.
+
+### 4.6. Asynchronous Operations
+
+The API handles each request on a server thread. Removing expired accounts is designed as a background job but is not scheduled yet. **Later:** loading, saving and error behavior in the editor.
+
+### 4.7. Security & Data Privacy
+
+AbodeBase stores usernames, email addresses and password hashes. Passwords are hashed with BCrypt and never returned. Login uses a server-side session, and state-changing requests require a CSRF token. Admin endpoints require the admin role. By design, nobody, including the admin, can change another person's credentials.
+
+Section 6.3 lists known gaps. A privacy policy is needed before learner accounts open.
+
+### 4.8. Testing and Architectural Verification
+
+Integration tests send requests through the real security rules, services and database. See Chapter 6.
+
+### 4.9. Architectural Summary
+
+AbodeBase keeps presentation, rules and data separate inside a system small enough for one developer to run. Reusable lessons and shared blocks support the main goal: connected content that can grow without rewriting the site.
+
+---
+
+## 5A. Accounts & Access
+
+Accounts protect the publishing tools now, and will let learners save their progress later.
+
+### 5A.1. Data Model / Business Rules
+
+**Why it matters.** Visitors should be able to read freely, but only the admin may publish. Learners will also need control over their own data.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| id | UUID | Yes | Random identifier |
+| username | Text, 30 | Yes | Unique, lowercase letters and digits |
+| email | Text, 255 | Yes | Unique, lowercase |
+| password_hash | Text, 255 | Yes | BCrypt hash |
+| enabled | True/false | Yes | Whether the user may log in |
+| created_at, updated_at | Date and time | Yes | Record history |
+| deletion_requested_at | Date and time | No | Start of the 30-day grace period |
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active: Register
+    Active --> Disabled: Admin disables
+    Disabled --> Active: Admin enables
+    Active --> Pending: Request deletion
+    Pending --> Active: Cancel
+    Pending --> [*]: 30 days pass (not yet automatic)
+    Active --> [*]: Delete now
+```
+
+### 5A.2. Login and Rate Limiting
+
+**Workflow:** The user enters a username or email and a password, and the API creates a session.
+
+**Business logic:** Five failed attempts for the same identifier and network address within 15 minutes block further attempts until the window ends. A successful login clears the count. *Example:* after failures at 10:00, 10:01, 10:02, 10:03 and 10:04, a sixth attempt at 10:05 is refused. Trying again is possible just after 10:15.
+
+**Implementation:** `AuthController` coordinates the login, `LoginAttemptService` counts failures and Spring Security checks the password. The sequence is shown in 4.5.
+
+**Edge cases**
+
+- **Different capitalization:** Accepted for usernames and emails
+- **Blank fields:** Rejected with 400
+- **Disabled account:** Refused like any failed login
+
+### 5A.3. Account Deletion
+
+**Workflow:** The user confirms their password, then either starts a 30-day grace period or deletes immediately. During the grace period they can log in and cancel.
+
+### 5A.4. Admin User Management
+
+**Workflow:** The admin views accounts and can disable or re-enable them. Disabling also ends that person's active sessions.
+
+```java
+// AdminController: ending sessions when an account is disabled
+if (!request.getEnabled()) {
+    userSessionService.expireUserSessions(
+        user.getEmail()
+    );
+}
+```
+
+Without this step, a disabled user could keep using the site until their session ended.
+
+### 5A.5. Verification & Testing Scenarios
+
+Automated tests exist for each row. **TODO:** run the full suite and fill in the results.
+
+| Scenario | Expected result | Pass/Fail |
+|---|---|---|
+| Valid login | 200 | |
+| Wrong password or unknown account | 401 | |
+| Sixth failed login | 429 | |
+| Duplicate username or email | 400 | |
+| Regular user opens an admin endpoint | 403 | |
+| Disabled user reuses an old session | 401 | |
+| Admin disables their own account | 400 | |
+
+**Later:** login and account screens.
+
+---
+
+## 5B. Courses & Lessons
+
+Courses give learners the order they are missing. This chapter describes the plan.
+
+### 5B.1. Data Model / Business Rules
+
+| Level | What it is | Example |
+|---|---|---|
+| Learning path (later) | Courses in a recommended order | Full Stack Developer |
+| Course | One subject | Spring Boot Fundamentals |
+| Module | A chapter | Security |
+| Lesson | One idea, read in one sitting | Hashing passwords |
+
+- A lesson can appear in several courses and has its own position in each.
+- Visitors see a lesson only when the lesson and its course are both published.
+- Courses may be published while more lessons are being written.
+- A lesson cannot be deleted while a module uses it.
+
+**Lifecycle:** Draft → Published → Archived
+
+### 5B.2. Expected Behavior
+
+**Visitor:** Browse courses → open one → see its modules and lessons → read, opening vocabulary words when needed → answer a short quiz → continue to the next lesson.
+
+**Admin:** Create a course → add modules → add new or existing lessons → arrange them → publish.
+
+**Edge cases to handle:** a course with no published lessons, an unknown address, a duplicate slug, and removing a shared lesson from one course.
+
+**Later:** implementation, code and test results.
+
+---
+
+## 5C. Block Editor
+
+The editor lets the author build a page from pieces instead of writing code. This chapter describes the plan.
+
+### 5C.1. Data Model / Business Rules
+
+- Lessons and articles use the same editor and the same blocks.
+- A page contains ordered sections, and sections contain ordered blocks.
+- First block types: heading, text and code. Key words, images and quizzes are added before launch; flashcards follow it.
+- Adding a block type must not change existing ones.
+- A page has three heading levels: its title, section titles and headings inside sections.
+- Text uses simple symbols for bold, code, links and lists. HTML typed into a block is shown as plain text, never run.
+- Editing a published page does not change what readers see until it is published again.
+- Key words appear beside the lesson as a vocabulary list. Choosing one opens its definition in an overlay.
+- An image needs a description for screen readers before the page can be published.
+- Quizzes are multiple choice and appear inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved yet.
+
+### 5C.2. Expected Behavior
+
+1. Open a draft and add a section.
+2. Choose a block type and fill it in.
+3. Reorder blocks by dragging, or with the keyboard. A live outline of the headings updates with every change.
+4. Save and preview. A checklist shows anything missing.
+5. Publish, which replaces the version readers see.
+
+**Edge cases to handle:** leaving with unsaved changes, a failed save, empty blocks, unsafe HTML in text, and an image that is too large or the wrong type.
+
+**Later:** implementation, code and test results.
+
+---
+
+## 5D. Articles
+
+Articles will cover technology news and what is coming next. They show visitors that the site is active and give the author a regular reason to follow the industry.
+
+- **Rules:** Articles stand alone, have a publish date and can link to courses. News articles cite their sources.
+- **Visitor:** Browse the newest articles → open one → follow links to sources or related lessons.
+- **Later:** implementation and test results.
+
+---
+
+## 6. Testing & Quality Assurance
+
+### 6.1. Testing Strategy
+
+Rules and permissions are tested automatically, because they are easy to break unnoticed. Layout, reading comfort and first impressions will be checked by people.
+
+| Test type | Tool / method | What it covers | Status |
+|---|---|---|---|
+| Unit tests | JUnit, Mockito | Validation, registration and rate limits | Written |
+| Database / integration tests | Spring Boot Test, MockMvc, MySQL | Endpoints, security and stored data | Written for accounts |
+| UI tests | Playwright | Login, publishing and reading | Planned |
+| Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
+
+There are 84 automated test methods as of 2026-12-15. They currently share the development database; a separate test database is a recommended improvement.
+
+### 6.2. User Testing & Stakeholder Feedback
+
+**Later:** ask three to five learners to find a starting course and read one lesson. Record what they said and what changed.
+
+### 6.3. Known Bugs & Issues
+
+| Issue | Impact | Planned fix |
+|---|---|---|
+| The browser cannot get a CSRF token, and CORS is not set up | The website cannot log in | Milestone 1 |
+| The session ID does not change at login | Session fixation risk | Milestone 1 |
+| Many error responses have no readable message | Users cannot correct mistakes | Milestone 1 |
+| Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
+| The admin can delete their own account | The site could lose its only admin | Milestone 1 |
+
+The complete list is kept in [AGENTS.md](../../AGENTS.md).
+
+---
+
+## 7. Technical Decisions & Challenges
+
+### 7.1. Key Technical Decisions
+
+| Decision | Alternatives considered | Why this choice | Trade-off |
+|---|---|---|---|
+| Java and Spring Boot API | Next.js backend, NestJS, Supabase | Deeper backend experience and full control | More to learn and build |
+| Session cookie login | Token in browser storage | Page scripts cannot read an HTTP-only cookie | Needs CSRF protection |
+| Modular monolith | Microservices | Right size for one developer | Parts cannot scale separately |
+| [Reusable lessons](../decisions/0001-reusable-lessons.md) | Each lesson belongs to one course | One copy to write and correct | Lessons must stand alone |
+| [Limited admin powers](../decisions/0002-admin-cannot-change-user-credentials.md) | Admin edits any account | Less harm if the admin account is compromised | Needs password reset |
+| [Course hierarchy](../decisions/0003-learning-content-hierarchy.md) | Fewer levels, or subjects as a level | Clear order without tying courses to one path | One more level to manage |
+| [Free hosting](../decisions/0005-free-hosting.md) | Own server, PostgreSQL, Azure SQL | No cost, and keeps the MySQL setup | The API sleeps when idle |
+| [Shared block editor](../decisions/0004-shared-block-editor.md) | Separate editors, or articles as lessons | Build each block once | Changes affect both uses |
+| [Separate draft and published versions](../decisions/0006-draft-and-published-content.md) | Edit live pages, or keep two sets of blocks | Readers never see unfinished edits | Content is stored twice, with no version history |
+| [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
+
+### 7.2. Challenges Encountered & Solutions
+
+#### Challenge 1: Disabled users stayed logged in
+
+- **Problem:** Disabling an account blocked new logins, but someone already logged in kept their access.
+- **Solution:** Active sessions are recorded at login. Disabling an account expires that person's sessions, and a filter refuses their next request.
+- **Result:** An integration test logs a user in, disables them and checks that the old session is refused.
+
+**TODO:** This was drafted from the code. Rewrite it in your own words: what did you notice first, and what did you try?
+
+**Candidates for challenges 2-5:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
+
+### 7.3. Lessons Learned & Key Takeaways
+
+**TODO:** After each milestone, add one line: *I expected..., but learned..., so now I...*
+
+---
+
+## 8. Results & Impact
+
+**Later.** Use real numbers only, and compare them with the goals in 2.2.
+
+| Measure | Before | After | How measured |
+|---|---|---|---|
+| Testers who find the right first lesson | | | User testing |
+| Time to publish a lesson | | | Timed by the author |
+| Published lessons and articles | | | Database |
+| Monthly visitors | | | Privacy-friendly analytics, if added |
+
+---
+
+## 9. Current Stage & Future Development
+
+### 9.1. Current Development Stage
+
+- **Core system state:** The account API is built, with known gaps. No part of AbodeBase is usable in a browser yet.
+- **Foundation:** Roles, migrations, security rules and the test setup are ready for content features to build on.
+
+### 9.2. Current Capabilities & Limitations
+
+| Area | Current capability | Limitation |
+|---|---|---|
+| Accounts | Register, log in, delete | No screens; details cannot be changed |
+| Admin | View, disable and enable users | No screens; cannot delete users |
+| Content | None | Planned next |
+| Website | Starter template | No custom pages |
+
+**Readiness vs. UI gap:** Every current capability exists only in the API.
+
+### 9.3. Future Development Objectives
+
+- **Technical:** Deliver complete features from database to screen, with automated checks on every change.
+- **Professional:** Record decisions clearly and practice a pull-request workflow.
+- **Product:** Publish a first course and keep adding to it.
+- **UI/UX and long term:** Guide learners through full paths, then support mobile.
+
+### 9.4. Future Technical Scope
+
+- **Architecture and infrastructure:** Hosting, backups, automated builds
+- **Core features:** Flashcards, tests, learning paths, progress
+- **Discovery:** Search, subjects and related content
+- **UI/UX:** Accessibility testing and a mobile app
+- **Research:** Learner interviews and user testing
+
+### 9.5. Planned Deliverables & Timeline
+
+| Phase | Deliverables | Target date | Status |
+|---|---|---|---|
+| 1. Foundation | Safe login, design basics, admin login | **TODO** | In progress |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | Planned |
+| 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
+| 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
+| 5. Finding the way | Search and learning paths | After launch | Planned |
+
+The [roadmap](../planning/roadmap.md) breaks these into milestones with "done when" checks.
+
+### 9.6. Expansion Options & Trade-Off Analysis
+
+A future decision: how to support phones beyond the responsive website. React Native is the current plan; an installable website is the simpler alternative.
+
+| Criteria | Installable website | React Native app |
+|---|---|---|
+| Cost | Low | Higher, including app store fees |
+| Complexity | Low | A second application to maintain |
+| Platform reach | Modern browsers | iOS and Android stores |
+| Fit with current code | Reuses the website | Reuses the API |
+
+This does not need settling before the first release.
+
+### 9.7. Future Improvements to UI & Data Management
+
+- **Progress dashboard:** Show what is finished and what comes next.
+- **Navigation:** Suggest related lessons and missing prerequisites.
+- **Backup and export:** Protect written content and allow it to be exported.
+
+### 9.8. Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Scope keeps growing | High | High | Keep to the MVP table; new ideas go to "Later" |
+| The block editor takes longer than expected | High | Medium | Start with three block types, then add key words, images and quizzes in that order |
+| The site launches and looks empty | Medium | Medium | Publish one short course and one article before sharing it |
+| A security mistake | Medium | High | Fix known gaps before launch; keep registration closed |
+| Written content is lost | Low | High | Automatic backups and a tested restore |
+| A lesson contains mistakes | Medium | Medium | Cite sources and make corrections easy |
+
+---
+
+## 10. Conclusion
+
+**Later.** Write this after the first release.
+
+### 10.1. Project Summary
+
+Problem, solution, stack and key numbers from Chapter 8.
+
+### 10.2. Skills Demonstrated
+
+Likely areas: API design, relational data modeling, application security, automated testing, frontend development, accessibility and technical writing. Include only those the finished project proves.
+
+### 10.3. Next Steps
+
+Three to five immediate steps, then short-, mid- and long-term milestones.
+
+---
+
+## Appendix
+
+### Glossary
+
+- **API:** The part of the system that other programs send requests to.
+- **Block:** One editable piece of a page, such as a heading or code sample.
+- **CSRF:** An attack that makes a logged-in person's browser send a request they didn't intend.
+- **Migration:** A versioned change to the database structure.
+- **Session:** The server's record that someone is logged in.
+- **Slug:** The readable part of a web address, such as `spring-boot-fundamentals`.
+
+### References & Resources
+
+**TODO:** Add the documentation and tutorials you actually used.
+
+### Links
+
+- [Repository](https://github.com/AllisonG399/AbodeBase)
+- [Roadmap](../planning/roadmap.md)
+- [Decision records](../decisions/README.md)
+- Design files: [site mockup](../design/style-options.html), [block editor mockup](../design/block-editor.html)
+- Live site and video: to come

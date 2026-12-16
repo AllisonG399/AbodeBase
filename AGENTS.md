@@ -1,0 +1,250 @@
+# AbodeBase: project guide
+
+Read this before working in the repo. It condenses the project's planning notes and was checked against the code on 2026-12-15 (commit `d2c3052`).
+
+**When sources disagree:** the code says what exists, and this file says what is intended. The original planning PDFs contain abandoned ideas (see [Rejected](#rejected-do-not-reintroduce)), so don't follow them over this file. If code and intent conflict, say so instead of silently picking one.
+
+## What this is
+
+A technology learning platform: the depth of GeeksforGeeks, the structure of Codecademy, the study tools of Quizlet and, later, the progress tracking of Duolingo. The audience is college students and people learning tech.
+
+It solves three problems: content-heavy pages that are hard to follow, no clear order to learn things in, and study tools that don't suit code.
+
+Content is authored through an admin CMS and **never hardcoded in the frontend**. The owner publishes lessons as they learn, so courses go live unfinished and grow over time. Articles cover tech news and upcoming technology.
+
+It is both a portfolio project and a product for real learners. Architecture, tests and commit history matter, and so does shipping the MVP soon.
+
+## Stack
+
+| Part | Technology |
+|---|---|
+| `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
+| `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc |
+| Planned, not installed | Testcontainers, Playwright, OpenAPI/Swagger, Docker Compose, GitHub Actions |
+| Hosting (accepted, not set up) | Vercel, Render, TiDB Cloud Starter (ADR-0005); Cloudinary for images (ADR-0007) |
+| Future mobile | React Native + Expo, using the same API |
+
+The API is a **modular monolith** organized by domain. `web` calls it over REST. Business rules and authorization live in the API; hiding something in the UI is not security.
+
+Spring Boot 4 and Next.js 16 are recent. Check installed sources or docs before relying on remembered APIs. `web/AGENTS.md` has the Next.js rules.
+
+## Commands
+
+```powershell
+# from api/
+.\mvnw.cmd spring-boot:run                          # http://localhost:8080
+.\mvnw.cmd test
+.\mvnw.cmd test "-Dtest=ClassName#methodName"
+
+# from web/
+npm install
+npm run dev                                         # http://localhost:3000
+npm run lint
+npm run build
+```
+
+The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here.
+
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
+- `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
+
+**The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters.
+
+## Current state
+
+- **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
+- **Web:** still the untouched `create-next-app` starter.
+- **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
+- **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation.
+
+### Endpoints
+
+| Method and path | Access | Result |
+|---|---|---|
+| `POST /api/auth/register` | Public | 201 |
+| `POST /api/auth/login` | Public | 200; body is `identifier` (username or email) and `password` |
+| `POST /api/auth/logout` | Public | 200 |
+| `GET /api/auth/me` | Signed in | username, email, roles, deletionRequestedAt |
+| `DELETE /api/users/me` | Signed in, password | 204; starts the 30-day grace period and logs out |
+| `POST /api/users/me/cancel-deletion` | Signed in | 204 |
+| `DELETE /api/users/me/permanent` | Signed in, password | 204; deletes immediately |
+| `GET /api/admin/users`, `GET /api/admin/users/{id}` | ADMIN | 200 |
+| `PATCH /api/admin/users/{id}/status` | ADMIN | 200; body is `enabled` |
+| `GET /actuator/health` | Public | 200 |
+
+Every POST, PATCH and DELETE also needs a CSRF token. Bad input and unknown IDs return 400, missing or failed authentication 401, wrong role or missing CSRF 403, and rate limits 429.
+
+## Account rules (decided)
+
+- **Auth is session-based** with an HTTP-only cookie. No JWT in `localStorage`.
+- **One admin, ever.** It is created from environment variables only when the users table is empty. Everyone else is `USER`. Do not build role management.
+- The admin account cannot be disabled.
+- **Nobody can change another person's username, email or password, including the admin.** Everyone, admin included, changes their own, and must enter their current password. The admin can only view, disable or delete other accounts.
+- **Published content is readable without an account.** Accounts are for saving progress and creating personal flashcards.
+- **Usernames:** 3-30 letters and digits only, stored lowercase, unique, and checked against the reserved names and `username-blocklist.txt`. Matching is on the whole name, not substrings.
+- **Emails:** unique, stored lowercase.
+- **Passwords:** 8-72 characters with at least one letter and one number, hashed with BCrypt.
+- **Rate limits:** 5 failed logins per identifier + IP, and 5 registration attempts per IP, each in a 15-minute window.
+- **Disabling a user** blocks login and expires their active sessions.
+- **Deleting an account** requires the password. A pending account keeps `enabled = true` and **can still log in**, but the UI must show only a recovery screen: days remaining, and recover or not. Hard delete follows after 30 days.
+
+## Known gaps
+
+The planning checklist marks some of these done, but the code does not support that. Remove each entry when it is fixed and tested.
+
+**Fix before connecting the frontend**
+
+1. **No way to get a CSRF token.** Nothing exposes one to the browser, so `web` cannot log in or register. Tests hide this by using `csrf()`.
+2. **No CORS configuration** for `localhost:3000`. Use explicit origins with credentials, never `*`. A same-origin Next.js proxy would avoid the need for it.
+3. **Session ID is not changed at login.** The controller authenticates manually, which bypasses Spring's session-fixation protection.
+4. **Error messages are lost.** `GlobalExceptionHandler` returns 400 with an empty body for `IllegalArgumentException`, so the UI cannot show "Username is already taken". Rate limits return plain text. Standardize on one JSON error shape.
+
+**Fix before calling accounts finished**
+
+5. **The 30-day hard delete never runs.** `UserDeletionCleanupService.deleteExpiredAccounts()` has no `@Scheduled`; only tests call it.
+6. **The admin can delete their own account** through `/api/users/me` or `/me/permanent`. With other users present, startup will not recreate it.
+7. **Deletion ends only the current session.** Sessions on other devices survive.
+8. **The pending-deletion restriction is not enforced by the API.** Those users can reach every signed-in endpoint.
+9. **`SessionRegistry` is not told when sessions end**, because there is no `HttpSessionEventPublisher`. Stale entries accumulate.
+10. **Email length is not validated.** Over 255 characters reaches the database. Simultaneous duplicate registrations can also surface as a 500.
+
+**Fix before deployment**
+
+11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured.
+12. Rate limits are held in memory, so they reset on restart and are not shared between instances. Behind a proxy, all users may appear to share one IP.
+
+## Roadmap
+
+Work in **vertical slices**: migration, API, tests, UI, then the next slice. Don't build a whole layer ahead of the others.
+
+The accepted build order, tables and "done when" checks are in [docs/planning/roadmap.md](docs/planning/roadmap.md). In short: safe login, design basics, admin login, courses, modules and lessons, lesson editor, articles, key words + images + lesson quizzes, **first release**, then flashcards, learner accounts, personal flashcards and progress, search and learning paths.
+
+Don't build later items early, but don't design them out either.
+
+> **Changing an email needs care.** The session principal *is* the email, and `/me`, account deletion and session expiry all look users up by it. An email change breaks live sessions unless they are refreshed or expired, or the principal becomes the user ID.
+
+## Content model (planned)
+
+```text
+Course > Module > Lesson > Section > Content Block
+```
+
+- **Lessons are reusable.** A lesson can sit in several modules and courses through `module_lessons`, which also stores its position. Never put `module_id` or `display_order` on `lessons`.
+- Editing a shared lesson changes it everywhere, and it cannot be deleted while a module uses it.
+- **Section is a real entity**, not a block type. Each section can have its own flashcards.
+- A lesson or article is an ordered list of blocks, not fixed columns. Block types: heading, text, code, key word, image, callout, check-in, flashcard set, quiz.
+- Lessons and articles each own a `content_documents` row, which holds the sections (ADR-0004). `content_blocks` holds `id`, `section_id`, `block_type`, `display_order` and timestamps. Each type's data lives in **its own table** (`heading_blocks`, `text_blocks`, `code_blocks` and so on), not a JSON column.
+- **Editing a published lesson or article never changes what readers see** until the admin presses "Publish changes". The block tables hold the draft; publishing saves a read-only JSON copy in `published_content`, and public pages read only that (ADR-0006).
+- Text blocks store simple Markdown: bold, inline code, links and lists. The admin types the symbols; there is no formatted-as-you-type editor in the first version. Never render raw HTML.
+- **Three heading levels only:** H1 is the lesson or article title, H2 a section title, H3 a heading block. No H4.
+- The editor shows a live lesson outline under the course outline: section titles (H2) and the heading blocks inside them (H3). It updates on every edit, move and delete, and clicking an entry jumps to it.
+- Blocks have stable IDs. Never identify one by its position.
+- Reordering is drag and drop from the first version, with a library and a keyboard alternative. The API validates and saves the new order.
+- The frontend maps `block_type` to a React component.
+- Quizzes are short multiple-choice checks shown **inside the lesson**, never on their own page, with instant feedback and an explanation. Follow the editor preview; the separate quiz page in `style-options.html` is out of date. No account is needed and no score is saved yet.
+- Larger tests for modules, courses and learning paths come later. ADR-0003 attaches tests only to modules, so course and path tests need a new ADR then.
+- The term is **flashcard**, never "notecard", in code, tables and UI.
+- Courses and lessons have a unique `slug`. Both have a status of `DRAFT`, `PUBLISHED` or `ARCHIVED`, and learners see only published content.
+- Signed-in learners can **highlight lesson text to make a flashcard**, or write their own. This is the signature feature, so keep lesson text selectable and block IDs stable. **Creating flashcards requires an account**; visitors can only study the official sets made by the admin.
+- Lessons must be easy to scan: a short summary first, clear headings and an outline.
+- Key word, image and quiz blocks are in the first release. Flashcard sets come after it.
+- **Key words appear to readers as a vocabulary list, not in the lesson text.** The list sits to the right of the lesson (above it on phones), in lesson order. Clicking a word opens its definition in an overlay that closes with Escape, the button or a click outside. No key words, no list.
+- Images are stored in Cloudinary and uploaded through the API; the database keeps only the ID, URL, size, description and caption (ADR-0007). PNG, JPEG or WebP under 10 MB, never SVG.
+- Images need a description for screen readers before a page can be published.
+- Adding a block type must not require changing existing ones.
+- A **course** teaches one subject. A **learning path** orders several courses.
+- Search finds the lesson that answers a question such as "how do I center a div"; it does not generate an answer.
+- There is no in-browser code execution.
+
+**Learning areas:** Front End, Back End, Databases, Mobile, Software Engineering, Security, DevOps & Tools.
+
+## Frontend direction
+
+- **Navigation:** a top bar for what to do (Learn, Learning Paths, Certifications, Resources, Articles, Search, Profile) and a left sidebar that changes with the section. On mobile, a drawer. Admin is not linked publicly and lives at `/admin/login`.
+- **Feel:** a cozy study library rather than a corporate dashboard. Name idea: "abode" + "database". Tagline: "Your home base for tech education".
+- **Mobile first.** Mock sizes: 320x568, 768x1024, 1280x720, 1440x900.
+- **Every screen** needs loading, empty and error states.
+- **Accessibility is required:** semantic HTML, labels, keyboard use, visible focus, announced errors, reduced motion and WCAG AA contrast.
+
+**Look (decided):** warm, cozy, clean and polished enough to lead a portfolio. The beach is in the **colors and light only**. No literal beach imagery such as shells, sea, sand dunes or boats, and no neon or generic template style. Light theme only; don't build dark mode. The mockups are `docs/design/style-options.html` (public site) and `docs/design/block-editor.html` (admin lesson editor).
+
+**Artwork:** original vector art. The main motif is window light and soft plant shadows on a sand-colored wall, with an occasional real plant. Course covers are abstract shapes that hint at the subject, not technology logos. Don't use generated photos or copy the concept images in the planning notes.
+
+**Logo:** the owner's own design, a house with code brackets and a leaf growing from a circuit, redrawn as `docs/design/abodebase-icon.svg`. Its colors are final ("Driftwood"): house `#5A4232`, leaf `#5F7048`, base `#B76F4C`.
+
+**Layout:** the hero shows a highlighted sentence becoming a flashcard, the signature feature. Below it, content on the left and a sidebar of cards on the right, in soft, rounded containers. Visitors see a "where to start" list in the sidebar; signed-in learners see a greeting, progress and where they left off.
+
+**Editor feel (owner approved, keep it):** follow `block-editor.html` closely. The block being used gets a dark palm edge, a dragged block fades, and a thick terracotta line shows where it will land.
+
+**Fonts:** Marcellus for headings, Mulish for reading, JetBrains Mono for code.
+
+| Use | Color |
+|---|---|
+| Page background | `#F8F3EA` linen |
+| Containers and header | `#FFFDF9`, border `#E8DCCB` |
+| Hero wall | `#E6D3B7` sand |
+| Palm tint: summaries, selected items | `#E4E8D8`, border `#CBD3B9` |
+| Light sand: flashcards, key terms | `#F1E4D0`, border `#DCC6A4` |
+| Sea glass: quizzes | `#DDE8E1`, border `#B7CBC1` |
+| Main / secondary text | `#2F261D` / `#685A4B` |
+| Main buttons and links | `#4A5A3C` palm |
+| Feature bands | `#36432F` deep palm |
+| Flashcard buttons | `#97523A` terracotta |
+| Quiz buttons | `#3C5F58` deep sea glass |
+
+Don't promise features the site lacks: no hands-on coding, and no "popular" label without real data.
+
+Never show correct or incorrect by color alone.
+
+## Conventions
+
+**API**
+- Package by domain under `com.abodebase.api`, with `controller`, `service`, `repository`, `entity`, `dto` and so on inside, as in `auth/`.
+- Controllers handle HTTP, services hold the rules, repositories query. Use constructor injection.
+- Never return entities. Use DTOs, and never expose `passwordHash`.
+- Match the existing style: no Lombok, four-space indents, one argument per line in long calls, and `// =====` section banners.
+- Paths start with `/api`, with no version prefix. Admin operations go under `/api/admin/**`, which is already protected.
+- Schema changes go in a **new** Flyway migration (next is `V3__`). Never edit an applied one. Hibernate only validates.
+- User IDs are UUIDs stored as `BINARY(16)`.
+
+**Tests**
+- Ship tests with each feature: success, invalid input, 401, 403, missing CSRF and unknown ID.
+- Use unique usernames and emails, clean up what you create, and reset the registration limiter in `@BeforeEach`.
+- Never disable, delete or change the password of the admin account in a test.
+
+**Git**
+- Branch `feature/<name>` from `working`, open a PR into `working`, then merge `working` into `main`.
+- Commit messages follow `feat(auth): ...`. Keep each commit to one change.
+- Never commit secrets.
+
+**Scope and honesty**
+- Keep changes to what was asked. Suggest extras instead of adding them.
+- Don't report tests as passing unless you ran them.
+
+## Open questions
+
+None right now. Add any question here that must be answered before something is built.
+
+## Rejected: do not reintroduce
+
+- Flutter, a Kotlin client, NestJS, or Next.js route handlers as the backend
+- PostgreSQL, Supabase or Firebase
+- Microservices, or Redis, Elasticsearch, S3 or AWS before there is a real need
+- "TechLearn" or "Abode" as the product name: it is AbodeBase
+- Move up/down buttons as the only way to reorder blocks
+
+## Decision records
+
+Significant decisions are recorded in [docs/decisions/](docs/decisions/README.md). Follow accepted ADRs, and add one when making a decision that is costly to reverse. The full rules are in [.claude/rules/decisions.md](.claude/rules/decisions.md); read them if your tool does not load that folder automatically.
+
+## Case study
+
+[docs/case-study/case-study.md](docs/case-study/case-study.md) is the portfolio case study and follows the owner's template.
+
+- After each milestone, update its feature chapter, status, test counts and known issues.
+- Use only real research, feedback, quotes, results and lessons learned.
+
+## Keeping this file useful
+
+Update it in the same change that adds an endpoint, closes a gap, settles an open question or changes a rule. Record decisions and surprises, not things the code already makes obvious.
