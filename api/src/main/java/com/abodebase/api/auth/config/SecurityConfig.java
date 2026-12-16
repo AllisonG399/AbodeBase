@@ -1,7 +1,5 @@
 package com.abodebase.api.auth.config;
 
-import java.io.IOException;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,10 +22,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
-import org.springframework.security.web.session.SessionInformationExpiredEvent;
-import org.springframework.security.web.session.SessionInformationExpiredStrategy;
 
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 
 
@@ -142,26 +137,12 @@ public class SecurityConfig {
 
     @Bean
     public ConcurrentSessionFilter concurrentSessionFilter(
-        SessionRegistry sessionRegistry
+        SessionRegistry sessionRegistry,
+        SecurityErrorHandler securityErrorHandler
     ) {
-
-        SessionInformationExpiredStrategy expiredStrategy =
-            new SessionInformationExpiredStrategy() {
-
-                @Override
-                public void onExpiredSessionDetected(
-                    SessionInformationExpiredEvent event
-                ) throws IOException, ServletException {
-
-                    event.getResponse().setStatus(
-                        HttpServletResponse.SC_UNAUTHORIZED
-                    );
-                }
-            };
-
         return new ConcurrentSessionFilter(
             sessionRegistry,
-            expiredStrategy
+            securityErrorHandler
         );
     }
     

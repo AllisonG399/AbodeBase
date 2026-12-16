@@ -9,6 +9,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.session.SessionInformationExpiredEvent;
+import org.springframework.security.web.session.SessionInformationExpiredStrategy;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,7 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class SecurityErrorHandler
-    implements AuthenticationEntryPoint, AccessDeniedHandler {
+    implements AuthenticationEntryPoint, AccessDeniedHandler, SessionInformationExpiredStrategy {
 
     private final ObjectMapper objectMapper;
 
@@ -57,6 +59,21 @@ public class SecurityErrorHandler
             response,
             HttpStatus.FORBIDDEN,
             "You are not allowed to do this."
+        );
+    }
+
+    // ============================================
+    // Session Ended - 401
+    // ============================================
+
+    @Override
+    public void onExpiredSessionDetected(
+        SessionInformationExpiredEvent event
+    ) throws IOException {
+        writeError(
+            event.getResponse(),
+            HttpStatus.UNAUTHORIZED,
+            "Your session has ended. Please sign in again."
         );
     }
 

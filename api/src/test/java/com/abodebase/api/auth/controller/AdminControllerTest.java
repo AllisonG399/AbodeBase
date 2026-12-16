@@ -886,7 +886,8 @@ class AdminControllerTest {
             get("/api/auth/me")
                 .session(userSession)
         )
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Your session has ended. Please sign in again."));
     }
 
     // ============================================
