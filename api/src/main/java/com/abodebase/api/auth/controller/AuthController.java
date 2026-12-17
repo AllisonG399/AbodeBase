@@ -10,6 +10,7 @@ import com.abodebase.api.auth.exception.LoginRateLimitException;
 import com.abodebase.api.auth.exception.RegistrationRateLimitException;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.service.RegistrationService;
+import com.abodebase.api.auth.service.ClientIpService;
 import com.abodebase.api.auth.service.LoginAttemptService;
 import com.abodebase.api.auth.service.RegistrationRateLimitService;
 
@@ -48,6 +49,7 @@ public class AuthController {
     private final UserRepository userRepository;
     private final SessionRegistry sessionRegistry;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final ClientIpService clientIpService;
 
     // ============================================
     // Constructor
@@ -61,7 +63,8 @@ public class AuthController {
             RegistrationRateLimitService registrationRateLimitService,
             UserRepository userRepository,
             SessionRegistry sessionRegistry,
-            CsrfTokenRepository csrfTokenRepository
+            CsrfTokenRepository csrfTokenRepository,
+            ClientIpService clientIpService
     ) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
@@ -71,6 +74,7 @@ public class AuthController {
         this.userRepository = userRepository;
         this.sessionRegistry = sessionRegistry;
         this.csrfTokenRepository = csrfTokenRepository;
+        this.clientIpService = clientIpService;
     }
 
 
@@ -84,7 +88,7 @@ public class AuthController {
     ) {
 
         String ipAddress =
-            httpRequest.getRemoteAddr();
+            clientIpService.getClientIp(httpRequest);
 
         if (registrationRateLimitService.isBlocked(ipAddress)) {
             throw new RegistrationRateLimitException(
@@ -114,7 +118,7 @@ public class AuthController {
     ) {
 
         String identifier = request.getIdentifier().trim().toLowerCase();
-        String loginKey = identifier + ":" + httpRequest.getRemoteAddr();
+        String loginKey = identifier + ":" + clientIpService.getClientIp(httpRequest);
 
         // Check whether this identifier/IP combination has reached the login attempt limit.
         if (loginAttemptService.isBlocked(loginKey)) {

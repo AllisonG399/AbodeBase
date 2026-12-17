@@ -25,6 +25,8 @@ management:
         include: health,info
 
 abodebase:
+  proxy:
+    secret: ${ABODEBASE_PROXY_SECRET:}
   admin:
     username: ${ABODEBASE_ADMIN_USERNAME:}
     email: ${ABODEBASE_ADMIN_EMAIL:}
