@@ -4,6 +4,7 @@ import com.abodebase.api.auth.dto.LoginRequest;
 import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.service.RegistrationRateLimitService;
+import com.jayway.jsonpath.JsonPath;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpSession;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -65,6 +67,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * Registration Rate Limiting --> fifth allowed - sixth is blocked
  * Broken JSON
  * Login Changes the Session ID
+ * Login with a Real CSRF Token
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -1326,5 +1329,45 @@ class AuthControllerTest {
         .andExpect(status().isOk());
 
         assertNotEquals(idBeforeLogin, session.getId());
+    }
+
+    // ============================================
+    // Login With a Real CSRF Token
+    // ============================================
+
+    @Test
+    void browserCanGetCsrfTokenAndLogin() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        String response = mockMvc.perform(
+            get("/api/auth/csrf")
+                .session(session)
+        )
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+        String token = JsonPath.read(response, "$.token");
+
+        String requestBody = """
+            {
+                "identifier": "%s",
+                "password": "%s"
+            }
+            """.formatted(
+            System.getenv("ABODEBASE_ADMIN_EMAIL"),
+            System.getenv("ABODEBASE_ADMIN_PASSWORD")
+        );
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .session(session)
+                .header("X-CSRF-TOKEN", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody)
+        )
+        .andExpect(status().isOk());
     }
 }

@@ -62,6 +62,7 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 | Method and path | Access | Result |
 |---|---|---|
+| `GET /api/auth/csrf` | Public | 200; body is `token`, sent back in the `X-CSRF-TOKEN` header |
 | `POST /api/auth/register` | Public | 201 |
 | `POST /api/auth/login` | Public | 200; body is `identifier` (username or email) and `password` |
 | `POST /api/auth/logout` | Public | 200 |
@@ -98,7 +99,6 @@ The planning checklist marks some of these done, but the code does not support t
 
 **Fix before connecting the frontend**
 
-1. **No way to get a CSRF token.** Nothing exposes one to the browser, so `web` cannot log in or register. Tests hide this by using `csrf()`.
 2. **The website is not connected to the API.** The browser must call `/api/...` on the website, and Next.js passes the request on (ADR-0009). Do not add CORS rules.
 
 **Fix before calling accounts finished**

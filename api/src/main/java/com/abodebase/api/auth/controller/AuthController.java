@@ -1,5 +1,6 @@
 package com.abodebase.api.auth.controller;
 
+import com.abodebase.api.auth.dto.CsrfTokenResponse;
 import com.abodebase.api.auth.dto.CurrentUserResponse;
 import com.abodebase.api.auth.dto.LoginRequest;
 import com.abodebase.api.auth.dto.RegisterRequest;
@@ -28,6 +29,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -197,5 +199,18 @@ public class AuthController {
             );
 
         return ResponseEntity.ok(response);
+    }
+
+    // ============================================
+    // CSRF Token
+    // ============================================
+
+    @GetMapping("/csrf")
+    public ResponseEntity<CsrfTokenResponse> getCsrfToken(
+        CsrfToken csrfToken
+    ) {
+        return ResponseEntity.ok(
+            new CsrfTokenResponse(csrfToken.getToken())
+        );
     }
 }

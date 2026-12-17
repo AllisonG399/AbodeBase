@@ -49,6 +49,7 @@ public class SecurityConfig {
 
                 // Public endpoints
                 .requestMatchers(
+                    "/api/auth/csrf",
                     "/api/auth/login",
                     "/api/auth/register",
                     "/actuator/health"
