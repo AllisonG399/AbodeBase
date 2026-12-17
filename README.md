@@ -105,7 +105,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. It shows the starter page and is not connected to the API yet.
+Open <http://localhost:3000>. It still shows the starter page, but it already passes `/api` requests to the API. With both running, try <http://localhost:3000/api/auth/csrf>.
 
 ## Tests
 

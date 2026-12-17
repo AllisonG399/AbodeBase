@@ -25,7 +25,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | Hosting (accepted, not set up) | Vercel, Render, TiDB Cloud Starter (ADR-0005); Cloudinary for images (ADR-0007) |
 | Future mobile | React Native + Expo, using the same API |
 
-The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Business rules and authorization live in the API; hiding something in the UI is not security.
+The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Do not add CORS rules. Business rules and authorization live in the API; hiding something in the UI is not security.
 
 Spring Boot 4 and Next.js 16 are recent. Check installed sources or docs before relying on remembered APIs. `web/AGENTS.md` has the Next.js rules.
 
@@ -49,12 +49,14 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
 - `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
 
+`web` reads an optional `API_URL`, the API's address. It defaults to `http://localhost:8080`.
+
 **The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters.
 
 ## Current state
 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
-- **Web:** still the untouched `create-next-app` starter.
+- **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
 - **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation.
 
@@ -96,10 +98,6 @@ Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in
 ## Known gaps
 
 The planning checklist marks some of these done, but the code does not support that. Remove each entry when it is fixed and tested, and keep the other numbers, because the roadmap refers to them.
-
-**Fix before connecting the frontend**
-
-2. **The website is not connected to the API.** The browser must call `/api/...` on the website, and Next.js passes the request on (ADR-0009). Do not add CORS rules.
 
 **Fix before calling accounts finished**
 

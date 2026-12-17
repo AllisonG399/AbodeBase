@@ -740,7 +740,7 @@ There are 88 automated test methods as of 2026-12-16. They currently share the d
 
 | Issue | Impact | Planned fix |
 |---|---|---|
-| The website is not connected to the API | The website cannot log in | Milestone 1 |
+| The website has no login page | Accounts cannot be used in a browser | Milestone 3 |
 | Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
 | The admin can delete their own account | The site could lose its only admin | Milestone 1 |
 
