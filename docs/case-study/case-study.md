@@ -730,7 +730,7 @@ Rules and permissions are tested automatically, because they are easy to break u
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 88 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
+There are 92 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
 
 ### 6.2. User Testing & Stakeholder Feedback
 

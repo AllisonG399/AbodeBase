@@ -51,6 +51,8 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 `web` reads an optional `API_URL`, the API's address. It defaults to `http://localhost:8080`.
 
+Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use the visitor's address sent by the website; without it, they use the connection's address. It is optional locally and required when hosted. Get an address only through `ClientIpService`, never `getRemoteAddr()`.
+
 **The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters.
 
 ## Current state
@@ -113,7 +115,6 @@ The planning checklist marks some of these done, but the code does not support t
 11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured.
 12. Rate limits are held in memory, so they reset on restart and are not shared between instances.
 13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
-14. **Visitors will appear to share one IP address** once requests pass through the website, so a stranger could lock the admin out of login. The website must send the visitor's address with a shared secret, and the API must ignore it without the correct secret (ADR-0009). Build it in milestone 1 before the trial deployment.
 
 ## Roadmap
 
