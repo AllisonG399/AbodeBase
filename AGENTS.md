@@ -62,7 +62,7 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 | Method and path | Access | Result |
 |---|---|---|
-| `GET /api/auth/csrf` | Public | 200; body is `token`, sent back in the `X-CSRF-TOKEN` header |
+| `GET /api/auth/csrf` | Public | 200; body is `token`, sent back in the `X-CSRF-TOKEN` header. Login replaces the token, so request a new one after it |
 | `POST /api/auth/register` | Public | 201 |
 | `POST /api/auth/login` | Public | 200; body is `identifier` (username or email) and `password` |
 | `POST /api/auth/logout` | Public | 200 |

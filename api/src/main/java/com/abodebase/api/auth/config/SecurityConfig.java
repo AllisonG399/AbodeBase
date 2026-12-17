@@ -20,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
 
@@ -41,7 +43,8 @@ public class SecurityConfig {
         HttpSecurity http,
         PasswordEncoder passwordEncoder,
         ConcurrentSessionFilter concurrentSessionFilter,
-        SecurityErrorHandler securityErrorHandler
+        SecurityErrorHandler securityErrorHandler,
+        CsrfTokenRepository csrfTokenRepository
     ) throws Exception {
 
         http
@@ -65,6 +68,11 @@ public class SecurityConfig {
 
                 // Everything else
                 .anyRequest().permitAll()
+            )
+
+            // CSRF protection
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(csrfTokenRepository)
             )
 
             // Logout
@@ -121,6 +129,15 @@ public class SecurityConfig {
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    // ============================================
+    // CSRF Token Repository
+    // ============================================
+
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+        return new HttpSessionCsrfTokenRepository();
     }
 
     // ============================================

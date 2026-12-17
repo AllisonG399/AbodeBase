@@ -30,7 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
-
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -47,6 +47,7 @@ public class AuthController {
     private final RegistrationRateLimitService registrationRateLimitService;
     private final UserRepository userRepository;
     private final SessionRegistry sessionRegistry;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     // ============================================
     // Constructor
@@ -59,7 +60,8 @@ public class AuthController {
             LoginAttemptService loginAttemptService,
             RegistrationRateLimitService registrationRateLimitService,
             UserRepository userRepository,
-            SessionRegistry sessionRegistry
+            SessionRegistry sessionRegistry,
+            CsrfTokenRepository csrfTokenRepository
     ) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
@@ -68,6 +70,7 @@ public class AuthController {
         this.registrationRateLimitService = registrationRateLimitService;
         this.userRepository = userRepository;
         this.sessionRegistry = sessionRegistry;
+        this.csrfTokenRepository = csrfTokenRepository;
     }
 
 
@@ -137,6 +140,9 @@ public class AuthController {
             if (httpRequest.getSession(false) != null) {
                 httpRequest.changeSessionId();
             }
+
+            // Remove the old CSRF token. The next request for one creates a new token.
+            csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
 
             var securityContext =
                 org.springframework.security.core.context.SecurityContextHolder

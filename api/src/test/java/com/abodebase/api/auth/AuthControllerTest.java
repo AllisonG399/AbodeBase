@@ -68,6 +68,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * Broken JSON
  * Login Changes the Session ID
  * Login with a Real CSRF Token
+ * Login Replaces the CSRF Token
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -1369,5 +1370,51 @@ class AuthControllerTest {
                 .content(requestBody)
         )
         .andExpect(status().isOk());
+    }
+
+    // ============================================
+    // Login Replaces the CSRF Token
+    // ============================================
+
+    @Test
+    void csrfTokenFromBeforeLoginIsRejected() throws Exception {
+
+        MockHttpSession session = new MockHttpSession();
+
+        String response = mockMvc.perform(
+            get("/api/auth/csrf")
+                .session(session)
+        )
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+        String oldToken = JsonPath.read(response, "$.token");
+
+        String requestBody = """
+            {
+                "identifier": "%s",
+                "password": "%s"
+            }
+            """.formatted(
+            System.getenv("ABODEBASE_ADMIN_EMAIL"),
+            System.getenv("ABODEBASE_ADMIN_PASSWORD")
+        );
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .session(session)
+                .header("X-CSRF-TOKEN", oldToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody)
+        )
+        .andExpect(status().isOk());
+
+        mockMvc.perform(
+            post("/api/auth/logout")
+                .session(session)
+                .header("X-CSRF-TOKEN", oldToken)
+        )
+        .andExpect(status().isForbidden());
     }
 }
