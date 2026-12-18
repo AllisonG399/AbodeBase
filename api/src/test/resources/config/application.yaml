@@ -1,0 +1,3 @@
+abodebase:
+  deletion-cleanup:
+    cron: "-"

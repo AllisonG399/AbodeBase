@@ -609,7 +609,7 @@ stateDiagram-v2
 
 ### 5A.3. Account Deletion
 
-**Workflow:** The user confirms their password, then either starts a 30-day grace period or deletes immediately. During the grace period they can log in and cancel.
+**Workflow:** The user confirms their password, then either starts a 30-day grace period or deletes immediately. During the grace period they can log in and cancel. After 30 days, a job that runs every night at 3 a.m. deletes the account permanently.
 
 ### 5A.4. Admin User Management
 

@@ -53,7 +53,7 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use the visitor's address sent by the website; without it, they use the connection's address. It is optional locally and required when hosted. Get an address only through `ClientIpService`, never `getRemoteAddr()`.
 
-**The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters.
+**The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
 
 ## Current state
 
@@ -103,7 +103,6 @@ The planning checklist marks some of these done, but the code does not support t
 
 **Fix before calling accounts finished**
 
-5. **The 30-day hard delete never runs.** `UserDeletionCleanupService.deleteExpiredAccounts()` has no `@Scheduled`; only tests call it.
 7. **Deletion ends only the current session.** Sessions on other devices survive.
 8. **The pending-deletion restriction is not enforced by the API.** Those users can reach every signed-in endpoint.
 9. **`SessionRegistry` is not told when sessions end**, because there is no `HttpSessionEventPublisher`. Stale entries accumulate.

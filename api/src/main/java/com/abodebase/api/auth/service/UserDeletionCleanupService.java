@@ -6,6 +6,7 @@ import com.abodebase.api.auth.repository.UserRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ public class UserDeletionCleanupService {
         this.userRepository = userRepository;
     }
 
+    @Scheduled(cron = "${abodebase.deletion-cleanup.cron:0 0 3 * * *}")
     @Transactional
     public void deleteExpiredAccounts() {
 

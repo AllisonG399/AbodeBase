@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Expired Account is Permanently Deleted
  * Recent Account is Not Deleted
  * Active Account is Not Deleted
+ * Cleanup is Not Scheduled in Tests
  */
 @SpringBootTest
 class UserDeletionCleanupServiceTest {
@@ -26,6 +29,9 @@ class UserDeletionCleanupServiceTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ScheduledTaskHolder scheduledTaskHolder;
 
 
     // ============================================
@@ -152,6 +158,26 @@ class UserDeletionCleanupServiceTest {
 
         // Clean up test data
         userRepository.delete(savedUser);
+    }
+
+
+    // ============================================
+    // Cleanup Is Not Scheduled in Tests
+    // ============================================
+
+    @Test
+    void cleanupIsNotScheduledInTests() {
+
+        // The test settings set the cron to "-", so the job that
+        // hard-deletes accounts never runs during a test
+        assertTrue(
+            scheduledTaskHolder.getScheduledTasks()
+                .stream()
+                .map(ScheduledTask::getTask)
+                .noneMatch(task -> task.toString().endsWith(
+                    "UserDeletionCleanupService.deleteExpiredAccounts"
+                ))
+        );
     }
 
 }
