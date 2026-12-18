@@ -53,6 +53,8 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 
 Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use the visitor's address sent by the website; without it, they use the connection's address. It is optional locally and required when hosted. Get an address only through `ClientIpService`, never `getRemoteAddr()`.
 
+The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which marks the session cookie `Secure`. Never turn it off when hosted. Set it to `false` locally only if a browser refuses the cookie over `http://localhost`.
+
 **The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
 
 ## Current state
@@ -85,6 +87,7 @@ Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in
 ## Account rules (decided)
 
 - **Auth is session-based** with an HTTP-only cookie. No JWT in `localStorage`.
+- **The session cookie is `Secure` and `SameSite=Lax`, and a session expires after 4 hours idle.** Reading a lesson sends no requests, so a short timeout would log readers out mid-lesson. `Strict` would drop the cookie when someone follows a link to the site from elsewhere, and CSRF tokens already block forged requests. `SessionCookieTest` checks all of this against the real server, because MockMvc never applies these settings.
 - **One admin, ever.** It is created from environment variables only when the users table is empty. Everyone else is `USER`. Do not build role management.
 - The admin account cannot be disabled.
 - **The admin must use two-factor login before the first public release** (planned, not built): an authenticator app plus one-time recovery codes. Write an ADR first. For learners it is optional and comes after milestone 11.
@@ -110,7 +113,6 @@ The planning checklist marks some of these done, but the code does not support t
 
 **Fix before deployment**
 
-11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured. Fix it in milestone 1, before the trial deployment.
 12. Rate limits are held in memory, so they reset on restart and are not shared between instances.
 13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
 

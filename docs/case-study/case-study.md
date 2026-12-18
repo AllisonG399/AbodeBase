@@ -601,6 +601,8 @@ stateDiagram-v2
 
 **Implementation:** `AuthController` coordinates the login, `LoginAttemptService` counts failures and Spring Security checks the password. The sequence is shown in 4.5.
 
+**Session cookie:** The cookie is sent only over HTTPS, cannot be read by page scripts, and is left off forms and background requests that other websites send. A session ends after 4 hours without activity, long enough to read a lesson and take a break.
+
 **Edge cases**
 
 - **Different capitalization:** Accepted for usernames and emails
