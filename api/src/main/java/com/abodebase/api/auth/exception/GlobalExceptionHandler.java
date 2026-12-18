@@ -64,6 +64,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     // ============================================
+    // Registration Closed
+    // ============================================
+
+    @ExceptionHandler(RegistrationClosedException.class)
+    public ProblemDetail handleRegistrationClosedException(
+        RegistrationClosedException exception
+    ) {
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage()
+        );
+    }
+
+    // ============================================
     // Unauthorized
     // ============================================  
 

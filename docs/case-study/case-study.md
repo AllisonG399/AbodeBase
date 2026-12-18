@@ -163,6 +163,7 @@ AbodeBase is in development. The account API is largely built, and the website i
 
 - Register, log in and log out with a username or email
 - Limit repeated login and registration attempts
+- Switch registration off, so the public site stays closed to sign-ups
 - Request account deletion, cancel it, or delete immediately
 - List, view, disable and re-enable users as the admin
 - End a user's active sessions when they are disabled
@@ -758,6 +759,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 |---|---|---|---|
 | Java and Spring Boot API | Next.js backend, NestJS, Supabase | Deeper backend experience and full control | More to learn and build |
 | Session cookie login | Token in browser storage | Page scripts cannot read an HTTP-only cookie | Needs CSRF protection |
+| 4-hour idle session | 30 minutes, Spring's default | Reading a lesson sends no requests, so a short timeout logs readers out mid-lesson | An unattended device stays signed in longer |
 | Modular monolith | Microservices | Right size for one developer | Parts cannot scale separately |
 | [Reusable lessons](../decisions/0001-reusable-lessons.md) | Each lesson belongs to one course | One copy to write and correct | Lessons must stand alone |
 | [Limited admin powers](../decisions/0002-admin-cannot-change-user-credentials.md) | Admin edits any account | Less harm if the admin account is compromised | Needs password reset |

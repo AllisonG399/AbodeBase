@@ -79,7 +79,7 @@ Visitors need no account, so the admin is the only person who must log in before
 | 13 | **Search** | Searching a question finds the right lesson |
 | 14 | **Learning paths** | A beginner can follow courses in order |
 
-Registration stays switched off on the public site until milestone 11. The API allows it today, so milestone 1 adds a setting that turns it off (known gap 13).
+Registration stays switched off on the public site until milestone 11. The API refuses it unless `ABODEBASE_REGISTRATION_ENABLED` is `true`, which was added in milestone 1 (known gap 13).
 
 The trial deployment in milestone 1 is on the public internet before admin two-factor login exists. Keep registration off, use a throwaway database, and give the admin a password used nowhere else. Gap 11 (session timeout and cookie settings) is fixed in milestone 1 for the same reason. The login page doesn't exist until milestone 3, so the trial login is checked with curl or the browser's dev tools.
 

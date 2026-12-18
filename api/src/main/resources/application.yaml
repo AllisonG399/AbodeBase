@@ -38,3 +38,5 @@ abodebase:
     username: ${ABODEBASE_ADMIN_USERNAME:}
     email: ${ABODEBASE_ADMIN_EMAIL:}
     password: ${ABODEBASE_ADMIN_PASSWORD:}
+  registration:
+    enabled: ${ABODEBASE_REGISTRATION_ENABLED:false}

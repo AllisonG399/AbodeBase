@@ -4,6 +4,7 @@ import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.entity.Role;
 import com.abodebase.api.auth.entity.User;
 import com.abodebase.api.auth.exception.BadRequestException;
+import com.abodebase.api.auth.exception.RegistrationClosedException;
 import com.abodebase.api.auth.repository.RoleRepository;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.validation.UsernameValidator;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.*;
  * Password is Hashed Before Saving
  * New User Receives User Role
  * Missing User Role is Rejected
+ * Closed Registration is Rejected
  */
 @ExtendWith(MockitoExtension.class)
 class RegistrationServiceTest {
@@ -53,7 +55,8 @@ class RegistrationServiceTest {
             userRepository,
             roleRepository,
             passwordEncoder,
-            usernameValidator
+            usernameValidator,
+            true
         );
     }
 
@@ -281,5 +284,37 @@ class RegistrationServiceTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    // ============================================
+    // Closed Registration Is Rejected
+    // ============================================
+    @Test
+    void closedRegistrationIsRejected() {
+
+        RegistrationService closedService = new RegistrationService(
+            userRepository,
+            roleRepository,
+            passwordEncoder,
+            usernameValidator,
+            false
+        );
+
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("User123");
+        request.setEmail("allison@example.com");
+        request.setPassword("Password123!");
+
+        RegistrationClosedException exception = assertThrows(
+            RegistrationClosedException.class,
+            () -> closedService.register(request)
+        );
+
+        assertEquals(
+            "Registration is currently closed.",
+            exception.getMessage()
+        );
+
+        verifyNoInteractions(userRepository, usernameValidator);
     }
 }

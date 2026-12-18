@@ -4,9 +4,11 @@ import com.abodebase.api.auth.dto.RegisterRequest;
 import com.abodebase.api.auth.entity.Role;
 import com.abodebase.api.auth.entity.User;
 import com.abodebase.api.auth.exception.BadRequestException;
+import com.abodebase.api.auth.exception.RegistrationClosedException;
 import com.abodebase.api.auth.repository.RoleRepository;
 import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.validation.UsernameValidator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +19,7 @@ public class RegistrationService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final UsernameValidator usernameValidator;
+    private final boolean registrationEnabled;
 
     // ============================================
     // Constructor
@@ -26,12 +29,14 @@ public class RegistrationService {
         UserRepository userRepository,
         RoleRepository roleRepository,
         PasswordEncoder passwordEncoder,
-        UsernameValidator usernameValidator
+        UsernameValidator usernameValidator,
+        @Value("${abodebase.registration.enabled:false}") boolean registrationEnabled
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.usernameValidator = usernameValidator;
+        this.registrationEnabled = registrationEnabled;
     }
 
     // ============================================
@@ -39,6 +44,14 @@ public class RegistrationService {
     // ============================================
 
     public User register(RegisterRequest request) {
+
+        // Checked first, so a closed endpoint never reveals which
+        // usernames or emails are already taken
+        if (!registrationEnabled) {
+            throw new RegistrationClosedException(
+                "Registration is currently closed."
+            );
+        }
 
         String username =
             usernameValidator.validateAndNormalize(

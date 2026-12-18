@@ -55,6 +55,8 @@ Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use t
 
 The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which marks the session cookie `Secure`. Never turn it off when hosted. Set it to `false` locally only if a browser refuses the cookie over `http://localhost`.
 
+`ABODEBASE_REGISTRATION_ENABLED`, default `false`, opens `POST /api/auth/register`. Keep it off on the public site until milestone 11. Set it to `true` locally to sign up test accounts by hand. The tests switch it on in `api/src/test/resources/config/application.yaml`, and `RegistrationService` checks it before anything else, so a closed endpoint never reveals which usernames or emails are taken.
+
 **The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
 
 ## Current state
@@ -69,7 +71,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 | Method and path | Access | Result |
 |---|---|---|
 | `GET /api/auth/csrf` | Public | 200; body is `token`, sent back in the `X-CSRF-TOKEN` header. Login replaces the token, so request a new one after it |
-| `POST /api/auth/register` | Public | 201 |
+| `POST /api/auth/register` | Public | 201; 403 while registration is switched off |
 | `POST /api/auth/login` | Public | 200; body is `identifier` (username or email) and `password` |
 | `POST /api/auth/logout` | Public | 200 |
 | `GET /api/auth/me` | Signed in | username, email, roles, deletionRequestedAt |
@@ -114,7 +116,6 @@ The planning checklist marks some of these done, but the code does not support t
 **Fix before deployment**
 
 12. Rate limits are held in memory, so they reset on restart and are not shared between instances.
-13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
 
 ## Roadmap
 
