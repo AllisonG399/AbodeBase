@@ -111,7 +111,7 @@ The planning checklist marks some of these done, but the code does not support t
 
 **Fix before deployment**
 
-11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured.
+11. Session timeout and the cookie's `Secure` and `SameSite` settings are not configured. Fix it in milestone 1, before the trial deployment.
 12. Rate limits are held in memory, so they reset on restart and are not shared between instances.
 13. **Registration cannot be switched off.** `POST /api/auth/register` is always open, but it must stay closed on the public site until milestone 11. Add a setting that the API enforces, in milestone 1 before the trial deployment.
 
@@ -215,8 +215,8 @@ Never show correct or incorrect by color alone.
 - Never disable, delete or change the password of the admin account in a test.
 
 **Git**
-- Branch `feature/<name>` from `working`, open a PR into `working`, then merge `working` into `main`.
-- Commit messages follow `feat(auth): ...`. Keep each commit to one change.
+- Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
+- Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
 
 **Scope and honesty**
