@@ -47,7 +47,10 @@ npm run build
 The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here.
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
+- `DB_SSL_MODE`, optional, default `VERIFY_IDENTITY`: the connection must use TLS with a checked certificate. A local MySQL has a self-signed certificate, so set it to `PREFERRED` on your own machine. Never lower it when hosted.
 - `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
+
+**TiDB runs as MySQL.** Flyway 12 has no TiDB module (`flyway-database-tidb` stopped at version 10), so don't add one. `flyway-mysql` ran both migrations on TiDB Cloud Starter on 2026-12-18. TiDB hands out `AUTO_INCREMENT` values in batches, so never rely on IDs being 1, 2, 3; look rows such as roles up by name.
 
 `web` reads an optional `API_URL`, the API's address. It defaults to `http://localhost:8080`.
 
