@@ -47,6 +47,8 @@ public class UserService {
     ) {
         User user = getUserByEmail(email);
 
+        preventAdminDeletion(user);
+
         if (!passwordEncoder.matches(
             password,
             user.getPasswordHash()
@@ -67,6 +69,8 @@ public class UserService {
         String password
     ) {
         User user = getUserByEmail(email);
+
+        preventAdminDeletion(user);
 
         if (!passwordEncoder.matches(
             password,
@@ -125,5 +129,16 @@ public class UserService {
     // Get List of all Users
     public List<User> getAllUsers() {
         return userRepository.findAll();
+    }
+
+    // Prevent Admin Deletion
+    private void preventAdminDeletion(User user) {
+
+        // Prevent the sole admin from deleting their own account
+        if (hasAdminRole(user)) {
+            throw new BadRequestException(
+                "The admin account cannot be deleted."
+            );
+        }
     }
 }

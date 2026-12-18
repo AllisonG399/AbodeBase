@@ -104,7 +104,6 @@ The planning checklist marks some of these done, but the code does not support t
 **Fix before calling accounts finished**
 
 5. **The 30-day hard delete never runs.** `UserDeletionCleanupService.deleteExpiredAccounts()` has no `@Scheduled`; only tests call it.
-6. **The admin can delete their own account** through `/api/users/me` or `/me/permanent`. With other users present, startup will not recreate it.
 7. **Deletion ends only the current session.** Sessions on other devices survive.
 8. **The pending-deletion restriction is not enforced by the API.** Those users can reach every signed-in endpoint.
 9. **`SessionRegistry` is not told when sessions end**, because there is no `HttpSessionEventPublisher`. Stale entries accumulate.
