@@ -1,0 +1,103 @@
+# AbodeBase roadmap
+
+Status: **accepted** on 2026-12-15. Table columns may still be refined as each milestone is built. Product rules and known gaps are in `AGENTS.md`.
+
+## Who can do what
+
+| | Visitor | Learner (account) | Admin |
+|---|---|---|---|
+| Read published courses and lessons *(decided)* | Yes | Yes | Yes |
+| Study the official flashcards and take quizzes | Yes | Yes | Yes |
+| Save progress and results *(decided)* | No | Yes | Yes |
+| Create personal flashcards *(decided)* | No | Yes | Yes |
+| Change own username, email, password *(decided)* | - | Yes | Yes |
+| Change someone else's details *(decided)* | No | No | No |
+| Disable or delete a user *(decided)* | No | No | Yes |
+| Create and publish content *(decided)* | No | No | Yes |
+
+## Content model
+
+See [ADR-0001](../decisions/0001-reusable-lessons.md) (shared lessons), [ADR-0003](../decisions/0003-learning-content-hierarchy.md) (levels) and [ADR-0004](../decisions/0004-shared-block-editor.md) (shared editor). [ADR-0006](../decisions/0006-draft-and-published-content.md) explains how drafts stay separate from what readers see.
+
+Lessons are written once and can be placed in several modules *(decided)*, so a lesson does not belong to a module. A join table places it there and stores its position in that module.
+
+```text
+learning_paths --< learning_path_courses >-- courses
+courses --< modules --< module_lessons >-- lessons
+lessons -- content_documents -- articles   (each document has one owner)
+content_documents --< content_sections --< content_blocks -- one table per block type
+content_documents -- published_content     (the copy readers see)
+flashcard_sets --< flashcards
+```
+
+| Table | Main columns |
+|---|---|
+| `courses` | title, slug, description, status |
+| `modules` | course_id, title, description, display_order |
+| `lessons` | document_id, title, slug, description, status |
+| `articles` | document_id, title, slug, summary, status, published_at |
+| `module_lessons` | module_id, lesson_id, display_order |
+| `content_documents` | id only; owned by one lesson or article |
+| `content_sections` | document_id, title, display_order |
+| `content_blocks` | section_id, block_type, display_order |
+| `key_word_blocks` | block_id, term, definition |
+| `image_blocks` | block_id, Cloudinary ID, url, width, height, description, caption |
+| Quiz tables | question, answers, correct answer, explanation; settled in the milestone 8 ADR |
+| `published_content` | document_id, title, summary, content (JSON), format_version, published_at |
+| `flashcard_sets` | title, owner_id (empty means official) |
+| `flashcards` | set_id, front, back, display_order |
+| `learning_path_courses` | path_id, course_id, display_order |
+| `lesson_progress` | user_id, lesson_id, completed_at |
+
+What sharing lessons means in practice:
+
+- Editing a lesson changes it everywhere. The editor must show where it is used.
+- Removing a lesson from a module does not delete it. Deleting is blocked while any module uses it.
+- Completing a lesson counts in every course that contains it.
+- Lesson pages keep the course in the URL, `/courses/{course}/lessons/{lesson}`, so "next lesson" follows the right course.
+- A lesson should make sense alone. Avoid "as we saw in the last lesson".
+- A visitor sees a lesson only if both the lesson and the course are published.
+
+## Build order
+
+Visitors need no account, so the admin is the only person who must log in before content can exist. Learner account screens can therefore wait until there is something to save.
+
+| # | Milestone | Done when |
+|---|---|---|
+| 1 | **Safe login foundation:** known gaps 1-6, 11, 13 and 14, then a trial deployment to the free hosts | Login works through the website's `/api` passthrough with secure session cookies, errors are readable, sign-ups can be switched off, login limits apply to each visitor, and the API and migrations run on Render and TiDB |
+| 2 | **Design basics:** colors, fonts, buttons, inputs, page shell | The login page uses them |
+| 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
+| 4 | **Courses:** table, API, admin screens, public list and page | A published course is readable while logged out, and a draft is not |
+| 5 | **Modules and lessons:** including reusing a lesson | One lesson appears in two courses |
+| 6 | **Lesson editor:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing | The published order matches what a visitor sees, and unpublished edits stay hidden |
+| 7 | **Articles:** same editor as lessons | A visitor can read a published article |
+| 8 | **Learning blocks,** in this order: key words, images, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
+| 9 | **First public release:** known gap 12, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
+| 10 | **Flashcards:** official sets | A visitor can study a set made by the admin |
+| 11 | **Learner accounts:** register, account page, change details, password reset by email, deletion and recovery, known gaps 7-10 | A learner can manage their whole account |
+| 12 | **Personal flashcards and progress:** highlight to flashcard | A learner makes a card from lesson text, and it is there after logging in again |
+| 13 | **Search** | Searching a question finds the right lesson |
+| 14 | **Learning paths** | A beginner can follow courses in order |
+
+Registration stays switched off on the public site until milestone 11. The API refuses it unless `ABODEBASE_REGISTRATION_ENABLED` is `true`, which was added in milestone 1 (known gap 13).
+
+The trial deployment in milestone 1 is on the public internet before admin two-factor login exists. Keep registration off, use a throwaway database, and give the admin a password used nowhere else. Gap 11 (session timeout and cookie settings) is fixed in milestone 1 for the same reason. The login page doesn't exist until milestone 3, so the trial login is checked with curl or the browser's dev tools.
+
+After milestone 1 and before milestone 2, the integration tests move to a throwaway database with Testcontainers (`chore/test-database`), because they hard-delete accounts.
+
+Admin two-factor login uses an authenticator app and one-time recovery codes. It needs an ADR before it is built.
+
+After that: optional two-factor login for learners, tests, PDFs, certifications, streaks, friends, mobile app.
+
+## Built to grow
+
+- **Courses are published while unfinished** *(decided)*. The site doubles as the author's learning diary, so visitors see published lessons and a note that more are coming. Drafts stay hidden.
+- **A lesson can be written before it has a course.** The admin needs a list of lessons not placed anywhere.
+- **"Where do I start?" is the core problem to solve.** From the first release, courses show a difficulty and which courses to take first. Learning paths follow later.
+- **Key words, images and lesson quizzes are in the first release; flashcards follow it** *(decided)*. Each is a new block type with its own table or tables, one editor form and one display component. Adding a type must not require changing existing lessons or block types.
+- **Lesson quizzes are simple** *(decided)*: multiple choice, shown inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved until progress exists.
+- **Tests for modules, courses and learning paths come later** *(decided)*. Build quiz questions so that tests can reuse them, and record how in an ADR at milestone 8.
+- **Highlight to flashcard** *(decided feature)*. Signed-in learners select lesson text and turn it into a flashcard, or write their own. This is AbodeBase's signature feature. Visitors can study official sets but cannot create cards *(decided)*, so it follows learner accounts, in milestone 12.
+- **Lessons work as a quick reference.** Each opens with a short summary and has an outline to jump around, so it can be scanned.
+- **Hosting must be free** *(decided)*. Vercel, Render and TiDB Cloud ([ADR-0005](../decisions/0005-free-hosting.md)), with images on Cloudinary ([ADR-0007](../decisions/0007-image-storage.md)).
+- **No content is required to launch** *(decided)*. Empty pages need a friendly message.

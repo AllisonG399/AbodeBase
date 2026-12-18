@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: abodebase-api
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslMode=${DB_SSL_MODE:VERIFY_IDENTITY}&enabledTLSProtocols=TLSv1.2,TLSv1.3
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 4h
+      cookie:
+        http-only: true
+        secure: ${ABODEBASE_COOKIE_SECURE:true}
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+abodebase:
+  proxy:
+    secret: ${ABODEBASE_PROXY_SECRET:}
+  admin:
+    username: ${ABODEBASE_ADMIN_USERNAME:}
+    email: ${ABODEBASE_ADMIN_EMAIL:}
+    password: ${ABODEBASE_ADMIN_PASSWORD:}
+  registration:
+    enabled: ${ABODEBASE_REGISTRATION_ENABLED:false}

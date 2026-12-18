@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AbodeBase block editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Marcellus&family=Mulish:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f8f3ea;--card:#fffdf9;--ink:#2f261d;--muted:#685a4b;--line:#e8dccb;--primary:#4a5a3c;--sage:#e4e8d8;--sagel:#cbd3b9;--sand:#f1e4d0;--sandl:#dcc6a4;--clay:#97523a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.2;margin:0 0 .5em}h1{font-size:34px}h2{font-size:25px}h3{font-size:20px}
+p{margin:0 0 .8em}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--primary)}button:disabled{opacity:.45;cursor:default}
+input,textarea,select{width:100%;border:1px solid var(--sandl);border-radius:10px;padding:10px 12px;background:#fff}textarea{resize:vertical;display:block;field-sizing:content;min-height:72px}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+.muted{color:var(--muted);font-size:14px}
+.go{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px max(2.5vw,16px)}
+.logo{display:flex;gap:8px;align-items:center;font:22px Marcellus,Georgia,serif;margin-right:auto}.logo svg{width:36px;height:39px}.logo small{font:600 14px Mulish,sans-serif;background:var(--sand);border-radius:7px;padding:3px 9px}
+.cols{display:grid;grid-template-columns:240px minmax(0,1fr) 290px;gap:22px;max-width:1400px;margin:auto;padding:22px max(2.5vw,16px) 60px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.tree button{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:8px 10px}.tree button[aria-current]{background:var(--sage);border-color:var(--sagel);font-weight:700}
+.tree h4{font-size:14px;color:var(--muted);margin:14px 0 2px 10px}
+.left{align-self:stretch}.outline{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow-y:auto}
+.left summary{font:20px/1.2 Marcellus,Georgia,serif;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px}.left summary::-webkit-details-marker{display:none}.left summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}.left details[open]>summary::after{transform:rotate(225deg)}
+.outline ol{list-style:none;margin:0;padding:0}.outline ol ol{margin-left:17px;border-left:2px solid var(--line);padding-left:5px}
+.outline button{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border-color:transparent;background:none;padding:8px 6px;font-weight:700;line-height:1.35}.outline ol ol button{font-weight:400}.outline button span{overflow-wrap:anywhere}.outline button:hover{background:var(--sage)}.outline small{flex:none;font:600 12px "JetBrains Mono",monospace;color:var(--muted)}.outline .none{color:var(--muted);font-style:italic}
+.sec,.blk{scroll-margin-top:90px}
+.body label{margin-top:10px}.body label:first-child{margin-top:0}.body label input,.body label textarea{font-weight:400;margin-top:5px}.blk.kw{background:var(--sand);border-color:var(--sandl)}.read .qz,.blk.qz{background:#dde8e1;border-color:#b7cbc1}.blk.kw:focus-within,.blk.qz:focus-within{border-color:var(--primary)}
+.pic{display:block;max-width:100%;max-height:320px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.qq{border:1px solid #b7cbc1;background:var(--card);border-radius:12px;padding:14px;margin:0 0 10px}.qq legend{font-weight:700;padding:0 6px}.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row input[type=radio]{flex:none;width:22px;height:22px;margin:0 6px;accent-color:#3c5f58}.row .ib{flex:none}
+.read .qz{border:1px solid var(--sandl);border-radius:13px;padding:16px 18px;margin-bottom:16px}.read .qz{border-color:#b7cbc1}.read .qz p{margin-bottom:6px}.read figure{margin:0 0 16px}.read figcaption{font-size:14px;color:var(--muted)}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px;border:2px solid #b7cbc1}.opt.yes{border-color:var(--primary);background:var(--sage);font-weight:700}.opt.no{border-color:var(--clay);border-style:dashed}
+.title{font:34px/1.2 Marcellus,Georgia,serif;border-color:transparent;background:none;padding:6px 10px;margin-left:-10px;width:calc(100% + 10px)}.title:hover{border-color:var(--sandl)}
+.sec{padding:0;overflow:hidden}.sechead{display:flex;gap:8px;align-items:center;background:var(--sand);border-bottom:1px solid var(--sandl);padding:10px 14px}.sechead input{font:21px Marcellus,Georgia,serif;background:none;border-color:transparent;padding:5px 8px}.sechead input:hover,.sechead input:focus{background:#fff;border-color:var(--sandl)}
+.blocks{padding:14px}
+.blk{border:1px solid var(--line);border-radius:13px;background:#fff;margin-bottom:10px}.blk:focus-within{border-color:var(--primary)}.blk.drag{opacity:.4}.blk.over{box-shadow:0 -4px 0 var(--clay)}
+.bar{display:flex;align-items:center;gap:4px;padding:5px 8px 0}.bar b{margin-right:auto;font-size:14px;color:var(--muted)}
+.ib{min-height:44px;min-width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
+.grip{cursor:grab;touch-action:none}
+.body{padding:4px 12px 12px}.body .hd{font:23px Marcellus,Georgia,serif}.body .code{font:14px/1.6 "JetBrains Mono",monospace;background:#33312b;color:#f4eee2;border-color:#33312b}
+.tools{display:flex;gap:6px;margin-bottom:6px}.tools button{min-height:44px;min-width:44px;padding:4px 12px}
+.add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dashed var(--sandl);border-radius:13px;padding:10px 12px}
+.later{display:flex;flex-wrap:wrap;gap:6px}.later span{background:var(--bg);border-radius:7px;padding:3px 10px;font-size:14px;color:var(--muted)}
+.checks{list-style:none;margin:0 0 14px;padding:0}.checks li{display:flex;gap:9px;padding:5px 0}.checks svg{flex:none;margin-top:2px}
+.pill{display:inline-block;border-radius:8px;padding:3px 11px;font-weight:700;font-size:14px;background:var(--sand)}.pill.on{background:var(--sage)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;z-index:9;width:max-content;max-width:92vw}#toast button{background:#fff;color:var(--ink)}
+.read{max-width:760px;margin:auto}.read.two{max-width:1060px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
+.read .vocab{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow-y:auto;padding:20px;background:var(--sand);border-color:var(--sandl)}.vocab ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.vocab button{width:100%;text-align:left;font-weight:700;border-color:var(--sandl);overflow-wrap:anywhere}
+dialog{width:min(460px,calc(100vw - 32px));max-height:80vh;overflow-y:auto;border:1px solid var(--sandl);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;box-shadow:0 18px 50px #2f261d40}dialog::backdrop{background:#2f261d80}dialog h2{overflow-wrap:anywhere}dialog p{font-size:17px;white-space:pre-line;overflow-wrap:anywhere}.read .box{padding:28px}.read pre{background:#33312b;color:#f4eee2;border-radius:12px;padding:16px;overflow-x:auto;font:14px/1.6 "JetBrains Mono",monospace;margin:0 0 14px}.read code{font-family:"JetBrains Mono",monospace;font-size:.9em}.read p code{background:var(--sand);border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}.read p{font-size:17px;white-space:pre-line}
+@media(max-width:1120px){.cols{grid-template-columns:minmax(0,1fr) 280px}.left{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.left .box{margin:0;padding:10px 20px}.outline{position:static;max-height:none}}
+@media(max-width:760px){.read.two{grid-template-columns:minmax(0,1fr);gap:0}.read .vocab{position:static;order:-1;max-height:none}.vocab ul{display:flex;flex-wrap:wrap}.vocab button{width:auto}.cols{grid-template-columns:minmax(0,1fr)}header{position:static}.logo{flex-basis:100%}.title{font-size:28px}.left{grid-template-columns:minmax(0,1fr);gap:10px}.sechead{flex-wrap:wrap;justify-content:flex-end}.sechead input{flex:1 0 100%}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 590" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="AbodeBase"><g stroke="#5a4232" stroke-width="30"><path d="M25 241 275 18l250 223"/><path d="M84 196v282h382V196"/><path d="M406 52h66v118l-66-58z" fill="#5a4232"/><path d="M204 264l-54 54 54 55M346 264l54 54-54 55" stroke-width="22"/><path d="M39 568h472"/></g><path d="M80 520h390" stroke="#b76f4c" stroke-width="31"/><g stroke="#5f7048" stroke-width="10"><path d="M269 250v118q0 20-20 20h-8M293 358v28q0 18-16 20-15 3-15 18"/><circle cx="232" cy="389" r="10"/><circle cx="293" cy="345" r="10"/><circle cx="262" cy="434" r="10"/></g><path d="M264 256c-10-46 18-66 46-76 22-8 36-22 43-40 6 60-10 118-70 120 2-30 14-50 34-68-26 14-42 34-46 64z" fill="#5f7048"/></svg>AbodeBase <small>Admin</small></span>
+  <span class="muted" id="saved" role="status"></span>
+  <button id="undo">Undo</button><button id="preview" aria-pressed="false">Preview</button><button id="save">Save draft</button><button class="go" id="publish">Publish</button>
+</header>
+
+<div class="cols" id="edit">
+  <div class="left">
+  <nav class="box tree" aria-label="Course outline"><details open><summary>Spring Boot Fundamentals</summary>
+    <h4>Saving data</h4><button>Connecting MySQL</button><button>Database migrations</button>
+    <h4>Security</h4><button>What is authentication?</button><button aria-current="page" id="cur"></button><button>Sessions and cookies</button>
+    <p class="muted" style="margin:14px 0 0 10px">Sample outline. Only the open lesson works in this mockup.</p>
+  </details></nav>
+  <nav class="box outline" aria-label="Lesson outline"><details open><summary>Lesson outline</summary><ol id="outline"></ol></details></nav>
+  </div>
+
+  <main>
+    <div class="box"><label for="title">Lesson title</label><input class="title" id="title" maxlength="120">
+      <label for="sum" style="margin-top:10px">In short</label><textarea id="sum" rows="2" maxlength="240"></textarea><span class="muted">One sentence readers see first.</span></div>
+    <div id="secs"></div>
+    <button id="addsec" style="width:100%;border-style:dashed;border-color:var(--sandl)">Add section</button>
+  </main>
+
+  <aside>
+    <div class="box"><h3>Status</h3><p><span class="pill" id="status"></span></p><p class="muted" id="stext"></p><h3 style="margin-top:18px">Ready to publish?</h3><ul class="checks" id="checks"></ul></div>
+    <div class="box"><h3>Used in 2 courses</h3><p>Spring Boot Fundamentals<br>Web Security Basics</p><p class="muted">Changes here appear in both.</p></div>
+    <div class="box"><h3>Coming after launch</h3><div class="later"><span>Flashcards</span><span>Module tests</span><span>Course tests</span></div></div>
+  </aside>
+</div>
+
+<div class="cols" id="view" style="display:block" hidden><div class="read" id="read"></div></div>
+<dialog id="def" aria-labelledby="dterm"><p class="muted" style="font-size:14px;margin:0 0 4px">Vocabulary</p><h2 id="dterm"></h2><p id="dtext"></p><form method="dialog"><button class="go" autofocus>Close</button></form></dialog>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='abodebase-editor-mock-3';
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PIC='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#2f261d"><rect width="720" height="200" fill="#f8f3ea"/><g stroke-width="2"><rect x="30" y="60" width="180" height="80" rx="14" fill="#f1e4d0" stroke="#dcc6a4"/><rect x="270" y="60" width="180" height="80" rx="14" fill="#e4e8d8" stroke="#cbd3b9"/><rect x="510" y="60" width="180" height="80" rx="14" fill="#dde8e1" stroke="#b7cbc1"/></g><path d="M218 100h42m-10-8 10 8-10 8M458 100h42m-10-8 10 8-10 8" fill="none" stroke="#4a5a3c" stroke-width="3"/><text x="120" y="107">Password</text><text x="360" y="107">BCrypt</text><text x="600" y="107">Saved hash</text></svg>');
+const START={next:14,title:'Hashing passwords',sum:'Store a hash, never the password itself.',status:'draft',secs:[
+ {id:1,title:'What is a hash?',blocks:[{id:2,type:'text',text:'A hash is a **scrambled version** of a password that cannot be turned back into the original.\n\nWhen someone logs in, the site hashes what they typed and checks it against the stored hash.'},{id:9,type:'keyword',term:'Hash',text:'A fixed-length scramble of some data that cannot be reversed.'},{id:10,type:'image',src:PIC,alt:'A password goes through BCrypt and comes out as a saved hash.',text:'Only the hash is stored.'}]},
+ {id:3,title:'Hash before you save',blocks:[{id:4,type:'text',text:'In Spring Security, `PasswordEncoder` does the work for you.'},{id:13,type:'keyword',term:'BCrypt',text:'A slow hashing method made for passwords.'},{id:5,type:'code',lang:'Java',text:'String hash = passwordEncoder.encode(password);\nuser.setPasswordHash(hash);'},{id:6,type:'heading',text:'Why BCrypt is slow'},{id:7,type:'text',text:'BCrypt is slow on purpose. That makes guessing millions of passwords expensive for an attacker.'},{id:11,type:'quiz',qs:[{q:'What should the database store?',opts:['The password','A hash of the password','The password in capital letters'],ans:1,why:'A stolen hash does not reveal the password.'}]}]}]};
+let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch{}if(!d||!Array.isArray(d.secs))d=structuredClone(START);
+const hist=[];let before=null,drag=null,dirty=false;
+const snap=()=>JSON.stringify(d);
+const NAMES={heading:'Heading',text:'Text',code:'Code',keyword:'Key word',image:'Image',quiz:'Quiz'},LANGS=['Java','JavaScript','TypeScript','SQL','HTML','CSS','Python','Bash'];
+const I=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const UP=I('<path d="M12 19V5M6 11l6-6 6 6"/>'),DOWN=I('<path d="M12 5v14M6 13l6 6 6-6"/>'),BIN=I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),GRIP=I('<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>');
+const changed=()=>{dirty=true;try{localStorage.setItem(KEY,snap())}catch{}side()};
+const commit=f=>{hist.push(snap());f();changed();draw()};
+const find=id=>{for(const s of d.secs){const i=s.blocks.findIndex(b=>b.id===id);if(i>=0)return{s,i,b:s.blocks[i]}}};
+const toast=(m,u=true)=>{$('tmsg').textContent=m;$('tundo').hidden=!u;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,6000)};
+const blankQ=()=>({q:'',opts:['',''],ans:0,why:''});
+const NEW={code:()=>({lang:'Java'}),keyword:()=>({term:''}),image:()=>({src:'',alt:''}),quiz:()=>({qs:[blankQ()]})};
+const full=b=>b.type==='quiz'?b.qs.every(x=>x.q.trim()&&x.why.trim()&&x.opts.every(o=>o.trim())):b.type==='image'?!!(b.src&&b.alt.trim()):b.text.trim()&&(b.type!=='keyword'||b.term.trim());
+const FORM={
+ keyword:b=>`<label>Word or phrase<input data-f="term" value="${esc(b.term)}"></label><label>What it means<textarea data-f="text" rows="2">${esc(b.text)}</textarea></label>`,
+ image:b=>`${b.src?`<img class="pic" src="${esc(b.src)}" alt="${esc(b.alt)}">`:''}<label>${b.src?'Replace the image':'Choose an image'}<input type="file" data-file accept="image/png,image/jpeg,image/webp"></label><label>Describe the image<input data-f="alt" value="${esc(b.alt)}"></label><span class="muted">Read aloud to people who cannot see it.</span><label>Caption (optional)<input data-f="text" value="${esc(b.text)}"></label>`,
+ quiz:b=>b.qs.map((x,i)=>`<fieldset class="qq" data-q="${i}"><legend>Question ${i+1}</legend><label>Question<input data-qf="q" value="${esc(x.q)}"></label><p class="muted" style="margin:12px 0 6px">Answers: select the correct one</p>${x.opts.map((o,j)=>`<div class="row"><input type="radio" name="q${b.id}-${i}" data-ans="${j}" aria-label="Answer ${j+1} is correct" ${x.ans===j?'checked':''}><input data-o="${j}" aria-label="Answer ${j+1}" placeholder="Answer ${j+1}" value="${esc(o)}">${x.opts.length>2?`<button class="ib" data-qa="delo" data-j="${j}" aria-label="Remove answer ${j+1}">${BIN}</button>`:''}</div>`).join('')}${x.opts.length<4?'<button data-qa="addo">Add answer</button>':''}<label>Why is it correct?<textarea data-qf="why" rows="2">${esc(x.why)}</textarea></label>${b.qs.length>1?'<button data-qa="delq" style="margin-top:10px">Remove question</button>':''}</fieldset>`).join('')+(b.qs.length<5?'<button data-qa="addq">Add question</button>':'')};
+const block=(b,k,n)=>{const nm=NAMES[b.type];return`<div class="blk ${b.type==='keyword'?'kw':b.type==='quiz'?'qz':''}" data-b="${b.id}"><div class="bar"><span class="ib grip" draggable="true" title="Drag to move">${GRIP}</span><b>${nm}</b><button class="ib" data-a="up" aria-label="Move ${nm} up" ${k===0?'disabled':''}>${UP}</button><button class="ib" data-a="down" aria-label="Move ${nm} down" ${k===n-1?'disabled':''}>${DOWN}</button><button class="ib" data-a="del" aria-label="Delete ${nm}">${BIN}</button></div><div class="body">${
+ FORM[b.type]?FORM[b.type](b):b.type==='heading'?`<input class="hd" data-f="text" aria-label="Heading" placeholder="Heading" value="${esc(b.text)}">`:
+ b.type==='text'?`<div class="tools"><button data-w="**" aria-label="Bold"><b>B</b></button><button data-w="\`" aria-label="Inline code"><code>&lt;&gt;</code></button></div><textarea data-f="text" aria-label="Text" placeholder="Write your explanation" rows="${Math.max(3,Math.ceil(b.text.length/75)+b.text.split('\n').length-1)}">${esc(b.text)}</textarea>`:
+ `<select data-f="lang" aria-label="Language" style="width:auto;margin-bottom:8px">${LANGS.map(l=>`<option ${l===b.lang?'selected':''}>${l}</option>`).join('')}</select><textarea class="code" data-f="text" aria-label="Code" spellcheck="false" placeholder="Paste your code" rows="${Math.max(3,b.text.split('\n').length+1)}">${esc(b.text)}</textarea>`}</div></div>`};
+const draw=()=>{$('title').value=d.title;$('sum').value=d.sum;
+ $('secs').innerHTML=d.secs.map((s,i)=>`<section class="box sec" data-s="${s.id}"><div class="sechead"><input data-st aria-label="Section title" placeholder="Section title" value="${esc(s.title)}"><button class="ib" data-sa="up" aria-label="Move section up" ${i===0?'disabled':''}>${UP}</button><button class="ib" data-sa="down" aria-label="Move section down" ${i===d.secs.length-1?'disabled':''}>${DOWN}</button><button class="ib" data-sa="del" aria-label="Delete section">${BIN}</button></div><div class="blocks">${s.blocks.map((b,k)=>block(b,k,s.blocks.length)).join('')||'<p class="muted">This section is empty. Add your first block.</p>'}<div class="add"><span class="muted">Add</span>${Object.keys(NAMES).map(t=>`<button data-add="${t}">${NAMES[t]}</button>`).join('')}</div></div></section>`).join('');side()};
+const tests=()=>{const bs=d.secs.flatMap(s=>s.blocks);return[['Has a title',d.title.trim()],['Has a one-sentence summary',d.sum.trim()],['Has some content',bs.length],['Every block is filled in',bs.length&&bs.every(full)],['Every section has a title',d.secs.length&&d.secs.every(s=>s.title.trim())]]};
+const item=(tag,kind,id,text)=>`<button data-go="${kind}" data-id="${id}"><small>${tag}</small>${text.trim()?`<span>${esc(text)}</span>`:`<span class="none">Untitled ${kind==='s'?'section':'heading'}</span>`}</button>`;
+const outline=()=>{$('outline').innerHTML=d.secs.map(s=>{const h=s.blocks.filter(b=>b.type==='heading');return`<li>${item('H2','s',s.id,s.title)}${h.length?`<ol>${h.map(b=>`<li>${item('H3','b',b.id,b.text)}</li>`).join('')}</ol>`:''}</li>`}).join('')||'<li class="muted">Add a section to start your outline.</li>'};
+const side=()=>{outline();const t=tests(),ok=t.every(x=>x[1]),pub=d.status==='published';
+ $('checks').innerHTML=t.map(([n,v])=>`<li>${v?I('<path d="M5 12l5 5 9-10" stroke="#4a5a3c"/>'):I('<circle cx="12" cy="12" r="8" stroke="#97523a"/>')}<span>${n}<span class="muted">${v?'':' (to do)'}</span></span></li>`).join('');
+ $('status').textContent=pub?'Published':'Draft';$('status').classList.toggle('on',pub);$('stext').textContent=pub?(dirty?'Readers still see the last published version.':'Everyone can read this lesson.'):'Only you can see this lesson.';
+ $('publish').textContent=pub?'Publish changes':'Publish';$('publish').disabled=!ok||(pub&&!dirty);$('undo').disabled=!hist.length;$('cur').textContent=d.title||'Untitled lesson';$('saved').textContent=dirty?'Unsaved changes':'All changes saved'};
+const focusBlock=(id,sel)=>{const e=document.querySelector(`[data-b="${id}"]`);(e?.querySelector(sel+':not(:disabled)')||e?.querySelector('[data-f],[data-qf]'))?.focus()};
+const undo=()=>{if(!hist.length)return;d=JSON.parse(hist.pop());$('toast').hidden=true;changed();draw()};
+
+$('secs').onclick=e=>{const t=e.target.closest('button');if(!t)return;const sEl=t.closest('[data-s]'),si=d.secs.findIndex(s=>s.id===+sEl.dataset.s),s=d.secs[si],bEl=t.closest('[data-b]');
+ if(t.dataset.add){const id=d.next;commit(()=>{d.next++;s.blocks.push({id,type:t.dataset.add,text:'',...NEW[t.dataset.add]?.()})});focusBlock(id,'[data-f],[data-qf]')}
+ else if(t.dataset.qa){const id=+bEl.dataset.b,a=t.dataset.qa,i=+t.closest('[data-q]')?.dataset.q;commit(()=>{const qs=find(id).b.qs,x=qs[i];if(a==='addq')qs.push(blankQ());else if(a==='delq')qs.splice(i,1);else if(a==='addo')x.opts.push('');else{const j=+t.dataset.j;x.opts.splice(j,1);if(x.ans===j)x.ans=0;else if(x.ans>j)x.ans--}});const n=find(id).b.qs;focusBlock(id,a==='addq'?`[data-q="${n.length-1}"] [data-qf=q]`:a==='addo'?`[data-q="${i}"] [data-o="${n[i].opts.length-1}"]`:'[data-qf]');if(a==='delq')toast('Question removed');if(a==='delo')toast('Answer removed')}
+ else if(t.dataset.sa){const a=t.dataset.sa;if(a==='del'){commit(()=>d.secs.splice(si,1));toast('Section deleted')}else{const to=si+(a==='up'?-1:1);commit(()=>d.secs.splice(to,0,...d.secs.splice(si,1)));document.querySelector(`[data-s="${s.id}"] [data-sa="${a}"]:not(:disabled)`)?.focus()}}
+ else if(t.dataset.a){const{s:o,i,b}=find(+bEl.dataset.b),a=t.dataset.a;if(a==='del'){commit(()=>o.blocks.splice(i,1));toast(NAMES[b.type]+' block deleted')}else{commit(()=>o.blocks.splice(i+(a==='up'?-1:1),0,...o.blocks.splice(i,1)));focusBlock(b.id,`[data-a="${a}"]`)}}
+ else if(t.dataset.w){const x=bEl.querySelector('textarea'),w=t.dataset.w,[p,q]=[x.selectionStart,x.selectionEnd],v=x.value;commit(()=>{find(+bEl.dataset.b).b.text=v.slice(0,p)+w+v.slice(p,q)+w+v.slice(q)});const y=document.querySelector(`[data-b="${bEl.dataset.b}"] textarea`);y.focus();y.setSelectionRange(p+w.length,q+w.length)}};
+document.addEventListener('focusin',e=>{if(e.target.matches('#edit input,#edit textarea,#edit select'))before=snap()});
+document.addEventListener('change',e=>{if(before&&e.target.matches('#edit input,#edit textarea,#edit select')&&before!==snap()){hist.push(before);before=snap();side()}});
+$('edit').addEventListener('input',e=>{const t=e.target;if(t.id==='title')d.title=t.value;else if(t.id==='sum')d.sum=t.value;else if('st'in t.dataset)d.secs.find(s=>s.id===+t.closest('[data-s]').dataset.s).title=t.value;else if(t.closest('[data-q]')){const x=find(+t.closest('[data-b]').dataset.b).b.qs[+t.closest('[data-q]').dataset.q];if(t.dataset.ans)x.ans=+t.dataset.ans;else if(t.dataset.o)x.opts[+t.dataset.o]=t.value;else x[t.dataset.qf]=t.value}else if(t.dataset.f)find(+t.closest('[data-b]').dataset.b).b[t.dataset.f]=t.value;else return;changed()});
+$('secs').addEventListener('change',async e=>{if(!('file'in e.target.dataset))return;const f=e.target.files[0],id=+e.target.closest('[data-b]').dataset.b;if(!f)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>1e7)return toast('Use a PNG, JPEG or WebP under 10 MB',false);
+ try{const m=await createImageBitmap(f),k=Math.min(1,1000/m.width),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);const src=c.toDataURL('image/webp',.8);if(!find(id))return;commit(()=>find(id).b.src=src);focusBlock(id,'[data-f=alt]')}catch{toast('That image could not be opened',false)}});
+$('secs').addEventListener('dragstart',e=>{const b=e.target.closest?.('[data-b]');if(!b)return;drag=+b.dataset.b;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag);e.dataTransfer.setDragImage(b,20,20);b.classList.add('drag')});
+const clear=()=>document.querySelectorAll('.over,.drag').forEach(x=>x.classList.remove('over','drag'));
+$('secs').addEventListener('dragover',e=>{if(drag===null)return;e.preventDefault();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));e.target.closest('[data-b]')?.classList.add('over')});
+const move=(id,sid,beforeId)=>{if(id===beforeId)return;commit(()=>{const{s,i,b}=find(id);s.blocks.splice(i,1);const to=d.secs.find(x=>x.id===sid),k=beforeId===null?to.blocks.length:to.blocks.findIndex(x=>x.id===beforeId);to.blocks.splice(k,0,b)})};
+$('secs').addEventListener('drop',e=>{if(drag===null)return;e.preventDefault();const s=e.target.closest('[data-s]'),b=e.target.closest('[data-b]');if(s)move(drag,+s.dataset.s,b?+b.dataset.b:null);drag=null;clear()});
+document.addEventListener('dragend',()=>{drag=null;clear()});
+$('outline').onclick=e=>{const t=e.target.closest('button');if(!t)return;const el=document.querySelector(`[data-${t.dataset.go}="${t.dataset.id}"]`);el.scrollIntoView();el.querySelector(t.dataset.go==='s'?'[data-st]':'[data-f]').focus({preventScroll:true})};
+if(matchMedia('(max-width:760px)').matches)document.querySelectorAll('.left details').forEach(x=>x.open=false);
+$('addsec').onclick=()=>{const id=d.next;commit(()=>{d.next++;d.secs.push({id,title:'',blocks:[]})});document.querySelector(`[data-s="${id}"] [data-st]`).focus()};
+$('undo').onclick=$('tundo').onclick=undo;
+$('save').onclick=()=>{dirty=false;side()};
+$('publish').onclick=()=>{d.status='published';changed();dirty=false;side()};
+const md=t=>esc(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+const SHOW={keyword:()=>'',
+ image:b=>b.src?`<figure><img class="pic" src="${esc(b.src)}" alt="${esc(b.alt)}" style="max-height:none;width:100%"><figcaption>${esc(b.text)}</figcaption></figure>`:'',
+ quiz:b=>`<div class="qz" data-quiz="${b.id}"><h3>Check what you learned</h3>${b.qs.map((x,i)=>`<div data-n="${i}" role="group" aria-label="Question ${i+1}"><p><strong>${esc(x.q)}</strong></p>${x.opts.map((o,j)=>`<button class="opt" data-pick="${j}">${esc(o)}</button>`).join('')}<p role="status"></p></div>`).join('')}</div>`};
+$('def').onclick=e=>{if(e.target===$('def'))$('def').close()};
+$('read').onclick=e=>{const w=e.target.closest('[data-word]');if(w){const b=find(+w.dataset.word).b;$('dterm').textContent=b.term;$('dtext').textContent=b.text;return $('def').showModal()}const t=e.target.closest('[data-pick]');if(!t)return;const g=t.closest('[data-n]'),x=find(+t.closest('[data-quiz]').dataset.quiz).b.qs[+g.dataset.n],ok=+t.dataset.pick===x.ans;g.querySelectorAll('.opt').forEach(o=>o.classList.remove('yes','no'));t.classList.add(ok?'yes':'no');g.querySelector('[role=status]').textContent=ok?'Correct. '+x.why:'Not quite. Try another answer.'};
+$('preview').onclick=()=>{const on=$('view').hidden;$('view').hidden=!on;$('edit').hidden=on;$('preview').setAttribute('aria-pressed',on);$('preview').textContent=on?'Back to editing':'Preview';
+ const words=d.secs.flatMap(s=>s.blocks).filter(b=>b.type==='keyword'&&b.term.trim());$('read').classList.toggle('two',words.length>0);
+ if(on)$('read').innerHTML=`<div><div class="box" style="background:var(--sage);border-color:var(--sagel)"><h1>${esc(d.title)||'Untitled lesson'}</h1><p><strong>In short:</strong> ${esc(d.sum)}</p></div>`+d.secs.map(s=>`<div class="box"><h2>${esc(s.title)}</h2>${s.blocks.map(b=>SHOW[b.type]?SHOW[b.type](b):b.type==='heading'?`<h3>${esc(b.text)}</h3>`:b.type==='code'?`<p class="muted" style="font-size:14px;margin-bottom:4px">${esc(b.lang)}</p><pre><code>${esc(b.text)}</code></pre>`:`<p>${md(b.text)}</p>`).join('')}</div>`).join('')+'</div>'+(words.length?`<aside class="box vocab" aria-labelledby="vh"><h2 id="vh" style="font-size:21px">Vocabulary</h2><ul>${words.map(b=>`<li><button data-word="${b.id}" aria-haspopup="dialog">${esc(b.term)}</button></li>`).join('')}</ul></aside>`:'');scrollTo(0,0)};
+draw();
+}
+</script>
+</body>
+</html>
