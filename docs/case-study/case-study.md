@@ -157,7 +157,7 @@ Docker, GitHub Actions, Playwright, OpenAPI and React Native are being considere
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and the website is still the starter template. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and the website is still the starter template. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
 **Current capabilities (API only)**
 
@@ -170,7 +170,7 @@ AbodeBase is in development. The account API is largely built, and the website i
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet, and the API is not ready for a browser to connect. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. A browser can use the API through the website, but there are no screens for it until the admin login page in milestone 3. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
@@ -631,17 +631,21 @@ Without this step, a disabled user could keep using the site until their session
 
 ### 5A.5. Verification & Testing Scenarios
 
-Automated tests exist for each row. **TODO:** run the full suite and fill in the results.
+Automated tests exist for each row except the last. On 2026-12-18 the full suite of 104 tests passed.
 
 | Scenario | Expected result | Pass/Fail |
 |---|---|---|
-| Valid login | 200 | |
-| Wrong password or unknown account | 401 | |
-| Sixth failed login | 429 | |
-| Duplicate username or email | 400 | |
-| Regular user opens an admin endpoint | 403 | |
-| Disabled user reuses an old session | 401 | |
-| Admin disables their own account | 400 | |
+| Valid login | 200 | Pass |
+| Wrong password or unknown account | 401 | Pass |
+| Sixth failed login | 429 | Pass |
+| Duplicate username or email | 400 | Pass |
+| Regular user opens an admin endpoint | 403 | Pass |
+| Disabled user reuses an old session | 401 | Pass |
+| Admin disables their own account | 400 | Pass |
+| Registration while it is switched off | 403, and no account is created | Pass |
+| Session cookie from the real server | `Secure`, `HttpOnly`, `SameSite=Lax` | Pass |
+| Account cleanup | Scheduled nightly, and never during tests | Pass |
+| Trial site, checked by hand in a browser | Registration refused, admin login and logout work, cookie set on the website's domain | Pass |
 
 **Later:** login and account screens.
 
@@ -744,8 +748,8 @@ There are 92 automated test methods as of 2026-12-16. They currently share the d
 | Issue | Impact | Planned fix |
 |---|---|---|
 | The website has no login page | Accounts cannot be used in a browser | Milestone 3 |
-| Expired accounts are not removed automatically | Data is kept longer than promised | Milestone 1 |
-| The admin can delete their own account | The site could lose its only admin | Milestone 1 |
+| The free API sleeps after 15 minutes without traffic | The first request afterwards takes about a minute | Accepted for now (ADR-0005); published pages will be built in advance |
+| Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
@@ -781,7 +785,13 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** This was drafted from the code. Rewrite it in your own words: what did you notice first, and what did you try?
 
-**Candidates for challenges 2-5:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
+#### Challenge 2: Running Flyway migrations on TiDB
+
+- **Problem:** The hosted database is TiDB Cloud, which is compatible with MySQL but is not MySQL. Flyway's documentation lists a separate TiDB module, but that module stopped at version 10, and the project uses Flyway 12, which has no TiDB support at all.
+- **Solution:** Instead of adding a module that would not match Flyway 12, I checked the migrations for features TiDB handles differently and ran the API against TiDB once from my own machine. TiDB presents itself as MySQL 8, so Flyway's MySQL support applied both migrations. The connection also requires TLS with a checked certificate, so the API refuses to start if the connection is not encrypted.
+- **Result:** Both migrations applied on TiDB, and the hosted API reports healthy. One difference to remember: TiDB hands out `AUTO_INCREMENT` IDs in batches, so the code looks roles up by name, never by number.
+
+**Candidates for challenges 3-6:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
@@ -839,7 +849,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
-| 1. Foundation | Safe login, design basics, admin login | **TODO** | In progress |
+| 1. Foundation | Safe login, design basics, admin login | December 2026 | In progress |
 | 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | Planned |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
