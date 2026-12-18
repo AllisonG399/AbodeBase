@@ -22,7 +22,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc |
 | Planned, not installed | Testcontainers, Playwright, OpenAPI/Swagger, Docker Compose, GitHub Actions |
-| Hosting (accepted, not set up) | Vercel, Render, TiDB Cloud Starter (ADR-0005); Cloudinary for images (ADR-0007) |
+| Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free, deployed from `feature/user-login`); the website on Vercel is being set up. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
 The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Do not add CORS rules. Business rules and authorization live in the API; hiding something in the UI is not security.
@@ -70,7 +70,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
 - **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
-- **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation.
+- **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation. The trial hosts deploy from `feature/user-login`, because `main` has no `src/proxy.ts` yet; point Render and Vercel at `main` after the merge.
 
 ### Endpoints
 
