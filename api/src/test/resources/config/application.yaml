@@ -1,3 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:tc:mysql:8.0:///abodebase?TC_DAEMON=true
+    username: test
+    password: test
+
 abodebase:
   deletion-cleanup:
     cron: "-"

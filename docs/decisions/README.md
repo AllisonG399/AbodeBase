@@ -13,5 +13,6 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0007](0007-image-storage.md) | Store images with Cloudinary | Accepted |
 | [0008](0008-api-error-format.md) | One JSON format for API errors | Accepted |
 | [0009](0009-website-to-api-connection.md) | The browser reaches the API through the website | Accepted |
+| [0010](0010-mysql-in-docker-for-tests-and-development.md) | Run MySQL in Docker for tests and local development | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.

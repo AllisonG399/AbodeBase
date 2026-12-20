@@ -20,9 +20,9 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc |
-| Planned, not installed | Testcontainers, Playwright, OpenAPI/Swagger, Docker Compose, GitHub Actions |
-| Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free, deployed from `feature/user-login`); the website on Vercel, also from `feature/user-login`. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker) |
+| Planned, not installed | Playwright, OpenAPI/Swagger, GitHub Actions |
+| Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
 The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Do not add CORS rules. Business rules and authorization live in the API; hiding something in the UI is not security.
@@ -32,6 +32,11 @@ Spring Boot 4 and Next.js 16 are recent. Check installed sources or docs before 
 ## Commands
 
 ```powershell
+# from the repo root (Docker Desktop running)
+docker compose up -d                                # local MySQL 8.0 on port 3306
+docker compose down                                 # stop it, keep the data
+docker compose down -v                              # stop it and delete the data
+
 # from api/
 .\mvnw.cmd spring-boot:run                          # http://localhost:8080
 .\mvnw.cmd test
@@ -44,14 +49,14 @@ npm run lint
 npm run build
 ```
 
-The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here.
+The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here. Locally, MySQL runs in Docker from `compose.yaml` (ADR-0010), which reads `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` from the same variables, so the file holds no secrets. `DB_USERNAME` must not be `root`, which the MySQL image refuses. The data lives in the `mysql-data` volume; after `down -v`, Flyway and `AdminInitializer` rebuild the schema and admin on the next start.
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
 - `DB_SSL_MODE`, optional, default `VERIFY_IDENTITY`: the connection must use TLS with a checked certificate. A local MySQL has a self-signed certificate, so set it to `PREFERRED` on your own machine. Never lower it when hosted.
 - `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
 - `PORT`, optional, default `8080`. Render sets it, so the API listens where Render expects.
 
-**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need the local database, so run them before pushing.
+**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need Docker, so run them before pushing.
 
 **TiDB runs as MySQL.** Flyway 12 has no TiDB module (`flyway-database-tidb` stopped at version 10), so don't add one. `flyway-mysql` ran both migrations on TiDB Cloud Starter on 2026-12-18. TiDB hands out `AUTO_INCREMENT` values in batches, so never rely on IDs being 1, 2, 3; look rows such as roles up by name.
 
@@ -63,14 +68,14 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 
 `ABODEBASE_REGISTRATION_ENABLED`, default `false`, opens `POST /api/auth/register`. Keep it off on the public site until milestone 11. Set it to `true` locally to sign up test accounts by hand. The tests switch it on in `api/src/test/resources/config/application.yaml`, and `RegistrationService` checks it before anything else, so a closed endpoint never reveals which usernames or emails are taken.
 
-**The integration tests use that same database.** They log in as the real admin and leave test users behind, and the cleanup test hard-deletes every account past its grace period. Never run them against data that matters. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
+**The integration tests run on a throwaway database** (ADR-0010). `api/src/test/resources/config/application.yaml` sets the datasource to `jdbc:tc:mysql:8.0:///abodebase?TC_DAEMON=true`, so Testcontainers starts a fresh MySQL 8.0 container for each test run and removes it afterwards; the tests never touch the database in the `DB_*` variables. Docker Desktop must be running for `.\mvnw.cmd test`. The `ABODEBASE_ADMIN_*` variables must still be set: `AdminInitializer` creates the admin in the empty container from them, and the tests log in with them. The tests leave users behind and the cleanup test hard-deletes every account past its grace period, which is why they must never point at data that matters. MySQL 8.0 is used because TiDB behaves like it. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
 
 ## Current state
 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
 - **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
-- **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation. The trial hosts deploy from `feature/user-login`, because `main` has no `src/proxy.ts` yet; point Render and Vercel at `main` after the merge.
+- **Git:** milestone 1 (`feature/user-login`) was merged into `working` and `main` on 2026-12-18 with merge commits, which keep the step-by-step history. Use merge commits, not squash, for later branches too.
 
 ### Endpoints
 

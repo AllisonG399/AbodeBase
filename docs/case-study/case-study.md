@@ -733,11 +733,11 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Test type | Tool / method | What it covers | Status |
 |---|---|---|---|
 | Unit tests | JUnit, Mockito | Validation, registration and rate limits | Written |
-| Database / integration tests | Spring Boot Test, MockMvc, MySQL | Endpoints, security and stored data | Written for accounts |
+| Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 92 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
+There are 104 automated tests as of 2026-12-20. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -774,6 +774,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
 | [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
 | [Browser reaches the API through the website](../decisions/0009-website-to-api-connection.md) | Calling the API directly with CORS | The login cookie works in every major browser and is better protected | The API needs a safe way to learn each visitor's address |
+| [MySQL in Docker for tests and development](../decisions/0010-mysql-in-docker-for-tests-and-development.md) | Sharing the development database, or a second database on it | Tests start from an empty database every run and can never delete real data | Docker must be running to test, and MySQL 8.0 is not exactly TiDB |
 
 ### 7.2. Challenges Encountered & Solutions
 
