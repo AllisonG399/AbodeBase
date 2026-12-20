@@ -83,7 +83,7 @@ Registration stays switched off on the public site until milestone 11. The API r
 
 The trial deployment in milestone 1 is on the public internet before admin two-factor login exists. Keep registration off, use a throwaway database, and give the admin a password used nowhere else. Gap 11 (session timeout and cookie settings) is fixed in milestone 1 for the same reason. The login page doesn't exist until milestone 3, so the trial login is checked with curl or the browser's dev tools.
 
-After milestone 1 and before milestone 2, the integration tests move to a throwaway database with Testcontainers (`chore/test-database`), because they hard-delete accounts.
+After milestone 1 and before milestone 2, the integration tests move to a throwaway database with Testcontainers (`chore/test-database`), because they hard-delete accounts. Then `chore/dev-tooling` adds checks on every pull request (tests, lint and build in GitHub Actions), architecture rules written as tests, and an OpenAPI description of the API, so the code stays in shape as content features are added.
 
 Admin two-factor login uses an authenticator app and one-time recovery codes. It needs an ADR before it is built.
 
