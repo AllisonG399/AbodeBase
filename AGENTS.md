@@ -21,7 +21,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker) |
-| Planned, not installed | Playwright, OpenAPI/Swagger, Docker Compose, GitHub Actions |
+| Planned, not installed | Playwright, OpenAPI/Swagger, GitHub Actions |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
@@ -32,6 +32,11 @@ Spring Boot 4 and Next.js 16 are recent. Check installed sources or docs before 
 ## Commands
 
 ```powershell
+# from the repo root (Docker Desktop running)
+docker compose up -d                                # local MySQL 8.0 on port 3306
+docker compose down                                 # stop it, keep the data
+docker compose down -v                              # stop it and delete the data
+
 # from api/
 .\mvnw.cmd spring-boot:run                          # http://localhost:8080
 .\mvnw.cmd test
@@ -44,7 +49,7 @@ npm run lint
 npm run build
 ```
 
-The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here.
+The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here. Locally, MySQL runs in Docker from `compose.yaml` (ADR-0010), which reads `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` from the same variables, so the file holds no secrets. `DB_USERNAME` must not be `root`, which the MySQL image refuses. The data lives in the `mysql-data` volume; after `down -v`, Flyway and `AdminInitializer` rebuild the schema and admin on the next start.
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
 - `DB_SSL_MODE`, optional, default `VERIFY_IDENTITY`: the connection must use TLS with a checked certificate. A local MySQL has a self-signed certificate, so set it to `PREFERRED` on your own machine. Never lower it when hosted.
