@@ -774,6 +774,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
 | [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
 | [Browser reaches the API through the website](../decisions/0009-website-to-api-connection.md) | Calling the API directly with CORS | The login cookie works in every major browser and is better protected | The API needs a safe way to learn each visitor's address |
+| [MySQL in Docker for tests and development](../decisions/0010-mysql-in-docker-for-tests-and-development.md) | Sharing the development database, or a second database on it | Tests start from an empty database every run and can never delete real data | Docker must be running to test, and MySQL 8.0 is not exactly TiDB |
 
 ### 7.2. Challenges Encountered & Solutions
 
