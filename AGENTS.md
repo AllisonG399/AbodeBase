@@ -21,7 +21,8 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker) |
-| Planned, not installed | Playwright, OpenAPI/Swagger, GitHub Actions |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B test` in `api/` and `npm ci`, `npm run lint` and `npm run build` in `web/` |
+| Planned, not installed | Playwright, OpenAPI/Swagger |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
@@ -56,7 +57,7 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 - `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
 - `PORT`, optional, default `8080`. Render sets it, so the API listens where Render expects.
 
-**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need Docker, so run them before pushing.
+**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need Docker; CI runs them on every pull request, and you can run them locally before pushing.
 
 **TiDB runs as MySQL.** Flyway 12 has no TiDB module (`flyway-database-tidb` stopped at version 10), so don't add one. `flyway-mysql` ran both migrations on TiDB Cloud Starter on 2026-12-18. TiDB hands out `AUTO_INCREMENT` values in batches, so never rely on IDs being 1, 2, 3; look rows such as roles up by name.
 
@@ -231,6 +232,7 @@ Never show correct or incorrect by color alone.
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
 - Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
+- CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
 
 **Scope and honesty**
 - Keep changes to what was asked. Suggest extras instead of adding them.
