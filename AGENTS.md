@@ -70,7 +70,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
 - **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
-- **Git:** all auth work is on `feature/user-login`. `working` and `main` contain only the initial foundation. The trial hosts deploy from `feature/user-login`, because `main` has no `src/proxy.ts` yet; point Render and Vercel at `main` after the merge.
+- **Git:** milestone 1 (`feature/user-login`) was merged into `working` and `main` on 2026-12-18 with merge commits, which keep the step-by-step history. Use merge commits, not squash, for later branches too.
 
 ### Endpoints
 
