@@ -85,6 +85,8 @@ The trial deployment in milestone 1 is on the public internet before admin two-f
 
 After milestone 1 and before milestone 2, the integration tests move to a throwaway database with Testcontainers (`chore/test-database`), because they hard-delete accounts. Then `chore/dev-tooling` adds checks on every pull request (tests, lint and build in GitHub Actions), architecture rules written as tests, and an OpenAPI description of the API, so the code stays in shape as content features are added.
 
+After milestone 3 and before milestone 4, `chore/security-baseline` adds a short threat model, security headers, logging of security events and free error and uptime monitoring, so they are in place before content and visitors arrive.
+
 Admin two-factor login uses an authenticator app and one-time recovery codes. It needs an ADR before it is built.
 
 After that: optional two-factor login for learners, tests, PDFs, certifications, streaks, friends, mobile app.
