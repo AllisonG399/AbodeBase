@@ -733,11 +733,11 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Test type | Tool / method | What it covers | Status |
 |---|---|---|---|
 | Unit tests | JUnit, Mockito | Validation, registration and rate limits | Written |
-| Database / integration tests | Spring Boot Test, MockMvc, MySQL | Endpoints, security and stored data | Written for accounts |
+| Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 92 automated test methods as of 2026-12-16. They currently share the development database; a separate test database is a recommended improvement.
+There are 104 automated tests as of 2026-12-20. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
