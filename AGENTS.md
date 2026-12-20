@@ -22,7 +22,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc |
 | Planned, not installed | Testcontainers, Playwright, OpenAPI/Swagger, Docker Compose, GitHub Actions |
-| Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free, deployed from `feature/user-login`); the website on Vercel, also from `feature/user-login`. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
+| Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
 The API is a **modular monolith** organized by domain. The browser reaches it over REST through the website, which passes `/api/...` requests on (ADR-0009). Do not add CORS rules. Business rules and authorization live in the API; hiding something in the UI is not security.
