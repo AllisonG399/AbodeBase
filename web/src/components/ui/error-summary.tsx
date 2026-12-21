@@ -45,7 +45,7 @@ export function ErrorSummary({
         {title}
       </h2>
 
-      <ul className="mt-2 flex flex-col gap-1">
+      <ul className="mt-2 flex flex-col">
         {errors.map((error) => (
           <li key={error.message}>
             {error.fieldId ? (
@@ -55,7 +55,7 @@ export function ErrorSummary({
                   event.preventDefault();
                   document.getElementById(error.fieldId!)?.focus();
                 }}
-                className="text-terracotta underline"
+                className="inline-flex min-h-11 items-center text-terracotta underline"
               >
                 {error.message}
               </a>
