@@ -6,6 +6,7 @@ updates:
     schedule:
       interval: weekly
     target-branch: working
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types:
@@ -17,14 +18,28 @@ updates:
     schedule:
       interval: weekly
     target-branch: working
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types:
           - minor
           - patch
+    ignore:
+      # Blocked until eslint-config-next and openapi-typescript support them
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Kept in step with the Node version in CI by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     target-branch: working
+    groups:
+      actions:
+        patterns:
+          - "*"
