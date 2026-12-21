@@ -1,0 +1,14 @@
+# Store text files with LF endings in the repository, whatever each machine uses.
+* text=auto
+
+# Shell scripts must keep LF to run on Linux (CI, the Docker build on Render).
+mvnw text eol=lf
+*.sh text eol=lf
+
+# Windows scripts keep CRLF.
+*.cmd text eol=crlf
+
+# Binary files are never converted.
+*.png binary
+*.ico binary
+*.jar binary

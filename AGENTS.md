@@ -20,8 +20,10 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker) |
-| Planned, not installed | Playwright, OpenAPI/Swagger, GitHub Actions |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint` and `build` |
+| API description | springdoc-openapi 3.2.0 (the release built on Spring Boot 4.1; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
+| Planned, not installed | Playwright |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
@@ -39,14 +41,17 @@ docker compose down -v                              # stop it and delete the dat
 
 # from api/
 .\mvnw.cmd spring-boot:run                          # http://localhost:8080
-.\mvnw.cmd test
+.\mvnw.cmd test                                     # tests, then a coverage report in target/site/jacoco/
+.\mvnw.cmd verify                                   # tests, report and the coverage minimum, as CI runs it
 .\mvnw.cmd test "-Dtest=ClassName#methodName"
 
 # from web/
 npm install
 npm run dev                                         # http://localhost:3000
-npm run lint
+npm run format                                      # format with Prettier (CI runs format:check)
+npm run lint                                        # fails on warnings too
 npm run build
+npm run api:types                                   # regenerate src/lib/api/schema.d.ts from ../api/openapi.json
 ```
 
 The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here. Locally, MySQL runs in Docker from `compose.yaml` (ADR-0010), which reads `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` from the same variables, so the file holds no secrets. `DB_USERNAME` must not be `root`, which the MySQL image refuses. The data lives in the `mysql-data` volume; after `down -v`, Flyway and `AdminInitializer` rebuild the schema and admin on the next start.
@@ -56,7 +61,7 @@ The API needs a running MySQL and these OS environment variables. Spring does no
 - `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL`, `ABODEBASE_ADMIN_PASSWORD`
 - `PORT`, optional, default `8080`. Render sets it, so the API listens where Render expects.
 
-**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need Docker, so run them before pushing.
+**Hosting build:** `api/Dockerfile` builds the jar in a JDK image and runs it in a JRE image as a non-root user, with `-XX:MaxRAMPercentage=75` to fit Render's free 512 MB. It skips tests, because they need Docker; CI runs them on every pull request, and you can run them locally before pushing.
 
 **TiDB runs as MySQL.** Flyway 12 has no TiDB module (`flyway-database-tidb` stopped at version 10), so don't add one. `flyway-mysql` ran both migrations on TiDB Cloud Starter on 2026-12-18. TiDB hands out `AUTO_INCREMENT` values in batches, so never rely on IDs being 1, 2, 3; look rows such as roles up by name.
 
@@ -66,6 +71,14 @@ Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use t
 
 The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which marks the session cookie `Secure`. Never turn it off when hosted. Set it to `false` locally only if a browser refuses the cookie over `http://localhost`.
 
+`ABODEBASE_API_DOCS_ENABLED`, default `false`, serves the OpenAPI document at `/v3/api-docs` and Swagger UI at `/swagger-ui.html`. Set it to `true` on your own machine only, never when hosted: the pages sit outside `/api`, so `SecurityConfig` leaves them public, and they list every endpoint, admin ones included. Logout is handled by Spring Security's filter, not a controller, so it does not appear in the document.
+
+`OpenApiDocumentTest` writes the document to `api/openapi.json` on every test run (the test settings switch springdoc on and sort the keys, so the output is stable). Commit it with any change to a controller or DTO, then run `npm run api:types` in `web/` and commit `web/src/lib/api/schema.d.ts` too. CI regenerates both and fails if either committed copy is out of date. Never edit `schema.d.ts` by hand.
+
+Mark every response DTO field the API always sends with `@Schema(requiredMode = Schema.RequiredMode.REQUIRED)`, and add `nullable = true` when its value can be `null` (as `deletionRequestedAt`). Otherwise the generated types make it optional. Request DTOs are covered by their validation annotations. `springdoc.default-produces-media-type` is `application/json`, so responses are typed as JSON.
+
+**The website calls the API only through `web/src/lib/api/client.ts`.** Use `unwrap(api.GET(...))`, which returns the data or throws an `ApiError` with `status`, `message` (the ProblemDetail `detail`) and `fieldErrors` (a list of messages per field). The client adds `X-CSRF-TOKEN` to every POST, PUT, PATCH and DELETE and fetches a new token after login, logout and account deletion. Call `logout()` from it, since logout is not in the generated types. `ProblemDetail` in that file is the only hand-written API type, because springdoc does not list error responses. The client is browser only (`import "client-only"`): its cached CSRF token must never be shared between visitors on the server. A server-side variant for checking the session in layouts comes with milestone 3.
+
 `ABODEBASE_REGISTRATION_ENABLED`, default `false`, opens `POST /api/auth/register`. Keep it off on the public site until milestone 11. Set it to `true` locally to sign up test accounts by hand. The tests switch it on in `api/src/test/resources/config/application.yaml`, and `RegistrationService` checks it before anything else, so a closed endpoint never reveals which usernames or emails are taken.
 
 **The integration tests run on a throwaway database** (ADR-0010). `api/src/test/resources/config/application.yaml` sets the datasource to `jdbc:tc:mysql:8.0:///abodebase?TC_DAEMON=true`, so Testcontainers starts a fresh MySQL 8.0 container for each test run and removes it afterwards; the tests never touch the database in the `DB_*` variables. Docker Desktop must be running for `.\mvnw.cmd test`. The `ABODEBASE_ADMIN_*` variables must still be set: `AdminInitializer` creates the admin in the empty container from them, and the tests log in with them. The tests leave users behind and the cleanup test hard-deletes every account past its grace period, which is why they must never point at data that matters. MySQL 8.0 is used because TiDB behaves like it. The scheduled version of that cleanup runs daily at 3 a.m. (`abodebase.deletion-cleanup.cron`); `api/src/test/resources/config/application.yaml` sets it to `"-"` so it never fires during tests. That file is merged over the main settings, so don't move it to `src/test/resources/application.yaml`, which would replace them.
@@ -73,7 +86,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 ## Current state
 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
-- **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
+- **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API, and the typed API client in `src/lib/api/`, which nothing uses yet. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
 - **Git:** milestone 1 (`feature/user-login`) was merged into `working` and `main` on 2026-12-18 with merge commits, which keep the step-by-step history. Use merge commits, not squash, for later branches too.
 
@@ -215,8 +228,10 @@ Never show correct or incorrect by color alone.
 
 **API**
 - Package by domain under `com.abodebase.api`, with `controller`, `service`, `repository`, `entity`, `dto` and so on inside, as in `auth/`.
+- **Domains share data by ID and through services (ADR-0011).** A reference to another domain is a `UUID` column with a database foreign key, never a JPA relationship to its entity. Call the other domain's service and get a DTO; never use its `entity` or `repository` packages. Before the content domain is created, move `BadRequestException` and `GlobalExceptionHandler` from `auth.exception` to a shared `common` package.
 - Controllers handle HTTP, services hold the rules, repositories query. Use constructor injection.
-- Never return entities. Use DTOs, and never expose `passwordHash`.
+- **The website's API types are generated (ADR-0012).** springdoc's OpenAPI document is the contract between `api` and `web`; the TypeScript types come from it and are never edited by hand, and the website calls the API only through one typed client.
+- Never return entities. Use DTOs, and never expose `passwordHash`. **Services return DTOs**: entities stay inside the service layer, and controllers never use entity or repository classes (decided 2026-12-20). `ArchitectureTest` enforces this, so `verify` fails if a controller does.
 - Match the existing style: no Lombok, four-space indents, one argument per line in long calls, and `// =====` section banners.
 - Paths start with `/api`, with no version prefix. Admin operations go under `/api/admin/**`, which is already protected.
 - Schema changes go in a **new** Flyway migration (next is `V3__`). Never edit an applied one. Hibernate only validates.
@@ -226,11 +241,27 @@ Never show correct or incorrect by color alone.
 - Ship tests with each feature: success, invalid input, 401, 403, missing CSRF and unknown ID.
 - Use unique usernames and emails, clean up what you create, and reset the registration limiter in `@BeforeEach`.
 - Never disable, delete or change the password of the admin account in a test.
+- JaCoCo's `check` fails `verify` when the whole API is below 90% line or 80% branch coverage (95% and 87% on 2026-12-20). It runs at `verify`, not `test`, so a single test class can still be run with `test`. Raise the minimums as coverage grows; never lower them to get a change through.
 
 **Git**
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
+- `.github/pull_request_template.md` fills each PR description with the "done when" checklist. It lists only checks that exist today; add a line when a new tool arrives (ArchUnit, OpenAPI types, Playwright, axe).
 - Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
+- CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
+- Dependabot (`.github/dependabot.yml`) checks Maven, npm and GitHub Actions weekly and opens PRs into `working`, with minor and patch updates grouped. Its PRs read the same three variables from separate Dependabot secrets. Security-update PRs always target `main`: close them and make the same change on a branch from `working`.
+
+**Formatting**
+- `.editorconfig` sets indentation for every file: 4 spaces in Java, tabs in `pom.xml`, 2 spaces elsewhere, a final newline everywhere.
+- `.gitattributes` stores text files with LF endings in git; `mvnw` and `*.sh` always use LF so they run on Linux, and `*.cmd` uses CRLF.
+- Prettier (`web/.prettierrc.json`, with Tailwind class sorting) formats `web/`; `eslint-config-prettier` switches off ESLint's style rules. `.prettierignore` leaves out `schema.d.ts` (generated, and compared in CI) and the `AGENTS.md` and `CLAUDE.md` that Next.js rewrites.
+
+**Website (`web/src`)**
+- `app/` holds routing only: pages, layouts and the loading and error files. The public site sits in the `(public)` route group, which keeps its own layout without changing URLs; the admin area is the real `admin/` segment.
+- `features/<feature>/` holds each feature's components and its API calls, matching the API's domains (`auth`, later content and study). A feature imports another only through what that feature exports, never its internals (the same rule as ADR-0011).
+- `components/ui/` holds the shared design pieces (milestone 2) and never imports from `features/`. `lib/` holds code with no UI, such as `lib/api/`.
+- Create these folders when they are first needed, not ahead of time.
+- **Server Components by default.** Add `"use client"` only to the smallest component that needs state, event handlers, effects or browser APIs. Examples: a course page and the lesson reader are server; the quiz inside a lesson, the login form, the key word overlay and the lesson editor are client. The API client is browser only, so server-side reads wait for the server-side client in milestone 3.
 
 **Scope and honesty**
 - Keep changes to what was asked. Suggest extras instead of adding them.

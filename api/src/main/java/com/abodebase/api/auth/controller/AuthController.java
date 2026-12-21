@@ -4,22 +4,17 @@ import com.abodebase.api.auth.dto.CsrfTokenResponse;
 import com.abodebase.api.auth.dto.CurrentUserResponse;
 import com.abodebase.api.auth.dto.LoginRequest;
 import com.abodebase.api.auth.dto.RegisterRequest;
-import com.abodebase.api.auth.entity.User;
-import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.exception.LoginRateLimitException;
 import com.abodebase.api.auth.exception.RegistrationRateLimitException;
-import com.abodebase.api.auth.repository.UserRepository;
 import com.abodebase.api.auth.service.RegistrationService;
 import com.abodebase.api.auth.service.ClientIpService;
 import com.abodebase.api.auth.service.LoginAttemptService;
 import com.abodebase.api.auth.service.RegistrationRateLimitService;
+import com.abodebase.api.auth.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-
-import java.util.stream.Collectors;
-import java.util.Set;
 
 import org.springframework.http.ResponseEntity;
 
@@ -46,7 +41,7 @@ public class AuthController {
     private final RegistrationService registrationService;
     private final LoginAttemptService loginAttemptService;
     private final RegistrationRateLimitService registrationRateLimitService;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final SessionRegistry sessionRegistry;
     private final CsrfTokenRepository csrfTokenRepository;
     private final ClientIpService clientIpService;
@@ -61,7 +56,7 @@ public class AuthController {
             RegistrationService registrationService,
             LoginAttemptService loginAttemptService,
             RegistrationRateLimitService registrationRateLimitService,
-            UserRepository userRepository,
+            UserService userService,
             SessionRegistry sessionRegistry,
             CsrfTokenRepository csrfTokenRepository,
             ClientIpService clientIpService
@@ -71,7 +66,7 @@ public class AuthController {
         this.registrationService = registrationService;
         this.loginAttemptService = loginAttemptService;
         this.registrationRateLimitService = registrationRateLimitService;
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.sessionRegistry = sessionRegistry;
         this.csrfTokenRepository = csrfTokenRepository;
         this.clientIpService = clientIpService;
@@ -186,29 +181,13 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<CurrentUserResponse> getCurrentUser() {
 
+        // The session principal is the user's email.
         Authentication authentication =
             SecurityContextHolder.getContext().getAuthentication();
 
-        Set<String> roles = authentication.getAuthorities()
-            .stream()
-            .map(authority -> authority.getAuthority())
-            .collect(Collectors.toSet());
-
-        User user = userRepository
-            .findByEmailIgnoreCase(authentication.getName())
-            .orElseThrow(() ->
-                new BadRequestException("User not found.")
-            );
-
-        CurrentUserResponse response =
-            new CurrentUserResponse(
-                user.getUsername(),
-                user.getEmail(),
-                roles,
-                user.getDeletionRequestedAt()
-            );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+            userService.getCurrentUser(authentication.getName())
+        );
     }
 
     // ============================================

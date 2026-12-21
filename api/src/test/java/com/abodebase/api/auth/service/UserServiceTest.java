@@ -44,7 +44,13 @@ class UserServiceTest {
         userRepository = mock(UserRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 
-        userService = new UserService(userRepository, passwordEncoder);
+        UserSessionService userSessionService = mock(UserSessionService.class);
+
+        userService = new UserService(
+            userRepository,
+            passwordEncoder,
+            userSessionService
+        );
 
         User admin = createUser(ADMIN_EMAIL, "ADMIN");
         user = createUser(USER_EMAIL, "USER");

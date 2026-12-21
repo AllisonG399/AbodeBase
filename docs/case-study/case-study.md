@@ -153,7 +153,7 @@ Work happens on feature branches. Schema changes are versioned, automated tests 
 
 #### Planned Technologies and Infrastructure
 
-Docker, GitHub Actions, Playwright, OpenAPI and React Native are being considered. The first release is planned for free hosting on Vercel, Render and TiDB Cloud, with images on Cloudinary. Caching and dedicated search will be added only if real use calls for them. None of these are current features.
+Docker (for the local and test databases), GitHub Actions and OpenAPI are in use. Playwright and React Native are planned. The trial runs on free hosting with Vercel, Render and TiDB Cloud; images will go on Cloudinary. Caching and dedicated search will be added only if real use calls for them.
 
 ### 1.5. Current Project Status
 
@@ -733,11 +733,13 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Test type | Tool / method | What it covers | Status |
 |---|---|---|---|
 | Unit tests | JUnit, Mockito | Validation, registration and rate limits | Written |
+| Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
+| API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
 | UI tests | Playwright | Login, publishing and reading | Planned |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 104 automated tests as of 2026-12-20. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 109 automated tests as of 2026-12-20, run on every pull request by GitHub Actions together with a coverage minimum (90% of lines and 80% of branches, from 95% and 87% measured), formatting, lint and build checks. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -775,6 +777,8 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
 | [Browser reaches the API through the website](../decisions/0009-website-to-api-connection.md) | Calling the API directly with CORS | The login cookie works in every major browser and is better protected | The API needs a safe way to learn each visitor's address |
 | [MySQL in Docker for tests and development](../decisions/0010-mysql-in-docker-for-tests-and-development.md) | Sharing the development database, or a second database on it | Tests start from an empty database every run and can never delete real data | Docker must be running to test, and MySQL 8.0 is not exactly TiDB |
+| [Domains share data by ID and through services](../decisions/0011-how-domains-share-data.md) | Sharing entities across domains, or communicating only through events | A change inside one domain cannot break another, private user fields stay in one place, and an automated test checks the rule | More small service methods and DTOs, and combined screens need a second lookup |
+| [Website types generated from the API's OpenAPI document](../decisions/0012-generated-api-contract.md) | Writing TypeScript types by hand, or writing the OpenAPI file first | A renamed or removed API field becomes a build error in the website instead of a bug in the browser | Two generated files to keep current, checked by CI |
 
 ### 7.2. Challenges Encountered & Solutions
 

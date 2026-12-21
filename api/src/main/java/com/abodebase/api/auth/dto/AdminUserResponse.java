@@ -1,17 +1,32 @@
 package com.abodebase.api.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
 public class AdminUserResponse {
 
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private UUID id;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean enabled;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<String> roles;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime createdAt;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime updatedAt;
 
     public AdminUserResponse(
