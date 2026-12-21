@@ -28,7 +28,7 @@ jobs:
           java-version: 21
           cache: maven
 
-      - run: ./mvnw -B test
+      - run: ./mvnw -B verify
 
   web:
     runs-on: ubuntu-latest

@@ -20,8 +20,8 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker) |
-| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B test` in `api/` and `npm ci`, `npm run lint` and `npm run build` in `web/` |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum) and `npm ci`, `npm run lint` and `npm run build` in `web/` |
 | Planned, not installed | Playwright, OpenAPI/Swagger |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
@@ -40,7 +40,8 @@ docker compose down -v                              # stop it and delete the dat
 
 # from api/
 .\mvnw.cmd spring-boot:run                          # http://localhost:8080
-.\mvnw.cmd test
+.\mvnw.cmd test                                     # tests, then a coverage report in target/site/jacoco/
+.\mvnw.cmd verify                                   # tests, report and the coverage minimum, as CI runs it
 .\mvnw.cmd test "-Dtest=ClassName#methodName"
 
 # from web/
@@ -227,6 +228,7 @@ Never show correct or incorrect by color alone.
 - Ship tests with each feature: success, invalid input, 401, 403, missing CSRF and unknown ID.
 - Use unique usernames and emails, clean up what you create, and reset the registration limiter in `@BeforeEach`.
 - Never disable, delete or change the password of the admin account in a test.
+- JaCoCo's `check` fails `verify` when the whole API is below 90% line or 80% branch coverage (95% and 87% on 2026-12-20). It runs at `verify`, not `test`, so a single test class can still be run with `test`. Raise the minimums as coverage grows; never lower them to get a change through.
 
 **Git**
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
