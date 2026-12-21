@@ -15,7 +15,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -45,7 +45,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminUserResponse"
                 }
@@ -82,7 +82,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminUserResponse"
                 }
@@ -108,7 +108,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CsrfTokenResponse"
                 }
@@ -147,7 +147,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CurrentUserResponse"
                 }
@@ -267,7 +267,8 @@
           "username" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "createdAt", "email", "enabled", "id", "roles", "updatedAt", "username" ]
       },
       "CsrfToken" : {
         "type" : "object",
@@ -289,13 +290,14 @@
           "token" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "token" ]
       },
       "CurrentUserResponse" : {
         "type" : "object",
         "properties" : {
           "deletionRequestedAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           },
           "email" : {
@@ -311,7 +313,8 @@
           "username" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "deletionRequestedAt", "email", "roles", "username" ]
       },
       "DeleteAccountRequest" : {
         "type" : "object",

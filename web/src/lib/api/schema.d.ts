@@ -170,15 +170,15 @@ export interface components {
     schemas: {
         AdminUserResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            email?: string;
-            enabled?: boolean;
+            createdAt: string;
+            email: string;
+            enabled: boolean;
             /** Format: uuid */
-            id?: string;
-            roles?: string[];
+            id: string;
+            roles: string[];
             /** Format: date-time */
-            updatedAt?: string;
-            username?: string;
+            updatedAt: string;
+            username: string;
         };
         CsrfToken: {
             headerName?: string;
@@ -186,14 +186,14 @@ export interface components {
             token?: string;
         };
         CsrfTokenResponse: {
-            token?: string;
+            token: string;
         };
         CurrentUserResponse: {
             /** Format: date-time */
-            deletionRequestedAt?: string;
-            email?: string;
-            roles?: string[];
-            username?: string;
+            deletionRequestedAt: string | null;
+            email: string;
+            roles: string[];
+            username: string;
         };
         DeleteAccountRequest: {
             password: string;
@@ -235,7 +235,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminUserResponse"][];
+                    "application/json": components["schemas"]["AdminUserResponse"][];
                 };
             };
         };
@@ -257,7 +257,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminUserResponse"];
+                    "application/json": components["schemas"]["AdminUserResponse"];
                 };
             };
         };
@@ -283,7 +283,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminUserResponse"];
+                    "application/json": components["schemas"]["AdminUserResponse"];
                 };
             };
         };
@@ -305,7 +305,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CsrfTokenResponse"];
+                    "application/json": components["schemas"]["CsrfTokenResponse"];
                 };
             };
         };
@@ -347,7 +347,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CurrentUserResponse"];
+                    "application/json": components["schemas"]["CurrentUserResponse"];
                 };
             };
         };

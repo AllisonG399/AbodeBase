@@ -26,6 +26,7 @@ server:
         same-site: lax
 
 springdoc:
+  default-produces-media-type: application/json
   api-docs:
     enabled: ${ABODEBASE_API_DOCS_ENABLED:false}
   swagger-ui:
