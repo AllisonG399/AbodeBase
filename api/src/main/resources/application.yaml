@@ -25,6 +25,12 @@ server:
         secure: ${ABODEBASE_COOKIE_SECURE:true}
         same-site: lax
 
+springdoc:
+  api-docs:
+    enabled: ${ABODEBASE_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${ABODEBASE_API_DOCS_ENABLED:false}
+
 management:
   endpoints:
     web:
