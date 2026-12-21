@@ -232,6 +232,7 @@ Never show correct or incorrect by color alone.
 
 **Git**
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
+- `.github/pull_request_template.md` fills each PR description with the "done when" checklist. It lists only checks that exist today; add a line when a new tool arrives (ArchUnit, OpenAPI types, Playwright, axe).
 - Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
 - CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
