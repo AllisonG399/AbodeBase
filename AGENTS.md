@@ -18,11 +18,11 @@ It is both a portfolio project and a product for real learners. Architecture, te
 
 | Part | Technology |
 |---|---|
-| `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
+| `api/` | Java 21, Spring Boot 4.2.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint` and `build` |
-| API description | springdoc-openapi 3.2.0 (the release built on Spring Boot 4.1; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
+| API description | springdoc-openapi 3.3.0 (the release built on Spring Boot 4.2; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
 | Planned, not installed | Playwright |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
