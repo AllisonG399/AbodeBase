@@ -30,6 +30,9 @@ jobs:
 
       - run: ./mvnw -B verify
 
+      - name: Check openapi.json is up to date
+        run: git diff --exit-code openapi.json
+
   web:
     runs-on: ubuntu-latest
     defaults:
