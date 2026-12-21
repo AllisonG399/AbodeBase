@@ -50,6 +50,7 @@ npm install
 npm run dev                                         # http://localhost:3000
 npm run lint
 npm run build
+npm run api:types                                   # regenerate src/lib/api/schema.d.ts from ../api/openapi.json
 ```
 
 The API needs a running MySQL and these OS environment variables. Spring does not load a `.env` file here. Locally, MySQL runs in Docker from `compose.yaml` (ADR-0010), which reads `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` from the same variables, so the file holds no secrets. `DB_USERNAME` must not be `root`, which the MySQL image refuses. The data lives in the `mysql-data` volume; after `down -v`, Flyway and `AdminInitializer` rebuild the schema and admin on the next start.
@@ -71,7 +72,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 
 `ABODEBASE_API_DOCS_ENABLED`, default `false`, serves the OpenAPI document at `/v3/api-docs` and Swagger UI at `/swagger-ui.html`. Set it to `true` on your own machine only, never when hosted: the pages sit outside `/api`, so `SecurityConfig` leaves them public, and they list every endpoint, admin ones included. Logout is handled by Spring Security's filter, not a controller, so it does not appear in the document.
 
-`OpenApiDocumentTest` writes the document to `api/openapi.json` on every test run (the test settings switch springdoc on and sort the keys, so the output is stable). Commit it with any change to a controller or DTO; CI fails if the committed copy is out of date.
+`OpenApiDocumentTest` writes the document to `api/openapi.json` on every test run (the test settings switch springdoc on and sort the keys, so the output is stable). Commit it with any change to a controller or DTO, then run `npm run api:types` in `web/` and commit `web/src/lib/api/schema.d.ts` too. CI regenerates both and fails if either committed copy is out of date. Never edit `schema.d.ts` by hand.
 
 `ABODEBASE_REGISTRATION_ENABLED`, default `false`, opens `POST /api/auth/register`. Keep it off on the public site until milestone 11. Set it to `true` locally to sign up test accounts by hand. The tests switch it on in `api/src/test/resources/config/application.yaml`, and `RegistrationService` checks it before anything else, so a closed endpoint never reveals which usernames or emails are taken.
 

@@ -9,6 +9,7 @@
 
 - [ ] `.\mvnw.cmd verify` passes in `api/` (tests and the coverage minimum)
 - [ ] `npm run lint` and `npm run build` pass in `web/` (if `web/` changed)
+- [ ] If a controller or DTO changed: `api/openapi.json` and `web/src/lib/api/schema.d.ts` regenerated and committed
 - **Checked by hand:**
 - **Not tested:** <!-- be honest about gaps -->
 

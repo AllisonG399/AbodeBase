@@ -49,6 +49,11 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run api:types
+
+      - name: Check the API types are up to date
+        run: git diff --exit-code src/lib/api/schema.d.ts
+
       - run: npm run lint
 
       - run: npm run build
