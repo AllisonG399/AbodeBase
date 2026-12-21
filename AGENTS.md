@@ -233,6 +233,7 @@ Never show correct or incorrect by color alone.
 - Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
 - CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
+- Dependabot (`.github/dependabot.yml`) checks Maven, npm and GitHub Actions weekly and opens PRs into `working`, with minor and patch updates grouped. Its PRs read the same three variables from separate Dependabot secrets. Security-update PRs always target `main`: close them and make the same change on a branch from `working`.
 
 **Scope and honesty**
 - Keep changes to what was asked. Suggest extras instead of adding them.
