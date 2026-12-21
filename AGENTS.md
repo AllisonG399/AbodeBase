@@ -21,7 +21,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
 | Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
-| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum) and `npm ci`, `npm run lint` and `npm run build` in `web/` |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint` and `build` |
 | API description | springdoc-openapi 3.2.0 (the release built on Spring Boot 4.1; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
 | Planned, not installed | Playwright |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
@@ -48,7 +48,8 @@ docker compose down -v                              # stop it and delete the dat
 # from web/
 npm install
 npm run dev                                         # http://localhost:3000
-npm run lint
+npm run format                                      # format with Prettier (CI runs format:check)
+npm run lint                                        # fails on warnings too
 npm run build
 npm run api:types                                   # regenerate src/lib/api/schema.d.ts from ../api/openapi.json
 ```
@@ -249,6 +250,18 @@ Never show correct or incorrect by color alone.
 - Never commit secrets.
 - CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
 - Dependabot (`.github/dependabot.yml`) checks Maven, npm and GitHub Actions weekly and opens PRs into `working`, with minor and patch updates grouped. Its PRs read the same three variables from separate Dependabot secrets. Security-update PRs always target `main`: close them and make the same change on a branch from `working`.
+
+**Formatting**
+- `.editorconfig` sets indentation for every file: 4 spaces in Java, tabs in `pom.xml`, 2 spaces elsewhere, a final newline everywhere.
+- `.gitattributes` stores text files with LF endings in git; `mvnw` and `*.sh` always use LF so they run on Linux, and `*.cmd` uses CRLF.
+- Prettier (`web/.prettierrc.json`, with Tailwind class sorting) formats `web/`; `eslint-config-prettier` switches off ESLint's style rules. `.prettierignore` leaves out `schema.d.ts` (generated, and compared in CI) and the `AGENTS.md` and `CLAUDE.md` that Next.js rewrites.
+
+**Website (`web/src`)**
+- `app/` holds routing only: pages, layouts and the loading and error files. The public site sits in the `(public)` route group, which keeps its own layout without changing URLs; the admin area is the real `admin/` segment.
+- `features/<feature>/` holds each feature's components and its API calls, matching the API's domains (`auth`, later content and study). A feature imports another only through what that feature exports, never its internals (the same rule as ADR-0011).
+- `components/ui/` holds the shared design pieces (milestone 2) and never imports from `features/`. `lib/` holds code with no UI, such as `lib/api/`.
+- Create these folders when they are first needed, not ahead of time.
+- **Server Components by default.** Add `"use client"` only to the smallest component that needs state, event handlers, effects or browser APIs. Examples: a course page and the lesson reader are server; the quiz inside a lesson, the login form, the key word overlay and the lesson editor are client. The API client is browser only, so server-side reads wait for the server-side client in milestone 3.
 
 **Scope and honesty**
 - Keep changes to what was asked. Suggest extras instead of adding them.
