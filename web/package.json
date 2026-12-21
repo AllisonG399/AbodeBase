@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "next": "16.5.3",
+    "openapi-fetch": "0.17.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
