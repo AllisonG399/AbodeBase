@@ -217,6 +217,7 @@ Never show correct or incorrect by color alone.
 
 **API**
 - Package by domain under `com.abodebase.api`, with `controller`, `service`, `repository`, `entity`, `dto` and so on inside, as in `auth/`.
+- **Domains share data by ID and through services (ADR-0011).** A reference to another domain is a `UUID` column with a database foreign key, never a JPA relationship to its entity. Call the other domain's service and get a DTO; never use its `entity` or `repository` packages. Before the content domain is created, move `BadRequestException` and `GlobalExceptionHandler` from `auth.exception` to a shared `common` package.
 - Controllers handle HTTP, services hold the rules, repositories query. Use constructor injection.
 - Never return entities. Use DTOs, and never expose `passwordHash`. **Services return DTOs**: entities stay inside the service layer, and controllers never use entity or repository classes (decided 2026-12-20). `ArchitectureTest` enforces this, so `verify` fails if a controller does.
 - Match the existing style: no Lombok, four-space indents, one argument per line in long calls, and `// =====` section banners.

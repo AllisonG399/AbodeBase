@@ -775,6 +775,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [One JSON format for errors](../decisions/0008-api-error-format.md) | Plain text, or a custom format | Built into Spring, and the website reads every error the same way | Changing the format later affects both the API and the website |
 | [Browser reaches the API through the website](../decisions/0009-website-to-api-connection.md) | Calling the API directly with CORS | The login cookie works in every major browser and is better protected | The API needs a safe way to learn each visitor's address |
 | [MySQL in Docker for tests and development](../decisions/0010-mysql-in-docker-for-tests-and-development.md) | Sharing the development database, or a second database on it | Tests start from an empty database every run and can never delete real data | Docker must be running to test, and MySQL 8.0 is not exactly TiDB |
+| [Domains share data by ID and through services](../decisions/0011-how-domains-share-data.md) | Sharing entities across domains, or communicating only through events | A change inside one domain cannot break another, private user fields stay in one place, and an automated test checks the rule | More small service methods and DTOs, and combined screens need a second lookup |
 
 ### 7.2. Challenges Encountered & Solutions
 
