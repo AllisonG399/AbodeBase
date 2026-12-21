@@ -40,6 +40,9 @@
   --radius-2xl: 18px; /* overlays and dialogs */
   --radius-full: calc(infinity * 1px); /* pills and round buttons */
 
+  /* Page width: max-w-page */
+  --container-page: 75rem; /* 1200px: the widest the content gets */
+
   /* Shadows */
   --shadow-*: initial;
   --shadow-card: 0 1px 4px #4a35200f; /* faint lift under containers */
