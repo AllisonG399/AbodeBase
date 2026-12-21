@@ -261,6 +261,7 @@ Never show correct or incorrect by color alone.
 - `features/<feature>/` holds each feature's components and its API calls, matching the API's domains (`auth`, later content and study). A feature imports another only through what that feature exports, never its internals (the same rule as ADR-0011).
 - `components/ui/` holds the shared design pieces (milestone 2) and never imports from `features/`. `lib/` holds code with no UI, such as `lib/api/`.
 - Create these folders when they are first needed, not ahead of time.
+- **Colors and fonts come only from the tokens in `src/app/globals.css`** (`bg-linen`, `text-ink`, `font-heading` and so on). Tailwind's default palette is cleared there, so a class such as `bg-blue-500` produces nothing; add a color to the table above and to `@theme` together, never in one component. The fonts load with `next/font` in the root layout. Container borders (`line`) are decorative at 1.3:1, so inputs use `ink-muted` for their border, and a focus ring on `palm-deep` bands needs a light color.
 - **Server Components by default.** Add `"use client"` only to the smallest component that needs state, event handlers, effects or browser APIs. Examples: a course page and the lesson reader are server; the quiz inside a lesson, the login form, the key word overlay and the lesson editor are client. The API client is browser only, so server-side reads wait for the server-side client in milestone 3.
 
 **Scope and honesty**
