@@ -14,5 +14,7 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0008](0008-api-error-format.md) | One JSON format for API errors | Accepted |
 | [0009](0009-website-to-api-connection.md) | The browser reaches the API through the website | Accepted |
 | [0010](0010-mysql-in-docker-for-tests-and-development.md) | Run MySQL in Docker for tests and local development | Accepted |
+| [0011](0011-how-domains-share-data.md) | Domains share data by ID and through services | Accepted |
+| [0012](0012-generated-api-contract.md) | The website's API types are generated from the API's OpenAPI document | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.

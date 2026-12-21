@@ -1,5 +1,7 @@
 package com.abodebase.api.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.LocalDateTime;
 import java.util.Set;
 
@@ -9,9 +11,17 @@ public class CurrentUserResponse {
     // Fields
     // ============================================
 
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<String> roles;
+
+    // Always sent; null unless the account is pending deletion.
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true)
     private LocalDateTime deletionRequestedAt;
 
 
