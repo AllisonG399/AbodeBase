@@ -1,3 +1,4 @@
+import { cx } from "@/lib/cx";
 import { useId, type ComponentProps } from "react";
 
 type TextFieldProps = ComponentProps<"input"> & {
@@ -39,9 +40,7 @@ export function TextField({
       .join(" ") || undefined;
 
   return (
-    <div
-      className={["flex flex-col gap-1", className].filter(Boolean).join(" ")}
-    >
+    <div className={cx("flex flex-col gap-1", className)}>
       <label htmlFor={inputId} className="font-semibold text-ink">
         {label}
       </label>
@@ -57,10 +56,10 @@ export function TextField({
         id={inputId}
         aria-describedby={describedBy}
         aria-invalid={hasError || undefined}
-        className={[
+        className={cx(
           "min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink",
           hasError ? "border-terracotta" : "border-ink-muted",
-        ].join(" ")}
+        )}
         {...props}
       />
 

@@ -1,3 +1,4 @@
+import { cx } from "@/lib/cx";
 import type { ComponentProps } from "react";
 
 // No "use client": the button has no state of its own, so it works in server and client components.
@@ -26,7 +27,7 @@ export function buttonClasses(
   variant: ButtonVariant = "primary",
   className?: string,
 ): string {
-  return [base, variants[variant], className].filter(Boolean).join(" ");
+  return cx(base, variants[variant], className);
 }
 
 // ===== Component =====
