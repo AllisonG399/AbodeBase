@@ -20,7 +20,7 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.1.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum) and `npm ci`, `npm run lint` and `npm run build` in `web/` |
 | Planned, not installed | Playwright, OpenAPI/Swagger |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
@@ -218,7 +218,7 @@ Never show correct or incorrect by color alone.
 **API**
 - Package by domain under `com.abodebase.api`, with `controller`, `service`, `repository`, `entity`, `dto` and so on inside, as in `auth/`.
 - Controllers handle HTTP, services hold the rules, repositories query. Use constructor injection.
-- Never return entities. Use DTOs, and never expose `passwordHash`.
+- Never return entities. Use DTOs, and never expose `passwordHash`. **Services return DTOs**: entities stay inside the service layer, and controllers never use entity or repository classes (decided 2026-12-20). `ArchitectureTest` enforces this, so `verify` fails if a controller does.
 - Match the existing style: no Lombok, four-space indents, one argument per line in long calls, and `// =====` section banners.
 - Paths start with `/api`, with no version prefix. Admin operations go under `/api/admin/**`, which is already protected.
 - Schema changes go in a **new** Flyway migration (next is `V3__`). Never edit an applied one. Hibernate only validates.

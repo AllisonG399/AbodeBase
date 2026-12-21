@@ -1,5 +1,7 @@
 package com.abodebase.api.auth.service;
 
+import com.abodebase.api.auth.dto.AdminUserResponse;
+import com.abodebase.api.auth.dto.CurrentUserResponse;
 import com.abodebase.api.auth.entity.User;
 import com.abodebase.api.auth.exception.BadRequestException;
 import com.abodebase.api.auth.repository.UserRepository;
@@ -8,24 +10,47 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserSessionService userSessionService;
 
     public UserService(
         UserRepository userRepository,
-        PasswordEncoder passwordEncoder
+        PasswordEncoder passwordEncoder,
+        UserSessionService userSessionService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.userSessionService = userSessionService;
     }
 
     // Get User by Id
-    public User getUserById(UUID id) {
+    public AdminUserResponse getUserById(UUID id) {
+        return toResponse(findUser(id));
+    }
+
+    // Get the Current User
+    public CurrentUserResponse getCurrentUser(String email) {
+
+        User user = getUserByEmail(email);
+
+        return new CurrentUserResponse(
+            user.getUsername(),
+            user.getEmail(),
+            roleNames(user),
+            user.getDeletionRequestedAt()
+        );
+    }
+
+    // Find User by Id (entity, for use inside this service)
+    private User findUser(UUID id) {
         return userRepository.findById(id)
             .orElseThrow(() -> new BadRequestException(
                 "User not found."
@@ -99,10 +124,10 @@ public class UserService {
         userRepository.save(user);
     }
 
-    // Update Users Status
-    public User updateUserStatus(UUID id, boolean enabled) {
+    // Update Users Status - disabling also ends the user's sessions
+    public AdminUserResponse updateUserStatus(UUID id, boolean enabled) {
 
-        User user = getUserById(id);
+        User user = findUser(id);
 
         // Prevent the sole admin from disabling their own account.
         if (!enabled && hasAdminRole(user)) {
@@ -113,7 +138,14 @@ public class UserService {
 
         user.setEnabled(enabled);
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+
+        // Sessions are keyed by email, the session principal.
+        if (!enabled) {
+            userSessionService.expireUserSessions(saved.getEmail());
+        }
+
+        return toResponse(saved);
     }
 
     // Check Admin Role
@@ -127,8 +159,11 @@ public class UserService {
     }
 
     // Get List of all Users
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    public List<AdminUserResponse> getAllUsers() {
+        return userRepository.findAll()
+            .stream()
+            .map(this::toResponse)
+            .toList();
     }
 
     // Prevent Admin Deletion
@@ -140,5 +175,28 @@ public class UserService {
                 "The admin account cannot be deleted."
             );
         }
+    }
+
+    // Convert to Admin Response
+    private AdminUserResponse toResponse(User user) {
+
+        return new AdminUserResponse(
+            user.getId(),
+            user.getUsername(),
+            user.getEmail(),
+            user.isEnabled(),
+            roleNames(user),
+            user.getCreatedAt(),
+            user.getUpdatedAt()
+        );
+    }
+
+    // Role Names
+    private Set<String> roleNames(User user) {
+
+        return user.getRoles()
+            .stream()
+            .map(role -> role.getName())
+            .collect(Collectors.toSet());
     }
 }
