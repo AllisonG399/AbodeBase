@@ -76,7 +76,10 @@ async function getCsrfToken(): Promise<string> {
   pendingCsrfToken ??= fetch("/api/auth/csrf", { credentials: "same-origin" })
     .then(async (response) => {
       if (!response.ok) {
-        throw new ApiError(response.status, toProblem(await readJson(response)));
+        throw new ApiError(
+          response.status,
+          toProblem(await readJson(response)),
+        );
       }
 
       const body =
@@ -109,7 +112,8 @@ const csrfMiddleware: Middleware = {
     const path = new URL(request.url).pathname;
 
     // A 403 on a change may be a stale token, so the next attempt gets a fresh one.
-    const staleToken = response.status === 403 && UNSAFE_METHODS.has(request.method);
+    const staleToken =
+      response.status === 403 && UNSAFE_METHODS.has(request.method);
 
     if (SESSION_CHANGING_PATHS.has(path) || staleToken) {
       forgetCsrfToken();
