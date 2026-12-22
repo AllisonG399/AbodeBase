@@ -121,6 +121,8 @@ Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in
 - **Published content is readable without an account.** Accounts are for saving progress and creating personal flashcards.
 - **Usernames:** 3-30 letters and digits only, stored lowercase, unique, and checked against the reserved names and `username-blocklist.txt`. Matching is on the whole name, not substrings.
 - **Emails:** unique, stored lowercase.
+- **Avatars are a fixed set of original drawings kept in the website's code** (decided 2026-12-22, built in milestone 11). The database stores only the chosen name (such as `fern`) in one short column on `users`, and the API rejects any name not on its list. Everyone shows their initials until they choose, and again if a drawing is retired. No photo uploads.
+- **The account page is settings only** (profile, password, your data, delete account), one page of sections; learning progress has its own page. See `style-options.html`.
 - **Passwords:** 8-72 characters with at least one letter and one number, hashed with BCrypt.
 - **Rate limits:** 5 failed logins per identifier + IP, and 5 registration attempts per IP, each in a 15-minute window.
 - **Disabling a user** blocks login and expires their active sessions.

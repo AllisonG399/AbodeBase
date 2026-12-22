@@ -224,7 +224,7 @@ aside input,aside textarea{width:100%;border:1px solid var(--flash);border-radiu
 .sortsel select:hover{background-color:var(--sandl)}
 
 /* ===== Search page (decided 2026-12-22) ===== */
-.srch{display:grid;gap:24px;max-width:900px}
+.srch{display:grid;gap:24px}
 .srch h1{margin:0}
 .sbox{display:grid;gap:4px}.sbox label{font-size:16px;font-weight:600}.sbox .hint{margin:0;color:var(--muted);font-size:15px}
 .sbrow{display:flex;gap:8px;margin-top:4px}.sbrow input{flex:1;min-width:0;min-height:48px;border:1px solid var(--muted);border-radius:999px;padding:8px 18px;background:var(--card);font-size:17px}
@@ -256,13 +256,68 @@ aside input,aside textarea{width:100%;border:1px solid var(--flash);border-radiu
 @media(max-width:767px){.sbrow{flex-direction:column}.sbrow .go{width:100%}.stools{display:grid;grid-template-columns:minmax(0,1fr)}
  /* Five pieces do not fit at 320 px: the row scrolls inside itself, never the page. */
  .seg{display:block;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(4vw,16px));padding:4px max(4vw,16px)}.seg::-webkit-scrollbar{display:none}.seg ul{width:max-content}.seg a{padding:0 18px}}
+
+/* ===== Account page (decided 2026-12-22) ===== */
+.acct{display:grid;gap:20px}.acctpage h1{margin:0 0 20px}
+.acct .box h2{margin:0 0 6px}
+.arow2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 0;border-top:1px solid var(--line)}
+.acct .box h2+.arow2{border-top:0}
+.arow2 .lbl{margin:0;font-weight:700}.arow2 .val{margin:0;color:var(--muted)}
+.btnplain{border:1px solid var(--line);background:var(--card);color:var(--primary);font-weight:700;border-radius:10px;min-height:44px;padding:8px 16px}
+.btnplain:hover{background:var(--sage)}
+.avrow{justify-content:flex-start}.avrow .btnplain{margin-left:auto}
+.avbig{width:64px;height:64px;border-radius:50%;background:#6b4630;color:#fff;display:grid;place-items:center;font:22px Marcellus,Georgia,serif;flex:none;overflow:hidden}
+.avbig svg,.av svg{width:100%;height:100%;display:block}
+.eform{display:grid;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:18px;margin:0 0 14px}
+.eform .fld{display:grid;gap:4px}.eform label{font-size:16px;font-weight:600}.eform .hint{margin:0;color:var(--muted);font-size:14px}
+.eform input{width:100%;min-height:44px;border:1px solid var(--muted);border-radius:10px;padding:9px 12px;background:var(--card)}
+.eform input[aria-invalid=true]{border-color:var(--flash)}
+.eform .pw{position:relative}.eform .pw input{padding-right:52px}
+.eform .acts{display:flex;flex-wrap:wrap;gap:10px}
+.okmsg{margin:0;color:var(--primary);font-weight:700;display:flex;gap:6px}.okmsg:empty{display:none}
+.box.danger{border-color:var(--flash)}
+.btndanger{border:1px solid var(--flash);background:var(--card);color:var(--flash);font-weight:700;border-radius:10px;min-height:44px;padding:8px 16px}
+.btndanger:hover{background:var(--sand)}
+.gof.pill{width:auto;border-radius:999px;padding:10px 24px;min-height:44px}
+#avdlg{width:min(560px,calc(100vw - 24px))}
+#avdlg fieldset{border:0;margin:0;padding:0}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:12px 0 18px}
+#avdlg .acts{position:sticky;bottom:-26px;background:var(--card);padding:12px 0 4px;margin-bottom:-4px}
+#avdlg .acts{flex-wrap:nowrap!important}#avdlg .acts button{flex:1;padding-inline:12px}
+@media(max-width:400px){#avdlg{padding:18px}#avdlg .acts{bottom:-18px}.avgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.avopt{font-size:13px;padding:8px 2px}}
+.avopt{position:relative;display:grid;justify-items:center;gap:6px;padding:10px 6px;border:2px solid transparent;border-radius:13px;cursor:pointer;font-size:14px;font-weight:600;text-align:center}
+.avopt input{position:absolute;opacity:0;width:1px;height:1px}
+.avopt .pic{width:56px;height:56px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#6b4630;color:#fff;font:20px Marcellus,Georgia,serif}
+.avopt:hover{background:var(--bg)}
+.avopt:has(input:checked){border-color:var(--ink);background:var(--sand)}
+.avopt:has(input:checked)::after{content:"\2713";position:absolute;top:2px;right:4px;font-weight:800;font-size:13px;background:var(--ink);color:#f8f3ea;width:20px;height:20px;border-radius:50%;display:grid;place-items:center}
+.avopt:has(input:focus-visible){outline:3px solid var(--primary);outline-offset:2px}
+.recov{max-width:620px;margin:20px auto;text-align:center;display:grid;gap:14px;justify-items:center}
+.recov .days{font:clamp(44px,8vw,64px)/1 Marcellus,Georgia,serif;margin:0}
+.recov .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.top a.av{width:44px;height:44px;text-decoration:none;overflow:hidden}
+
+/* ===== Using the width: side columns (decided 2026-12-22) ===== */
+.withside{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:30px;align-items:start}
+.withside>aside{display:grid;gap:16px}.withside>aside .box{padding:20px}.withside>aside h2{font-size:20px;margin:0 0 8px}
+.tips{margin:0;padding-left:20px;display:grid;gap:6px}
+.sublinks{list-style:none;margin:0;padding:0}.sublinks li+li{border-top:1px solid var(--line)}
+.sublinks a{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink);text-decoration:none;font-weight:600}.sublinks a:hover{text-decoration:underline}
+.setwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:30px;align-items:start}
+.setnav{padding:14px}.setnav ul{list-style:none;margin:0;padding:0}
+.setnav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.setnav a:hover{text-decoration:underline}.setnav a[aria-current]{background:var(--sage);font-weight:800}
+.setnav a.del{color:var(--flash)}
+.acct .box{scroll-margin-top:16px}
+@media(max-width:1000px){.withside{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:767px){.withside{grid-template-columns:minmax(0,1fr)}.setwrap{grid-template-columns:minmax(0,1fr)}.setnav{display:none}}
 </style>
 </head>
 <body data-v="visitor">
-<div class="view">Preview as <button id="v-visitor">Visitor</button><button id="v-member">Signed-in learner</button><span class="vsep" aria-hidden="true"></span>Mockup pages: <button id="t-home" data-p="home">Home</button><button id="t-course" data-p="course">Course</button><button id="t-lesson" data-p="lesson">Lesson</button><button id="t-quiz" data-p="quiz">Quiz</button><button id="t-articles" data-p="articles">Articles</button><button id="t-article" data-p="article">Article</button><button id="t-search" data-p="search">Search</button></div>
+<div class="view">Preview as <button id="v-visitor">Visitor</button><button id="v-member">Signed-in learner</button><span class="vsep" aria-hidden="true"></span>Mockup pages: <button id="t-home" data-p="home">Home</button><button id="t-course" data-p="course">Course</button><button id="t-lesson" data-p="lesson">Lesson</button><button id="t-quiz" data-p="quiz">Quiz</button><button id="t-articles" data-p="articles">Articles</button><button id="t-article" data-p="article">Article</button><button id="t-search" data-p="search">Search</button><button id="t-account" data-p="account">Account</button><button id="t-recovery" data-p="recovery">Recovery</button></div>
 <header class="top">
   <span class="logo"><svg viewBox="0 0 552 590" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="AbodeBase"><g stroke="#5a4232" stroke-width="30"><path d="M25 241 275 18l250 223"/><path d="M84 196v282h382V196"/><path d="M406 52h66v118l-66-58z" fill="#5a4232"/><path d="M204 264l-54 54 54 55M346 264l54 54-54 55" stroke-width="22"/><path d="M39 568h472"/></g><path d="M80 520h390" stroke="#b76f4c" stroke-width="31"/><g stroke="#5f7048" stroke-width="10"><path d="M269 250v118q0 20-20 20h-8M293 358v28q0 18-16 20-15 3-15 18"/><circle cx="232" cy="389" r="10"/><circle cx="293" cy="345" r="10"/><circle cx="262" cy="434" r="10"/></g><path d="M264 256c-10-46 18-66 46-76 22-8 36-22 43-40 6 60-10 118-70 120 2-30 14-50 34-68-26 14-42 34-46 64z" fill="#5f7048"/></svg><span class="wm">AbodeBase</span></span>
-  <nav class="mainnav" aria-label="Main"><ul><li><a href="#" data-p="course" data-nav="course">Learn</a></li><li><a href="#" data-p="home" data-nav="paths">Learning paths</a></li><li><a href="#" data-p="articles" data-nav="articles">Articles</a></li><li><a href="#" data-p="home" data-nav="resources">Resources</a></li></ul></nav><search class="hsearch"><form id="hform"><label for="hq" class="sr">Search lessons and articles</label><input id="hq" type="search" placeholder="Search" autocomplete="off"><button type="submit" class="iconbtn" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></form></search><button type="button" class="iconbtn hsbtn" id="hsbtn" aria-label="Search" aria-expanded="false" aria-controls="hspanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="iconbtn menubtn" id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="navmenu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="go visitor" id="t-login" data-p="login" style="background:var(--primary);color:#fff">Log in</button><span class="av member" title="Account">AG</span>
+  <nav class="mainnav" aria-label="Main"><ul><li><a href="#" data-p="course" data-nav="course">Learn</a></li><li><a href="#" data-p="home" data-nav="paths">Learning paths</a></li><li><a href="#" data-p="articles" data-nav="articles">Articles</a></li><li><a href="#" data-p="home" data-nav="resources">Resources</a></li></ul></nav><search class="hsearch"><form id="hform"><label for="hq" class="sr">Search lessons and articles</label><input id="hq" type="search" placeholder="Search" autocomplete="off"><button type="submit" class="iconbtn" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></form></search><button type="button" class="iconbtn hsbtn" id="hsbtn" aria-label="Search" aria-expanded="false" aria-controls="hspanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="iconbtn menubtn" id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="navmenu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="go visitor" id="t-login" data-p="login" style="background:var(--primary);color:#fff">Log in</button><a class="av member" href="#" data-p="account" aria-label="Account">AG</a>
   <nav class="navmenu" id="navmenu" aria-label="Main" hidden><ul><li><a href="#" data-p="course" data-nav="course">Learn</a></li><li><a href="#" data-p="home" data-nav="paths">Learning paths</a></li><li><a href="#" data-p="articles" data-nav="articles">Articles</a></li><li><a href="#" data-p="home" data-nav="resources">Resources</a></li></ul></nav>
   <div class="hspanel" id="hspanel" hidden><search><form id="pform"><label for="pq" class="sr">Search lessons and articles</label><input id="pq" type="search" placeholder="Search lessons and articles" autocomplete="off"><button type="submit" class="go pill">Search</button></form></search></div>
 </header>
@@ -300,14 +355,71 @@ aside input,aside textarea{width:100%;border:1px solid var(--flash);border-radiu
   <section class="box"><h2>Course outline</h2><div class="grid" style="--w:225px" id="mods"></div></section>
 </div>
 
+<div class="page" id="p-account" hidden>
+  <div class="acctpage"><h1>Account</h1>
+  <div class="setwrap">
+  <nav class="box setnav" aria-label="Account settings"><ul><li><a href="#h-prof-s" aria-current="true">Profile</a></li><li><a href="#h-pw-s">Password</a></li><li><a href="#h-data-s">Your data</a></li><li><a href="#h-del-s" class="del">Delete account</a></li></ul></nav>
+  <div class="acct">
+    <section class="box" id="h-prof-s" aria-labelledby="h-prof"><h2 id="h-prof">Profile</h2>
+      <div class="arow2 avrow"><span class="avbig" id="avnow" aria-hidden="true">AG</span><div><p class="lbl">Avatar</p><p class="val" id="avname">Your initials</p></div><button class="btnplain" type="button" id="avbtn" aria-haspopup="dialog">Choose avatar</button></div>
+      <div class="arow2"><div><p class="lbl">Username</p><p class="val" id="v-user">allisong</p></div><button class="btnplain" type="button" data-edit="user" aria-expanded="false" aria-controls="f-user">Change<span class="sr"> username</span></button></div>
+      <form class="eform" id="f-user" data-form="user" hidden novalidate><div class="fld"><label for="n-user">New username</label><p class="hint" id="n-user-hint">3 to 30 letters and numbers.</p><input id="n-user" type="text" autocomplete="username" aria-describedby="n-user-hint" autocapitalize="none" spellcheck="false"></div><div class="fld"><label for="c-user">Current password</label><div class="pw"><input id="c-user" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="c-user" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="acts"><button class="go pill" type="submit">Save username</button><button class="btnplain" type="button" data-cancel="user">Cancel</button></div></form>
+      <p class="okmsg" role="status" id="ok-user"></p>
+      <div class="arow2"><div><p class="lbl">Email</p><p class="val" id="v-email">allison@example.com</p></div><button class="btnplain" type="button" data-edit="email" aria-expanded="false" aria-controls="f-email">Change<span class="sr"> email</span></button></div>
+      <form class="eform" id="f-email" data-form="email" hidden novalidate><div class="fld"><label for="n-email">New email</label><p class="hint" id="n-email-hint">We will use it to log you in.</p><input id="n-email" type="email" autocomplete="email" aria-describedby="n-email-hint" autocapitalize="none" spellcheck="false"></div><div class="fld"><label for="c-email">Current password</label><div class="pw"><input id="c-email" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="c-email" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="acts"><button class="go pill" type="submit">Save email</button><button class="btnplain" type="button" data-cancel="email">Cancel</button></div></form>
+      <p class="okmsg" role="status" id="ok-email"></p>
+    </section>
+    <section class="box" id="h-pw-s" aria-labelledby="h-pw"><h2 id="h-pw">Password</h2>
+      <div class="arow2"><p class="val">Choose a password you use nowhere else.</p><button class="btnplain" type="button" data-edit="pw" aria-expanded="false" aria-controls="f-pw">Change password</button></div>
+      <form class="eform" id="f-pw" data-form="pw" hidden novalidate><div class="fld"><label for="c-pw">Current password</label><div class="pw"><input id="c-pw" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="c-pw" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="fld"><label for="n-pw">New password</label><p class="hint" id="n-pw-hint">8 to 72 characters, with at least one letter and one number.</p><div class="pw"><input id="n-pw" type="password" autocomplete="new-password" aria-describedby="n-pw-hint"><button type="button" class="eye" data-eye="n-pw" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="acts"><button class="go pill" type="submit">Save password</button><button class="btnplain" type="button" data-cancel="pw">Cancel</button></div></form>
+      <p class="okmsg" role="status" id="ok-pw"></p>
+    </section>
+    <section class="box" id="h-data-s" aria-labelledby="h-data"><h2 id="h-data">Your data</h2>
+      <div class="arow2"><p class="val" style="max-width:46ch">Download a copy of everything AbodeBase keeps about you: your account details, progress and flashcards.</p><button class="btnplain" type="button">Download my data</button></div>
+    </section>
+    <section class="box danger" id="h-del-s" aria-labelledby="h-del"><h2 id="h-del">Delete account</h2>
+      <div class="arow2"><p class="val" style="max-width:46ch">Your account is deleted after 30 days. Until then you can log in and recover it.</p><button class="btndanger" type="button" data-edit="del" aria-expanded="false" aria-controls="f-del">Delete my account</button></div>
+      <form class="eform" id="f-del" data-form="del" hidden novalidate><div class="fld"><label for="c-del">Current password</label><div class="pw"><input id="c-del" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="c-del" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="acts"><button class="gof pill" type="submit">Delete my account</button><button class="btnplain" type="button" data-cancel="del">Cancel</button></div></form>
+    </section>
+  </div>
+  </div>
+  </div>
+  <dialog id="avdlg" aria-labelledby="avh"><h2 id="avh">Choose an avatar</h2><form id="avform" method="dialog"><fieldset><legend class="sr">Avatar</legend><div class="avgrid"><label class="avopt"><input type="radio" name="avatar" value="" checked><span class="pic">AG</span>Initials</label><label class="avopt"><input type="radio" name="avatar" value="fern"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#e4e8d8"/><path d="M32 54V14" stroke="#4a5a3c" stroke-width="3" stroke-linecap="round"/><g fill="#5f7048"><ellipse cx="24" cy="22" rx="8" ry="3.4" transform="rotate(-30 24 22)"/><ellipse cx="40" cy="22" rx="8" ry="3.4" transform="rotate(30 40 22)"/><ellipse cx="22" cy="32" rx="10" ry="3.8" transform="rotate(-25 22 32)"/><ellipse cx="42" cy="32" rx="10" ry="3.8" transform="rotate(25 42 32)"/><ellipse cx="21" cy="43" rx="11" ry="4" transform="rotate(-20 21 43)"/><ellipse cx="43" cy="43" rx="11" ry="4" transform="rotate(20 43 43)"/></g></svg></span>Fern</label><label class="avopt"><input type="radio" name="avatar" value="cactus"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#f1e4d0"/><path d="M26 46V22a6 6 0 0 1 12 0v24" fill="#6e7b56"/><path d="M26 34h-4a4 4 0 0 1-4-4v-5a2.5 2.5 0 0 1 5 0v4h3M38 30h4v-6a2.5 2.5 0 0 1 5 0v7a4 4 0 0 1-4 4h-5" fill="#6e7b56"/><path d="M20 46h24l-3 10H23z" fill="#b76f4c"/></svg></span>Cactus</label><label class="avopt"><input type="radio" name="avatar" value="mug"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#dde8e1"/><path d="M18 28h24v14a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z" fill="#97523a"/><path d="M42 32h3a5 5 0 0 1 0 10h-3" fill="none" stroke="#97523a" stroke-width="3.5"/><path d="M25 22c-2-3 2-5 0-8M32 22c-2-3 2-5 0-8" fill="none" stroke="#685a4b" stroke-width="2.4" stroke-linecap="round"/></svg></span>Mug</label><label class="avopt"><input type="radio" name="avatar" value="books"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#e6d3b7"/><rect x="16" y="40" width="32" height="7" rx="1.5" fill="#3c5f58"/><rect x="19" y="32" width="28" height="7" rx="1.5" fill="#97523a"/><rect x="15" y="24" width="30" height="7" rx="1.5" fill="#4a5a3c"/><path d="M17 27h26M21 35h24M18 43h28" stroke="#fffdf9" stroke-width="1.2" opacity=".6"/></svg></span>Books</label><label class="avopt"><input type="radio" name="avatar" value="lamp"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#f1e4d0"/><circle cx="36" cy="38" r="12" fill="#f4cd90" opacity=".8"/><path d="M22 50h20" stroke="#36432f" stroke-width="4" stroke-linecap="round"/><path d="M30 50V30l8-8" fill="none" stroke="#36432f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 16l14 6-6 8z" fill="#36432f"/></svg></span>Lamp</label><label class="avopt"><input type="radio" name="avatar" value="monstera"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#dde8e1"/><path d="M32 54c-14-2-20-14-16-26 4-10 12-14 16-14s12 4 16 14c4 12-2 24-16 26z" fill="#4a5a3c"/><path d="M32 54V20" stroke="#dde8e1" stroke-width="2"/><path d="M20 30l8 4M18 40l10 2M44 30l-8 4M46 40l-10 2" stroke="#dde8e1" stroke-width="3" stroke-linecap="round"/></svg></span>Monstera leaf</label><label class="avopt"><input type="radio" name="avatar" value="window"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#e6d3b7"/><rect x="18" y="14" width="28" height="34" rx="14" fill="#fffdf9"/><path d="M32 14v34M18 32h28" stroke="#e6d3b7" stroke-width="3"/><path d="M14 52h36" stroke="#8a6a50" stroke-width="4" stroke-linecap="round"/></svg></span>Window light</label><label class="avopt"><input type="radio" name="avatar" value="sprout"><span class="pic"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#e4e8d8"/><path d="M32 50V30" stroke="#5f7048" stroke-width="3" stroke-linecap="round"/><path d="M32 32c-2-8-10-12-16-10 0 8 8 12 16 10zM32 28c2-8 10-12 16-10 0 8-8 12-16 10z" fill="#5f7048"/><path d="M20 50h24" stroke="#b76f4c" stroke-width="5" stroke-linecap="round"/></svg></span>Sprout</label></div></fieldset>
+    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><button class="go pill" type="submit" value="save">Save</button><button class="btnplain" type="submit" value="cancel">Cancel</button></div></form></dialog>
+  <section class="box notes" style="margin-top:10px!important"><p class="muted">Design notes for the account page, not part of the site</p>
+    <ul class="muted" style="margin:0;padding-left:20px">
+      <li>Settings only: learning progress has its own page. One page of sections, no segmented control until there are more settings. On wide screens a settings menu on the left jumps to each section; on phones it is hidden, as the page is short.</li>
+      <li>Everyone changes only their own username, email and password, and each change asks for the current password. Each opens a small form in place; Cancel or saving closes it, and a short confirmation is announced.</li>
+      <li>Password rules show before typing. Deleting asks for the password, then shows only the recovery screen for 30 days.</li>
+      <li>Avatars: a fixed set of original drawings kept in the website's code; the database stores only the chosen name (such as <code>fern</code>), which the API checks against the allowed list. Initials until one is chosen, and again if a drawing is ever retired. No uploads. The picker is a group of radio buttons, each named, and the choice shows a tick, not color alone.</li>
+    </ul></section>
+</div>
+<div class="page" id="p-recovery" hidden>
+  <section class="box recov" aria-labelledby="h-rec">
+    <h1 id="h-rec">Your account is set to be deleted</h1>
+    <p class="days">23 days left</p>
+    <p>On 14 January 2027 your account, progress and flashcards will be deleted for good. Recover it now to keep using AbodeBase.</p>
+    <div class="acts"><button class="go pill" type="button" data-p="account">Recover my account</button><button class="btnplain" type="button" data-p="home">Log out</button></div>
+    <p class="muted" style="margin:0">Changed your mind for good? <a href="#" id="delnow" style="color:var(--flash);font-weight:700">Delete it now instead</a></p>
+    <form class="eform" id="f-now" hidden novalidate style="text-align:left;width:100%"><div class="fld"><label for="c-now">Current password</label><div class="pw"><input id="c-now" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="c-now" aria-label="Show password" aria-pressed="false"><svg class="i-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="acts"><button class="gof pill" type="submit">Delete now</button></div></form>
+  </section>
+  <section class="box notes" style="margin-top:10px!important"><p class="muted">Design notes for the recovery screen, not part of the site</p>
+    <ul class="muted" style="margin:0;padding-left:20px"><li>A pending account can still log in but sees only this screen (gap 8: the API must also refuse its other requests). Recover keeps the account; Delete it now asks for the password and deletes at once.</li></ul></section>
+</div>
 <div class="page" id="p-search" hidden>
   <div class="mockstates" role="group" aria-label="Mockup states, not part of the site"><span class="muted">Mockup only:</span>
     <button data-ss="start">Before searching</button><button data-ss="results">Results</button><button data-ss="none">No results</button><button data-ss="limit">Too many searches</button><button data-ss="offline">Can't reach the server</button></div>
+  <h1 style="margin:0 0 20px">Search</h1>
+  <div class="withside">
   <div class="srch">
-    <h1>Search</h1>
     <search><form id="sform" class="sbox"><label for="spq">Search lessons and articles</label><p class="hint" id="spq-hint">Try a question, like <i>how do I center a div</i></p>
       <div class="sbrow"><input id="spq" type="search" aria-describedby="spq-hint" autocomplete="off"><button class="go pill" type="submit">Search</button></div></form></search>
     <div id="sres"></div>
+  </div>
+  <aside aria-label="Search help">
+    <section class="box sand" aria-labelledby="stips"><h2 id="stips">Search tips</h2><ul class="tips"><li>Ask it like a question: <i>how do I center a div</i>.</li><li>Fewer words find more.</li><li>Pick a type above to narrow it down.</li></ul></section>
+    <section class="box" aria-labelledby="ssubj"><h2 id="ssubj">Browse by subject</h2><ul class="sublinks"><li><a href="#" data-p="course">Front end<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">Back end<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">Databases<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">Mobile<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">Software engineering<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">Security<span aria-hidden="true">→</span></a></li><li><a href="#" data-p="course">DevOps and tools<span aria-hidden="true">→</span></a></li></ul></section>
+  </aside>
   </div>
   <section class="box notes" style="margin-top:10px!important"><p class="muted">Design notes for search, not part of the site</p>
     <ul class="muted" style="margin:0;padding-left:20px">
@@ -315,7 +427,7 @@ aside input,aside textarea{width:100%;border:1px solid var(--flash);border-radiu
       <li>Sort dropdowns (here and on the article list) are a native select styled as a sand pill with its own chevron and the label beside it. The open list stays the browser's own, which on phones is the phone's picker.</li>
       <li>The result count is announced. "All, Lessons, Articles, Resources, Flashcards" is the segmented control: links that change the page address (<code>?type=lessons</code>), separate pieces that read as one long pill (round outer ends, small inner corners); the current one turns dark and becomes a whole pill, bold, marked with <code>aria-current</code>, so it differs by shape and weight, not color alone. The change of shape is animated only without reduced motion.</li>
       <li>Types: All, Lessons, Articles, Resources (cheat-sheet pages that print as PDFs), Flashcards (official sets only; personal flashcards are private). On phones the row scrolls inside itself. Sorting is a "Sort by" dropdown beside it: Best match (default) or Newest. Each result: its type, the title as the link, where it lives, a snippet with the matching words marked, and "Jump to" the section that matched, using the block's stable ID.</li>
-      <li>Before searching: the learning areas to browse (no "popular searches" without real data). No results: tips and a way to browse. Rate limit and server errors: one short alert line, as on the log in page.</li>
+      <li>Wide screens: results on the left, a side column with search tips and the subjects to browse (below the results on phones). Before searching: a short prompt (no "popular searches" without real data). No results: tips and a way to browse. Rate limit and server errors: one short alert line, as on the log in page.</li>
       <li>The header has a search box on every page except this one; on phones it is an icon that opens a search row under the header. The box's label is hidden visually, the only place a field has no visible label, because the icon and the word "Search" in the box make its purpose plain.</li>
       <li>Header: below 1280 px the links fold into a menu button that opens a dropdown (Escape, a click outside or choosing a link closes it, and focus returns to the button); Log in stays visible. Below 400 px only the house shows, with "AbodeBase" kept for screen readers.</li>
     </ul></section>
@@ -440,7 +552,7 @@ $('cols').innerHTML=[['#f8f3ea','Linen background'],['#fffdf9','Containers'],['#
 const view=v=>{document.body.dataset.v=v;for(const q of['visitor','member'])$('v-'+q).setAttribute('aria-pressed',q===v);$('make').hidden=true};
 $('v-visitor').onclick=()=>view('visitor');$('v-member').onclick=()=>view('member');
 $('sf').onsubmit=e=>{e.preventDefault();show('lesson')};
-const show=p=>{for(const q of['home','course','lesson','quiz','login','article','articles','search']){$('p-'+q).hidden=q!==p;$('t-'+q).setAttribute('aria-pressed',q===p)}$('herob').hidden=$('homeband').hidden=p!=='home';$('make').hidden=true;window.afterShow&&afterShow(p);scrollTo(0,0)};
+const show=p=>{for(const q of['home','course','lesson','quiz','login','article','articles','search','account','recovery']){$('p-'+q).hidden=q!==p;$('t-'+q).setAttribute('aria-pressed',q===p)}$('herob').hidden=$('homeband').hidden=p!=='home';$('make').hidden=true;window.afterShow&&afterShow(p);scrollTo(0,0)};
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>show(b.dataset.p));
 const addCard=(f,b)=>{const e=document.createElement('button');e.className='fc';let back=false;
  const paint=()=>{e.replaceChildren();const s=document.createElement('small');s.textContent=back?'Answer':'Question, click to flip';e.append(s,back?b:f)};
@@ -561,7 +673,7 @@ $('make').onclick=()=>{$('back').value=pick;getSelection().removeAllRanges();$('
  const seg=()=>`<nav class="seg" aria-label="Result type"><ul>${[['all','All'],['lessons','Lessons'],['articles','Articles'],['resources','Resources'],['flashcards','Flashcards']].map(([v,t])=>`<li><a href="#" data-type="${v}"${v===type?' aria-current="page"':''}>${t}</a></li>`).join('')}</ul></nav>`;
  const sortBox=()=>`<div class="sortsel"><label for="ssort">Sort by</label><select id="ssort">${[['best','Best match'],['new','Newest']].map(([v,t])=>`<option value="${v}"${v===sort?' selected':''}>${t}</option>`).join('')}</select></div>`;
  const render=(focusSel)=>{const q=$('spq').value.trim()||'center a div';let h='';
-  if(mode==='start')h=`<section aria-labelledby="sbrowse"><h2 id="sbrowse">Browse by subject</h2><div class="subs">${AREAS.map(x=>`<button data-p="course"><span>${x}</span><span aria-hidden="true">\u2192</span></button>`).join('')}</div></section>`;
+  if(mode==='start')h=`<section class="box" aria-labelledby="sstart"><h2 id="sstart" style="font-size:22px;margin:0 0 6px">Find the lesson that answers your question</h2><p style="margin:0">Type a question above, or browse a subject.</p></section>`;
   else if(mode==='limit')h='<p class="salert" role="alert"><b aria-hidden="true">!</b><span>You\u2019re searching very quickly. Wait a moment, then try again.</span></p>';
   else if(mode==='offline')h='<p class="salert" role="alert"><b aria-hidden="true">!</b><span>We couldn\u2019t reach AbodeBase. Please try again.</span></p>';
   else if(mode==='none')h=`<p class="scount" role="status">No results for <i>${q}</i></p><section class="box sand"><h2>Nothing matches <i>${q}</i></h2><ul style="margin:0 0 10px;padding-left:20px"><li>Check the spelling.</li><li>Try fewer or simpler words, like <i>center div</i>.</li></ul><button class="link" data-p="course" style="padding:0;min-height:44px">Browse the courses</button></section>`;
@@ -579,6 +691,31 @@ $('make').onclick=()=>{$('back').value=pick;getSelection().removeAllRanges();$('
  document.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>runSearch(b.dataset.ss));
  $('sform').onsubmit=e=>{e.preventDefault();runSearch($('spq').value.trim()?'results':'start')};
  runSearch('start')}
+// ===== Account page (mockup only) =====
+{const AVS={fern:'Fern',cactus:'Cactus',mug:'Mug',books:'Books',lamp:'Lamp',monstera:'Monstera leaf',window:'Window light',sprout:'Sprout'};
+ const open=k=>{const f=$('f-'+k),b=document.querySelector(`[data-edit="${k}"]`);f.hidden=false;b.setAttribute('aria-expanded','true');$('ok-'+k)&&($('ok-'+k).textContent='');f.querySelector('input').focus()};
+ const close=k=>{const f=$('f-'+k),b=document.querySelector(`[data-edit="${k}"]`);f.hidden=true;f.reset();f.querySelectorAll('.ferr').forEach(e=>e.remove());f.querySelectorAll('[aria-invalid]').forEach(i=>{i.removeAttribute('aria-invalid');const h=$(i.id+'-hint');h?i.setAttribute('aria-describedby',h.id):i.removeAttribute('aria-describedby')});b.setAttribute('aria-expanded','false');b.focus()};
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>$('f-'+b.dataset.edit).hidden?open(b.dataset.edit):close(b.dataset.edit));
+ document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>close(b.dataset.cancel));
+ const err=(i,m)=>{const u=document.createElement('ul');u.className='ferr';u.id=i.id+'-error';u.innerHTML=`<li><b aria-hidden="true">!</b><span><span class="sr">Error: </span>${m}</span></li>`;(i.closest('.pw')||i).after(u);i.setAttribute('aria-invalid','true');i.setAttribute('aria-describedby',[$(i.id+'-hint')?.id,u.id].filter(Boolean).join(' '))};
+ const DONE={user:'Username changed.',email:'Email changed.',pw:'Password changed.'};
+ document.querySelectorAll('[data-form]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const k=f.dataset.form;
+  f.querySelectorAll('.ferr').forEach(x=>x.remove());f.querySelectorAll('[aria-invalid]').forEach(i=>i.removeAttribute('aria-invalid'));
+  const bad=[...f.querySelectorAll('input')].filter(i=>!i.value.trim());
+  bad.forEach(i=>err(i,i.id.startsWith('c-')?'Enter your current password.':i.id==='n-email'?'Enter your new email.':i.id==='n-pw'?'Enter a new password.':'Enter a new username.'));
+  if(bad.length){bad[0].focus();return}
+  if(k==='del'){close(k);show('recovery');return}
+  if(k==='user')$('v-user').textContent=$('n-user').value.toLowerCase();if(k==='email')$('v-email').textContent=$('n-email').value.toLowerCase();
+  close(k);$('ok-'+k).innerHTML=`<span aria-hidden="true">\u2713</span>${DONE[k]}`});
+ document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true',i=$(b.dataset.eye);b.setAttribute('aria-pressed',on);i.type=on?'text':'password'});
+ const dlg=$('avdlg');$('avbtn').onclick=()=>dlg.showModal();
+ dlg.addEventListener('close',()=>{if(dlg.returnValue!=='save')return;const v=(new FormData($('avform'))).get('avatar');
+  const pic=v?dlg.querySelector(`input[value="${v}"]`).nextElementSibling.innerHTML:'AG';
+  $('avnow').innerHTML=pic;document.querySelectorAll('.top .av').forEach(a=>a.innerHTML=pic);$('avname').textContent=v?AVS[v]:'Your initials';$('avbtn').focus()});
+ $('delnow').onclick=e=>{e.preventDefault();$('f-now').hidden=false;$('c-now').focus()};
+ $('f-now').onsubmit=e=>{e.preventDefault();const i=$('c-now');$('f-now').querySelectorAll('.ferr').forEach(x=>x.remove());if(!i.value){err(i,'Enter your current password.');i.focus();return}show('home')}}
+// ===== Account settings menu (mockup only) =====
+document.querySelectorAll('.setnav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.querySelectorAll('.setnav a').forEach(x=>x.removeAttribute('aria-current'));a.setAttribute('aria-current','true');const t=document.querySelector(a.getAttribute('href'));t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});t.querySelector('h2').setAttribute('tabindex','-1');t.querySelector('h2').focus({preventScroll:true})}));
 view('visitor');show('home');
 }
 </script>
