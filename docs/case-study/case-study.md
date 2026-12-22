@@ -140,7 +140,8 @@ AbodeBase is a full-stack web application: a Java API, a MySQL database and a Re
 | Flyway | Versioned database changes |
 | TypeScript, React 19, Next.js 16 | Website |
 | Tailwind CSS 4 | Styling |
-| JUnit, Mockito, MockMvc | Automated tests |
+| JUnit, Mockito, MockMvc, Testcontainers | API tests |
+| Playwright, axe | Browser and accessibility tests |
 | Maven, Git, GitHub, VS Code | Build, version control and editing |
 
 **Why Java and Spring Boot?** They offer experience with object-oriented design, dependency injection and a widely used professional backend, and build on existing Java knowledge. **Why MySQL?** The content is strongly related, and MySQL was already familiar.
@@ -153,13 +154,13 @@ Work happens on feature branches. Schema changes are versioned, automated tests 
 
 #### Planned Technologies and Infrastructure
 
-Docker (for the local and test databases), GitHub Actions and OpenAPI are in use. Playwright and React Native are planned. The trial runs on free hosting with Vercel, Render and TiDB Cloud; images will go on Cloudinary. Caching and dedicated search will be added only if real use calls for them.
+Docker (for the local and test databases), GitHub Actions, OpenAPI and Playwright are in use. React Native is planned. The trial runs on free hosting with Vercel, Render and TiDB Cloud; images will go on Cloudinary. Caching and dedicated search will be added only if real use calls for them.
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and the website is still the starter template. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and the website has its design system, page shell and home page, with designs ready for the screens that come next. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
-**Current capabilities (API only)**
+**Current capabilities (API)**
 
 - Register, log in and log out with a username or email
 - Limit repeated login and registration attempts
@@ -168,13 +169,19 @@ AbodeBase is in development. The account API is largely built, and the website i
 - List, view, disable and re-enable users as the admin
 - End a user's active sessions when they are disabled
 
+**Current capabilities (website)**
+
+- A home page, header, footer and skip link, with friendly error and not-found pages
+- Shared components for buttons, fields, containers, tags, and loading, empty and error states
+- Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
+
 #### Current Scope and Limitations
 
 The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. A browser can use the API through the website, but there are no screens for it until the admin login page in milestone 3. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage makes login safe and usable from a browser, then delivers the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the admin login page, then the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -338,7 +345,7 @@ Every new screen is checked against this list.
 
 ### 3.2. Color Palette
 
-The palette comes from a sunlit room: linen, sand, palm green, terracotta and sea glass. Window light and plant shadows give the site its character without literal pictures of a place. Colors also separate activities: palm for reading, terracotta for flashcards and sea glass for quizzes. All artwork is drawn for the site.
+The palette comes from a sunlit room: linen, sand, palm green, terracotta and sea glass. Window light and plant shadows give the site its character without literal pictures of a place. Colors also separate activities: palm for reading, terracotta for flashcards and sea glass for quizzes. All artwork is drawn for the site. Every color is a named token, and Tailwind's built-in colors are switched off, so nothing outside the palette can appear by accident.
 
 | Color role | Purpose | Hex |
 |---|---|---|
@@ -348,28 +355,32 @@ The palette comes from a sunlit room: linen, sand, palm green, terracotta and se
 | Background | Page and hero wall | `#F8F3EA`, `#E6D3B7` |
 | Card / surface | Containers: light, sand, palm and sea glass | `#FFFDF9`, `#F1E4D0`, `#E4E8D8`, `#DDE8E1` |
 | Text | Main and secondary | `#2F261D`, `#685A4B` |
-| Success / warning / error | Feedback, always paired with text or an icon | **Later** |
+| Error | Error text and field borders, always with a "!" and words | `#97523A` |
+| Success / warning | Feedback, always paired with text or an icon | **Later** |
 
 See the [design mockup](../design/style-options.html).
 
 ### 3.3. Typography
 
-Marcellus gives headings a calm, distinctive character. Mulish is a plain, open font for long reading, and JetBrains Mono is used for code. **Later:** final sizes and weights.
+Marcellus gives headings a calm, distinctive character. Mulish is a plain, open font for long reading, and JetBrains Mono is used for code. Headings are sized once for the whole site and grow smoothly with the screen: page titles from 32 to 46 pixels, section titles from 24 to 27, and smaller headings at 20. The sizes mix fixed and screen-based units, so zooming the browser still enlarges them.
 
 ### 3.4. Spacing & Layout
 
-A top bar holds the main destinations, and a sidebar changes with the section. Reading pages limit line length. Content is grouped in soft, rounded containers so pages are easy to scan. **Later:** spacing values.
+A top bar holds the main destinations and a search box, and a side column changes with the section. Below 1,280 pixels the top bar's links fold into a dropdown menu, and on phones the search box becomes an icon; Log in always stays visible. Content is at most 1,200 pixels wide, with side padding of at least 16 pixels that grows with the screen, so the header, page and footer edges line up. Reading pages limit line length. Content is grouped in soft, rounded containers so pages are easy to scan.
 
 ### 3.5. Shapes, Borders & Elevation
 
-Containers have rounded corners, a thin border and very light shadows. In the editor, the block being used gets a dark green edge, a dragged block fades, and a thick line shows where it will land. **Later:** exact values.
+Containers have rounded corners (16 pixels), a thin border and very light shadows; overlays get a deeper one. Main buttons are pills, while plain, header and toolbar buttons keep slightly rounded corners. Keyboard focus is always a 3-pixel palm outline. In the editor, the block being used gets a dark green edge, a dragged block fades, and a thick line shows where it will land.
 
 ### 3.6. Reusable Components
 
 | Component | Purpose | Where used |
 |---|---|---|
-| Page shell | Navigation, sidebar and footer | Every page |
-| Button, input, message | Actions, forms and feedback | Every page |
+| Page shell (built) | Header with logo and skip link, footer | Every public page |
+| Button (built) | Actions; also styles links that look like buttons | Every page |
+| Text field (built) | Label, hint and errors linked for screen readers | Every form |
+| Card and tag (built) | Containers in four tints; short labels | Every page |
+| Loading, empty and error states (built) | The three states every screen needs | Every screen |
 | Course card | Summarizes a course | Course list |
 | Content blocks | Display headings, text, code and more | Lessons and articles |
 | Vocabulary list | Opens a word's definition in an overlay | Lessons |
@@ -383,18 +394,18 @@ Containers have rounded corners, a thin border and very light shadows. In the ed
 
 ### 3.8. Screen Sizes & Responsive Layout Behavior
 
-Design starts with the smallest screen: 320 x 568, 768 x 1024, 1280 x 720 and 1440 x 900 pixels. On phones the sidebar becomes a menu drawer, and code blocks scroll without moving the page. **Later:** supported browsers.
+Design starts with the smallest screen: 320 x 568, 768 x 1024, 1280 x 720 and 1440 x 900 pixels, and the layout changes at exactly those widths (768, 1,280 and 1,440). Below 1,280 pixels the top bar's links fold into a dropdown menu, and on the narrowest phones the header shows only the house. Side columns move below the content on phones, and code blocks scroll without moving the page. The pages were checked by hand at 200% and 400% zoom, with a very large browser font, and in landscape. **Later:** supported browsers.
 
 ### 3.9. Accessibility & Usability Considerations
 
 - **Accessibility priorities:** WCAG AA contrast, keyboard use, visible focus, labelled fields, announced errors and reduced motion. Reordering blocks must also work without a mouse.
 - **Usability priorities:** Clear feedback, helpful empty pages and protection against losing unsaved work.
-- **Current state:** Not started, because no custom screens exist.
+- **Current state:** Built into the page shell and shared components: a skip link, one main landmark and one page title per page, visible focus, 44-pixel touch targets, labelled fields with their errors under them, and animations that stop when a visitor asks for reduced motion. Every page is checked by axe at four screen sizes on every pull request.
 - **Later:** an implementation example.
 
 ### 3.10. Wireframes & Key Screens
 
-Designed so far: [home, course, lesson and quiz](../design/style-options.html), and the [admin block editor](../design/block-editor.html). Still to design: article, login, search, account and the admin course list. **Later:** final screenshots.
+Designed so far, in [the public site mockup](../design/style-options.html): home, course, lesson, quiz, log in, article, article list, search, account and the account recovery screen, each at phone and desktop sizes; and the [admin block editor](../design/block-editor.html). Still to design: the admin course list. **Later:** final screenshots.
 
 ---
 
@@ -462,10 +473,15 @@ AbodeBase/
 │       ├── service/      business rules
 │       └── validation/   username rules
 ├── web/     Next.js website
-└── docs/    plans, decisions and this case study
+│   ├── src/app/              pages and layouts only; (public) holds the public site
+│   ├── src/components/ui/    shared design pieces
+│   ├── src/components/layout/ header and footer
+│   ├── src/lib/api/          the one typed API client
+│   └── e2e/                  Playwright browser tests
+└── docs/    plans, decisions, designs and this case study
 ```
 
-Code is grouped by subject first, then by role. New areas such as courses will follow the same layout.
+API code is grouped by subject first, then by role, and new areas such as courses will follow the same layout. The website groups each feature's components and API calls under `features/` as features arrive.
 
 ### 4.3. Separation of Responsibilities
 
@@ -718,7 +734,8 @@ The editor lets the author build a page from pieces instead of writing code. Thi
 
 Articles will cover technology news and what is coming next. They show visitors that the site is active and give the author a regular reason to follow the industry.
 
-- **Rules:** Articles stand alone, have a publish date and can link to courses. News articles cite their sources.
+- **Rules:** Articles stand alone, have a publish date and can link to courses. News articles cite their sources. Each article has up to five free-form topics; while typing a topic, the editor suggests existing ones so near-duplicates are not created. An article edited after publishing shows an "Updated" date. There is no author line and no cover image.
+- **Design:** The article page reuses the lesson layout but reads like a blog post: one continuous page, a larger first paragraph and pull quotes, with an outline in the side column. The list features the newest article, can be filtered by topic, sorted, and extended with "Show more articles".
 - **Visitor:** Browse the newest articles → open one → follow links to sources or related lessons.
 - **Later:** implementation and test results.
 
@@ -736,10 +753,11 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
-| UI tests | Playwright | Login, publishing and reading | Planned |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, and the not-found page, at four screen sizes | Written (20 tests) |
+| Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes | Written (8 tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 109 automated tests as of 2026-12-20, run on every pull request by GitHub Actions together with a coverage minimum (90% of lines and 80% of branches, from 95% and 87% measured), formatting, lint and build checks. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 137 automated tests as of 2026-12-22: 109 for the API and 28 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -800,7 +818,19 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 7.3. Lessons Learned & Key Takeaways
 
-**TODO:** After each milestone, add one line: *I expected..., but learned..., so now I...*
+**Milestone 1 and the tooling branches**
+
+- **Connecting the API to a database:** I learned how the API finds its database through environment variables, how Flyway builds the tables from versioned migrations, and how to require an encrypted, verified connection to the hosted TiDB database. Now I keep every connection setting out of the code and never weaken the security settings on the hosted site.
+- **Docker:** I learned to run MySQL in a container for development and to give the tests a fresh, throwaway database on every run with Testcontainers. Now my tests can delete accounts safely, because they never touch real data.
+- **Testing:** I learned to write unit tests with JUnit and Mockito, test endpoints with MockMvc, enforce the architecture with ArchUnit, measure coverage with JaCoCo, and run all of it on every pull request with GitHub Actions. Now each feature ships with its tests, and a broken rule fails the build before it can merge.
+- **Prettier:** I learned to format the website's code automatically, including sorting Tailwind classes, and to have CI check the formatting. Now style never comes up in review, and every file looks the same.
+
+**Milestone 2: Design basics**
+
+- **Tailwind CSS theme:** I learned to set up Tailwind's theme as design tokens: the palette, fonts, corner radii, shadows, breakpoints and heading sizes, with Tailwind's own defaults switched off. Now every color and size comes from one file, and a value outside the design cannot slip in.
+- **Browser and accessibility testing:** I learned to test the website in a real browser with Playwright at four screen sizes, and to check every page for accessibility problems with axe. Now a layout that breaks on a phone, or text without enough contrast, fails the pull request.
+
+**TODO:** Add an "I expected..." opening to any line, and a line of your own for anything else you learned.
 
 ---
 
@@ -821,7 +851,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. No part of AbodeBase is usable in a browser yet.
+- **Core system state:** The account API is built, with known gaps. The website has its design system, page shell and home page; there is no login screen or content yet.
 - **Foundation:** Roles, migrations, security rules and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -831,9 +861,9 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
 | Admin | View, disable and enable users | No screens; cannot delete users |
 | Content | None | Planned next |
-| Website | Starter template | No custom pages |
+| Website | Design system, page shell, home page | No login or content pages yet |
 
-**Readiness vs. UI gap:** Every current capability exists only in the API.
+**Readiness vs. UI gap:** Every account capability exists only in the API until the admin login in milestone 3.
 
 ### 9.3. Future Development Objectives
 

@@ -65,7 +65,7 @@ Visitors need no account, so the admin is the only person who must log in before
 | # | Milestone | Done when |
 |---|---|---|
 | 1 | **Safe login foundation:** known gaps 1-6, 11, 13 and 14, then a trial deployment to the free hosts | Login works through the website's `/api` passthrough with secure session cookies, errors are readable, sign-ups can be switched off, login limits apply to each visitor, and the API and migrations run on Render and TiDB |
-| 2 | **Design basics:** colors, fonts, buttons, inputs, page shell (header, skip link, footer, home page) | The home page and page shell use them, and Playwright with axe passes at phone, tablet and desktop sizes |
+| 2 | **Design basics:** colors, fonts, buttons, inputs, page shell (header, skip link, footer, home page), and designs for the screens still missing (log in, article, search, account) | The home page and page shell use them, and Playwright with axe passes at phone, tablet and desktop sizes |
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
 | 4 | **Courses:** table, API, admin screens, public list and page, and the top bar with its dropdown menu for smaller screens, which wait until Learn has a page to link to | A published course is readable while logged out, and a draft is not |
 | 5 | **Modules and lessons:** including reusing a lesson | One lesson appears in two courses |
