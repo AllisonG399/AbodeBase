@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built. The website is still the starter template, and there are no courses or live site yet.
+> **Status: in development.** The account API is built, and the website has its design system, page shell and home page. There are no courses yet; a trial copy runs on free hosting.
 
 ## Why
 
@@ -22,13 +22,20 @@ Learning technology often means using one site for explanations, another for str
 
 ## Features
 
-**Built (API only)**
+**Built: API**
 
-- Register, then log in with a username or email
+- Register, then log in with a username or email (registration can be switched off, and is off on the public site)
 - Session-based login, BCrypt password hashing and CSRF protection
 - Rate limits on login and registration attempts
-- Account deletion, either immediate or with a 30-day grace period to change your mind (removal after 30 days is not automatic yet)
+- Account deletion, either immediate or with a 30-day grace period to change your mind, then removed by a nightly job
 - Admin endpoints to view, disable and re-enable users; disabling a user also ends their active sessions
+
+**Built: website**
+
+- A design system: colors, fonts, corner radii, shadows and focus rings as shared tokens
+- Shared components: buttons, text fields, containers, tags, and loading, empty and error states
+- The page shell: header with the logo, skip link, footer, home page, and friendly error and not-found pages
+- Mobile first and accessible: fluid type, 44 px touch targets, visible focus, reduced motion, and automated accessibility checks at four screen sizes
 
 **Planned for the first release**
 
@@ -44,11 +51,13 @@ Learning technology often means using one site for explanations, another for str
 | Part | Technology |
 |---|---|
 | API | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Flyway, Maven |
-| Database | MySQL |
+| Database | MySQL 8.0 in Docker locally; TiDB Cloud (MySQL compatible) when hosted |
 | Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers, ArchUnit, JaCoCo; Playwright and axe for the website |
+| Contract and CI | springdoc OpenAPI with generated TypeScript types; GitHub Actions on every pull request |
+| Hosting (trial) | Vercel (website), Render (API), TiDB Cloud (database) |
 
-The API is a modular monolith organized by domain. The website will call it over REST, and all business rules and permissions are enforced in the API.
+The API is a modular monolith organized by domain. The browser reaches it over REST through the website, which passes `/api` requests on, and all business rules and permissions are enforced in the API.
 
 ```text
 AbodeBase/
@@ -59,26 +68,19 @@ AbodeBase/
 
 ## Getting started
 
-You need Java 21, Node.js 20.9 or later, and a running MySQL server. The commands below are for Windows PowerShell. On macOS or Linux, use `./mvnw` instead of `.\mvnw.cmd`, and `export NAME=value` to set variables.
+You need Java 21, Node.js 24 and Docker Desktop. The commands below are for Windows PowerShell. On macOS or Linux, use `./mvnw` instead of `.\mvnw.cmd`, and `export NAME=value` to set variables.
 
-### 1. Create a database
+### 1. Set the environment variables
 
-```sql
-CREATE DATABASE abodebase;
-```
-
-Flyway creates the tables when the API starts.
-
-### 2. Run the API
-
-Set these environment variables in the same terminal. The API does not read `.env` files.
+The API does not read `.env` files, and Docker Compose reads the same database variables, so set them in your terminal (or as user variables):
 
 ```powershell
 $env:DB_HOST = "localhost"
 $env:DB_PORT = "3306"
 $env:DB_NAME = "abodebase"
-$env:DB_USERNAME = "your-mysql-user"
-$env:DB_PASSWORD = "your-mysql-password"
+$env:DB_USERNAME = "abodebase"          # not root, which the MySQL image refuses
+$env:DB_PASSWORD = "choose-a-password"
+$env:DB_SSL_MODE = "PREFERRED"          # the local database has a self-signed certificate
 
 # Used once, to create the admin account when there are no users
 $env:ABODEBASE_ADMIN_USERNAME = "youradminname"
@@ -86,16 +88,28 @@ $env:ABODEBASE_ADMIN_EMAIL = "you@example.com"
 $env:ABODEBASE_ADMIN_PASSWORD = "choose-a-strong-password"
 ```
 
-The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`.
+The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`.
+
+### 2. Start the database
+
+From the repository root:
+
+```powershell
+docker compose up -d
+```
+
+This starts MySQL 8.0 on port 3306. `docker compose down` stops it and keeps the data; `docker compose down -v` deletes the data too. Flyway creates the tables when the API starts.
+
+### 3. Run the API
 
 ```powershell
 cd api
 .\mvnw.cmd spring-boot:run
 ```
 
-Check that it is running at <http://localhost:8080/actuator/health>.
+Check that it is running at <http://localhost:8080/actuator/health>. If your browser refuses the login cookie over `http://localhost`, set `ABODEBASE_COOKIE_SECURE` to `false` locally.
 
-### 3. Run the website
+### 4. Run the website
 
 In a second terminal:
 
@@ -105,27 +119,37 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. It still shows the starter page, but it already passes `/api` requests to the API. With both running, try <http://localhost:3000/api/auth/csrf>.
+Open <http://localhost:3000>. The website passes `/api` requests to the API; with both running, try <http://localhost:3000/api/auth/csrf>.
 
 ## Tests
 
-> **Use a database you can afford to lose.** The integration tests run against the database in your environment variables. They leave test users behind and permanently delete accounts whose grace period has ended.
-
-With the same environment variables set:
+Docker Desktop must be running. The API's integration tests start a fresh MySQL 8.0 container with Testcontainers and throw it away afterwards, so they never touch your development database.
 
 ```powershell
 cd api
-.\mvnw.cmd test
+.\mvnw.cmd verify          # tests, then the coverage minimum
 ```
 
-To check the website code, run `npm run lint` from `web/`.
+The admin variables above must be set, because the tests log in as the admin.
+
+For the website, from `web/`:
+
+```powershell
+npm run format:check
+npm run lint
+npm run build
+npx playwright install chromium   # once
+npm run test:e2e                  # browser and accessibility tests at four screen sizes
+```
+
+GitHub Actions runs all of these on every pull request.
 
 ## Documentation
 
 - [Case study](docs/case-study/case-study.md): the problem, design, architecture and [known issues](docs/case-study/case-study.md#63-known-bugs--issues)
 - [Roadmap](docs/planning/roadmap.md): what is being built, and in what order
 - [Decision records](docs/decisions/README.md): the main technical choices and their trade-offs
-- Design mockups: [public site](docs/design/style-options.html) and [block editor](docs/design/block-editor.html). Download them and open them in a browser.
+- Design mockups: [public site](docs/design/style-options.html) (home, course, lesson, quiz, articles, search, log in and account) and [block editor](docs/design/block-editor.html). Download them and open them in a browser.
 
 ## Author
 

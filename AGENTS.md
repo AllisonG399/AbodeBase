@@ -20,10 +20,9 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.2.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
-| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint` and `build` |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules; Playwright 1.66 (Chromium) for the website, at phone, tablet, laptop and desktop sizes, with axe 4.14 checking WCAG A and AA |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint`, `build`, then the Playwright tests against the production build |
 | API description | springdoc-openapi 3.3.0 (the release built on Spring Boot 4.2; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
-| Planned, not installed | Playwright |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
@@ -51,6 +50,7 @@ npm run dev                                         # http://localhost:3000
 npm run format                                      # format with Prettier (CI runs format:check)
 npm run lint                                        # fails on warnings too
 npm run build
+npm run test:e2e                                    # Playwright tests at four screen sizes; starts or reuses the dev server
 npm run api:types                                   # regenerate src/lib/api/schema.d.ts from ../api/openapi.json
 ```
 
@@ -77,7 +77,7 @@ The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which 
 
 Mark every response DTO field the API always sends with `@Schema(requiredMode = Schema.RequiredMode.REQUIRED)`, and add `nullable = true` when its value can be `null` (as `deletionRequestedAt`). Otherwise the generated types make it optional. Request DTOs are covered by their validation annotations. `springdoc.default-produces-media-type` is `application/json`, so responses are typed as JSON.
 
-**The website calls the API only through `web/src/lib/api/client.ts`.** Use `unwrap(api.GET(...))`, which returns the data or throws an `ApiError` with `status`, `message` (the ProblemDetail `detail`) and `fieldErrors` (a list of messages per field). The client adds `X-CSRF-TOKEN` to every POST, PUT, PATCH and DELETE and fetches a new token after login, logout and account deletion. Call `logout()` from it, since logout is not in the generated types. `ProblemDetail` in that file is the only hand-written API type, because springdoc does not list error responses. The client is browser only (`import "client-only"`): its cached CSRF token must never be shared between visitors on the server. A server-side variant for checking the session in layouts comes with milestone 3.
+**The website calls the API only through `web/src/lib/api/client.ts`.** Use `unwrap(api.GET(...))`, which returns the data or throws an `ApiError` with `status`, `message` (the ProblemDetail `detail`) and `fieldErrors` (a list of messages per field). The client adds `X-CSRF-TOKEN` to every POST, PUT, PATCH and DELETE and fetches a new token after login, logout and account deletion. The login and registration pages fetch the token as soon as they open (decided 2026-12-22): the request is needed anyway, and it wakes the sleeping Render API while the visitor types. Call `logout()` from it, since logout is not in the generated types. `ProblemDetail` in that file is the only hand-written API type, because springdoc does not list error responses. The client is browser only (`import "client-only"`): its cached CSRF token must never be shared between visitors on the server. A server-side variant for checking the session in layouts comes with milestone 3.
 
 `ABODEBASE_REGISTRATION_ENABLED`, default `false`, opens `POST /api/auth/register`. Keep it off on the public site until milestone 11. Set it to `true` locally to sign up test accounts by hand. The tests switch it on in `api/src/test/resources/config/application.yaml`, and `RegistrationService` checks it before anything else, so a closed endpoint never reveals which usernames or emails are taken.
 
@@ -86,8 +86,8 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 ## Current state
 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
-- **Web:** the `create-next-app` starter page, plus `src/proxy.ts`, which passes `/api/...` requests to the API, and the typed API client in `src/lib/api/`, which nothing uses yet. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
-- **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
+- **Web:** a welcome home page that says the first course is on its way, friendly `error.tsx` and `not-found.tsx` pages, the public `(public)` layout with the site header and footer, the shared components in `src/components/ui/`, Playwright and axe tests in `e2e/` (28, at four screen sizes), plus `src/proxy.ts`, which passes `/api/...` requests to the API, and the typed API client in `src/lib/api/`, which nothing uses yet. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
+- **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. `style-options.html` holds every public screen designed so far (home, course, lesson, quiz, log in, article, article list, search, account, recovery) and `block-editor.html` the editor. The other files are empty.
 - **Git:** milestone 1 (`feature/user-login`) was merged into `working` and `main` on 2026-12-18 with merge commits, which keep the step-by-step history. Use merge commits, not squash, for later branches too.
 
 ### Endpoints
@@ -121,6 +121,8 @@ Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in
 - **Published content is readable without an account.** Accounts are for saving progress and creating personal flashcards.
 - **Usernames:** 3-30 letters and digits only, stored lowercase, unique, and checked against the reserved names and `username-blocklist.txt`. Matching is on the whole name, not substrings.
 - **Emails:** unique, stored lowercase.
+- **Avatars are a fixed set of original drawings kept in the website's code** (decided 2026-12-22, built in milestone 11). The database stores only the chosen name (such as `fern`) in one short column on `users`, and the API rejects any name not on its list. Everyone shows their initials until they choose, and again if a drawing is retired. No photo uploads.
+- **The account page is settings only** (profile, password, your data, delete account), one page of sections; learning progress has its own page. See `style-options.html`.
 - **Passwords:** 8-72 characters with at least one letter and one number, hashed with BCrypt.
 - **Rate limits:** 5 failed logins per identifier + IP, and 5 registration attempts per IP, each in a 15-minute window.
 - **Disabling a user** blocks login and expires their active sessions.
@@ -181,6 +183,7 @@ Course > Module > Lesson > Section > Content Block
 - Images need a description for screen readers before a page can be published.
 - Adding a block type must not require changing existing ones.
 - A **course** teaches one subject. A **learning path** orders several courses.
+- **Resources are cheat-sheet web pages, not uploaded PDF files** (decided 2026-12-22): short, dense, organised notes written in the block editor, published like lessons, found by search, with print styles and a "Print or save as PDF" button so the browser makes the PDF. No files are stored. They come after the first release; plan them then, with an ADR for the content model.
 - Search finds the lesson that answers a question such as "how do I center a div"; it does not generate an answer.
 - There is no in-browser code execution.
 
@@ -188,7 +191,7 @@ Course > Module > Lesson > Section > Content Block
 
 ## Frontend direction
 
-- **Navigation:** a top bar for what to do (Learn, Learning Paths, Certifications, Resources, Articles, Search, Profile) and a left sidebar that changes with the section. On mobile, a drawer. Admin is not linked publicly and lives at `/admin/login`.
+- **Navigation:** a top bar for what to do (Learn, Learning Paths, Certifications, Resources, Articles, Profile) and a left sidebar that changes with the section. **Below 1280 px the links fold into a menu button that opens a dropdown under the header, not a drawer** (decided 2026-12-22): Escape, a click outside or choosing a link closes it and focus returns to the button; Log in (or the account) always stays visible. **Search is a box in the header** on every page except the search page; below 768 px it is an icon that opens a search row. Below 400 px the header shows only the house, with "AbodeBase" kept for screen readers. The mockup is `style-options.html`. Admin is not linked publicly and lives at `/admin/login`.
 - **Feel:** a cozy study library rather than a corporate dashboard. Name idea: "abode" + "database". Tagline: "Your home base for tech education".
 - **Mobile first.** Mock sizes: 320x568, 768x1024, 1280x720, 1440x900.
 - **Every screen** needs loading, empty and error states.
@@ -203,6 +206,8 @@ Course > Module > Lesson > Section > Content Block
 **Layout:** the hero shows a highlighted sentence becoming a flashcard, the signature feature. Below it, content on the left and a sidebar of cards on the right, in soft, rounded containers. Visitors see a "where to start" list in the sidebar; signed-in learners see a greeting, progress and where they left off.
 
 **Editor feel (owner approved, keep it):** follow `block-editor.html` closely. The block being used gets a dark palm edge, a dragged block fades, and a thick terracotta line shows where it will land.
+
+**Segmented control (owner's idea, 2026-12-22, not built):** where a screen switches between a few views or filters, the choices are separate pieces with small gaps that read as one long pill: the first is fully rounded on its left end, the last on its right end, and the inner corners are only slightly rounded. The selected piece turns `ink` with linen text and becomes a whole pill of its own. First used for All, Lessons, Articles, Resources and Flashcards on the search page, where on phones the row scrolls inside itself, never the page (milestone 13; see `style-options.html`); build it then, not ahead. If it switches views on the same page it is a tab list (`role="tablist"`, arrow keys move between tabs); if each choice opens another page it is a `nav` of links with `aria-current`. The selected choice must differ by more than color (its pill shape and bold text), the change of shape uses `motion-safe:`, and each choice is at least 44 px tall.
 
 **Fonts:** Marcellus for headings, Mulish for reading, JetBrains Mono for code.
 
@@ -242,6 +247,8 @@ Never show correct or incorrect by color alone.
 - Use unique usernames and emails, clean up what you create, and reset the registration limiter in `@BeforeEach`.
 - Never disable, delete or change the password of the admin account in a test.
 - JaCoCo's `check` fails `verify` when the whole API is below 90% line or 80% branch coverage (95% and 87% on 2026-12-20). It runs at `verify`, not `test`, so a single test class can still be run with `test`. Raise the minimums as coverage grows; never lower them to get a change through.
+- **Website tests are Playwright, in `web/e2e/`.** `playwright.config.ts` runs every test at the four mockup sizes (phone 320x568, tablet 768x1024, laptop 1280x720, desktop 1440x900), in Chromium only until the launch audit. Locally it reuses a running `npm run dev` or starts one; in CI it runs `npm run start` on the production build. Find elements by role and name (`getByRole`) rather than CSS, so the tests also check what screen readers hear. Run `npx playwright install chromium` once after cloning. They need no API yet; tests that sign in come with milestone 3.
+- **Every page is checked by axe.** Add each new page's path to the list in `e2e/accessibility.spec.ts`; it must have no WCAG 2.2 A or AA violations at any size. Never silence a rule to get a change through; fix the page. axe catches only part of the problems, so keyboard, zoom and screen reader checks by hand still apply.
 
 **Git**
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
@@ -249,7 +256,7 @@ Never show correct or incorrect by color alone.
 - Commit messages follow `feat(auth): ...` or `chore(tests): ...` for non-feature work. Keep each commit to one change.
 - Never commit secrets.
 - CI reads `ABODEBASE_ADMIN_USERNAME`, `ABODEBASE_ADMIN_EMAIL` and `ABODEBASE_ADMIN_PASSWORD` from GitHub Actions repository secrets. They hold throwaway values for the CI test container, never the real admin's, and the username must not be a reserved name.
-- Dependabot (`.github/dependabot.yml`) checks Maven, npm and GitHub Actions weekly and opens PRs into `working`, with minor and patch updates grouped. Its PRs read the same three variables from separate Dependabot secrets. Security-update PRs always target `main`: close them and make the same change on a branch from `working`.
+- Dependabot (`.github/dependabot.yml`) checks Maven, npm and GitHub Actions weekly and opens PRs into `working`, at most 3 open at a time per ecosystem, with minor and patch updates grouped and all GitHub Actions updates in one PR. It skips major updates of `eslint` and `typescript` (blocked by `eslint-config-next` and `openapi-typescript`) and of `@types/node`, which is kept at the Node version CI uses, by hand. Its PRs read the same three variables from separate Dependabot secrets. Security-update PRs always target `main`: close them and make the same change on a branch from `working`.
 
 **Formatting**
 - `.editorconfig` sets indentation for every file: 4 spaces in Java, tabs in `pom.xml`, 2 spaces elsewhere, a final newline everywhere.
@@ -259,8 +266,18 @@ Never show correct or incorrect by color alone.
 **Website (`web/src`)**
 - `app/` holds routing only: pages, layouts and the loading and error files. The public site sits in the `(public)` route group, which keeps its own layout without changing URLs; the admin area is the real `admin/` segment.
 - `features/<feature>/` holds each feature's components and its API calls, matching the API's domains (`auth`, later content and study). A feature imports another only through what that feature exports, never its internals (the same rule as ADR-0011).
-- `components/ui/` holds the shared design pieces (milestone 2) and never imports from `features/`. `lib/` holds code with no UI, such as `lib/api/`.
+- `components/layout/` holds the page shell used across the site: header, top bar, dropdown menu and footer. It may use `components/ui/`, never `features/`.
+- `components/ui/` holds the shared design pieces (milestone 2) and never imports from `features/`. Use `Button` for actions and `buttonClasses()` on a link that should look like a button. Main action buttons (`primary`, `flashcard`, `quiz`) are pills and `plain` ones have rounded corners, as do header and toolbar buttons (decided 2026-12-22); never put a button inside a link or a link inside a button. Use `TextField` for every text input: it links the label, hint and error for screen readers, so don't build inputs by hand. **Forms show errors under their fields, never in a summary box** (decided 2026-12-22): `TextField` shows a field's errors, a failed submit moves focus to the first field with an error, and an error that belongs to no field (such as a failed login) is one short line above the submit button with `role="alert"`. `Card` is the rounded container, with a `tone` for each tint and `as` for `aside`, `section` or `article` when the box means something. `Tag` is a short label, never clickable, and never on a card of the same tint, where it disappears. `LoadingState`, `EmptyState` and `ErrorState` are the three states every screen needs: give the loading text a specific label, write empty messages warmly, never show a raw error message, and set their heading with `as` (`h1` when the state is the whole page). `lib/` holds code with no UI, such as `lib/api/`.
+- **Layouts own the landmarks.** The `(public)` layout renders the header, whose first element is a "Skip to content" link that floats below it on focus, then the page's only `<main id="main">`, then the footer with the logo and tagline. Pages never add their own `<main>`; each page has exactly one `h1`.
 - Create these folders when they are first needed, not ahead of time.
+- **Colors, fonts, corner radii and shadows come only from the tokens in `src/app/globals.css`** (`bg-linen`, `text-ink`, `font-heading`, `rounded-xl`, `shadow-card` and so on). Tailwind's defaults for these are cleared there, so a class such as `bg-blue-500`, `rounded-3xl` or a bare `rounded` produces nothing; add a color to the table above and to `@theme` together, never in one component. The page width is `max-w-page` (1200 px), with `px-gutter` (at least 16 px, growing with the screen) as its side padding, so the header, content and footer edges line up. Artwork keeps its own colors: the logo (`Logo`, redrawn from `docs/design/abodebase-icon.svg`) uses the final Driftwood colors directly. The fonts load with `next/font` in the root layout. Container borders (`line`) are decorative at 1.3:1, so inputs use `ink-muted` for their border.
+- **Breakpoints are the mockup sizes:** `md` 768 px, `xl` 1280 px and `2xl` 1440 px, set in `rem` in `globals.css`. Style for phones (320 px and up) with unprefixed classes, then add prefixes for larger screens. Tailwind's `sm` and `lg` are cleared and produce nothing.
+- **Headings are sized once, in the base styles:** `h1`, `h2` and `h3` take the fluid `text-h1`, `text-h2` and `text-h3` tokens, so don't put size classes on a heading unless it should differ (as the error summary's smaller `h2`). Fluid sizes use `rem` plus `vw`, never `vw` alone, which zooming does not enlarge.
+- **Zoom and orientation must keep working** (checked by hand on 2026-12-22: 200% and 400% zoom, a "Very large" browser font, and 568x320 and 1024x768 landscape). Never add `maximum-scale` or `user-scalable=no` to the viewport, never lock the orientation, and never give a fixed height to anything that holds text (`min-h-*` is fine). Repeat those checks when a layout changes.
+- **Motion is opt-in.** Write every animation and transition with Tailwind's `motion-safe:` prefix. A backstop in `globals.css` cuts all motion to 0.01 ms under `prefers-reduced-motion: reduce`, so `animationend` and `transitionend` still fire; keep it. Never let movement alone carry meaning.
+- **Every page has its own title.** The root layout's template adds " – AbodeBase" (an en dash, which screen readers pause on), so a page exports `metadata` with only its own part, such as `title: "Page not found"`; the home page uses the default. Client components such as `error.tsx` cannot export `metadata`, so they render React's `<title>` inside their JSX with the full text.
+- **Focus is a 3 px palm outline on `:focus-visible`, set once in the base styles.** Never remove it without a visible replacement, and use `outline`, not `box-shadow` or `ring-*`, which Windows High Contrast mode hides. Inside `palm-deep` bands, add the `on-dark` class, which switches the ring to linen. When an input sits inside a box that looks like the field (such as the header search pill), the box carries the ring with `:focus-within` and the input drops its own, so the ring follows the rounded shape.
+- **Every control is at least 44 px tall (`min-h-11`)**: buttons, inputs, and links that stand alone, such as those in a list or menu. Links inside a sentence are the only exception. `Button`, `buttonClasses()` and `TextField` already meet it.
 - **Server Components by default.** Add `"use client"` only to the smallest component that needs state, event handlers, effects or browser APIs. Examples: a course page and the lesson reader are server; the quiz inside a lesson, the login form, the key word overlay and the lesson editor are client. The API client is browser only, so server-side reads wait for the server-side client in milestone 3.
 
 **Scope and honesty**
