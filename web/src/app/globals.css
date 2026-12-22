@@ -47,6 +47,12 @@
   --shadow-*: initial;
   --shadow-card: 0 1px 4px #4a35200f; /* faint lift under containers */
   --shadow-overlay: 0 18px 50px #2f261d40; /* dialogs and key word overlay */
+
+  /* Breakpoints */
+  --breakpoint-*: initial;
+  --breakpoint-md: 48rem; /* 768px: tablets */
+  --breakpoint-xl: 80rem; /* 1280px: laptops */
+  --breakpoint-2xl: 90rem; /* 1440px: large screens */
 }
 
 /* ===== Fonts ===== */
