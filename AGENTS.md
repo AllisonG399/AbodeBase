@@ -86,7 +86,7 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 ## Current state
 
 - **API:** registration, login, logout, current user, account deletion and admin user status are built. No learning content exists yet.
-- **Web:** the `create-next-app` starter page restyled with the design tokens, friendly `error.tsx` and `not-found.tsx` pages, the public `(public)` layout with the site header and footer, the shared components in `src/components/ui/` (milestone 2, in progress), plus `src/proxy.ts`, which passes `/api/...` requests to the API, and the typed API client in `src/lib/api/`, which nothing uses yet. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
+- **Web:** a welcome home page that says the first course is on its way, friendly `error.tsx` and `not-found.tsx` pages, the public `(public)` layout with the site header and footer, the shared components in `src/components/ui/` (milestone 2, in progress), plus `src/proxy.ts`, which passes `/api/...` requests to the API, and the typed API client in `src/lib/api/`, which nothing uses yet. The free Render API sleeps after 15 minutes without traffic and takes about a minute to wake, so wake it (for example with `/actuator/health`) before testing through the website.
 - **`docs/`:** `planning/roadmap.md`, `decisions/`, `case-study/case-study.md`, and the mockups and logo in `design/` have content. The other files are empty.
 - **Git:** milestone 1 (`feature/user-login`) was merged into `working` and `main` on 2026-12-18 with merge commits, which keep the step-by-step history. Use merge commits, not squash, for later branches too.
 
