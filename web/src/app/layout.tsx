@@ -20,7 +20,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AbodeBase",
+  title: {
+    template: "%s – AbodeBase",
+    default: "AbodeBase: your home base for tech education",
+  },
   description: "Your home base for tech education",
 };
 

@@ -18,6 +18,8 @@ export default function ErrorPage({
 
   return (
     <main className="mx-auto w-full max-w-2xl p-4 md:p-8">
+      {/* Client components cannot export metadata, so the title is written out in full. */}
+      <title>Something went wrong – AbodeBase</title>
       <ErrorState as="h1" onRetry={retry}>
         <p>This page didn&apos;t load. Please try again.</p>
       </ErrorState>
