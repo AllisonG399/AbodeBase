@@ -20,10 +20,10 @@ It is both a portfolio project and a product for real learners. Architecture, te
 |---|---|
 | `api/` | Java 21, Spring Boot 4.2.1, Maven, Spring Security, Spring Data JPA/Hibernate, Flyway, MySQL |
 | `web/` | Next.js 16 (App Router), React 19 with React Compiler, TypeScript, Tailwind CSS 4 |
-| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules |
-| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint` and `build` |
+| Tests | JUnit, Mockito, Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0 in Docker), JaCoCo coverage, ArchUnit architecture rules; Playwright 1.66 (Chromium) for the website, at phone, tablet, laptop and desktop sizes |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): on every pull request into `working` or `main`, `./mvnw -B verify` in `api/` (tests and the coverage minimum, then `openapi.json` up to date) and, in `web/`, `npm ci`, the generated types up to date, `format:check`, `lint`, `build`, then the Playwright tests against the production build |
 | API description | springdoc-openapi 3.3.0 (the release built on Spring Boot 4.2; keep the two in step): OpenAPI document and Swagger UI, off unless `ABODEBASE_API_DOCS_ENABLED` is `true` |
-| Planned, not installed | Playwright |
+| Planned, not installed | axe accessibility checks in Playwright |
 | Hosting (ADR-0005) | Trial running since 2026-12-18: TiDB Cloud Starter in AWS us-east-1 and the API on Render (Docker, Virginia, free); the website on Vercel. Both deploy from `main` since 2026-12-20. Checked end to end on 2026-12-18: registration refused, admin login, `/api/auth/me`, a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the vercel.app domain, and logout. Cloudinary for images (ADR-0007) is not set up |
 | Future mobile | React Native + Expo, using the same API |
 
@@ -51,6 +51,7 @@ npm run dev                                         # http://localhost:3000
 npm run format                                      # format with Prettier (CI runs format:check)
 npm run lint                                        # fails on warnings too
 npm run build
+npm run test:e2e                                    # Playwright tests at four screen sizes; starts or reuses the dev server
 npm run api:types                                   # regenerate src/lib/api/schema.d.ts from ../api/openapi.json
 ```
 
@@ -242,6 +243,7 @@ Never show correct or incorrect by color alone.
 - Use unique usernames and emails, clean up what you create, and reset the registration limiter in `@BeforeEach`.
 - Never disable, delete or change the password of the admin account in a test.
 - JaCoCo's `check` fails `verify` when the whole API is below 90% line or 80% branch coverage (95% and 87% on 2026-12-20). It runs at `verify`, not `test`, so a single test class can still be run with `test`. Raise the minimums as coverage grows; never lower them to get a change through.
+- **Website tests are Playwright, in `web/e2e/`.** `playwright.config.ts` runs every test at the four mockup sizes (phone 320x568, tablet 768x1024, laptop 1280x720, desktop 1440x900), in Chromium only until the launch audit. Locally it reuses a running `npm run dev` or starts one; in CI it runs `npm run start` on the production build. Find elements by role and name (`getByRole`) rather than CSS, so the tests also check what screen readers hear. Run `npx playwright install chromium` once after cloning. They need no API yet; tests that sign in come with milestone 3.
 
 **Git**
 - Branch from `working`: `feature/<name>` for features, `chore/<name>` for other work such as tooling, CI and audits. Open a PR into `working`, then merge `working` into `main`.
