@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui/logo";
 export function SiteFooter() {
   return (
     <footer className="mt-11 border-t border-line">
-      <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-6 md:px-8">
+      <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-8 gap-y-3 px-gutter py-6">
         <p className="flex items-center gap-2 font-heading text-xl text-ink">
           <Logo className="h-8 w-auto" />
           AbodeBase

@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 /** The public home page. Until a course is published it welcomes visitors and says lessons are coming. */
 export default function Home() {
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-8 px-4 py-8 md:px-8 md:py-12">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-8 px-gutter py-8 md:py-12">
       <div className="flex flex-col gap-3">
         <h1>Welcome to AbodeBase</h1>
 
