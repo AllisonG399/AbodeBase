@@ -5,7 +5,10 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <SiteHeader />
-      {children}
+      {/* The only <main>: pages must not add their own. tabIndex lets the skip link move focus here. */}
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
+        {children}
+      </main>
     </>
   );
 }
