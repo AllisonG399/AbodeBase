@@ -22,7 +22,7 @@ type ErrorStateProps = {
 
 /**
  * Something failed to load. role="alert" makes screen readers say it at once,
- * because this box does not take focus (unlike ErrorSummary, which does).
+ * because this box does not take focus.
  */
 export function ErrorState({
   title = "Something went wrong",
