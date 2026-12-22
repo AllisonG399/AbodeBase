@@ -13,12 +13,6 @@ type EmptyStateProps = {
   className?: string;
 };
 
-const headingSizes = {
-  h1: "text-3xl",
-  h2: "text-2xl",
-  h3: "text-xl",
-};
-
 // ===== Component =====
 
 /** Shown when there is nothing to list yet. Write the message warmly, never "No data". */
@@ -32,7 +26,7 @@ export function EmptyState({
 
   return (
     <Card tone="sand" className={cx("flex flex-col gap-3", className)}>
-      <Heading className={headingSizes[as]}>{title}</Heading>
+      <Heading>{title}</Heading>
       {children}
     </Card>
   );

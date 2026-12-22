@@ -53,6 +53,14 @@
   --breakpoint-md: 48rem; /* 768px: tablets */
   --breakpoint-xl: 80rem; /* 1280px: laptops */
   --breakpoint-2xl: 90rem; /* 1440px: large screens */
+
+  /* Headings: fluid between phone and desktop. Always rem + vw, never vw alone, so zoom still enlarges them. */
+  --text-h1: clamp(2rem, 1.6rem + 1.8vw, 2.875rem); /* 32px to 46px */
+  --text-h1--line-height: 1.2;
+  --text-h2: clamp(1.5rem, 1.35rem + 0.6vw, 1.6875rem); /* 24px to 27px */
+  --text-h2--line-height: 1.2;
+  --text-h3: 1.25rem; /* 20px */
+  --text-h3--line-height: 1.3;
 }
 
 /* ===== Fonts ===== */
@@ -76,6 +84,18 @@
   h2,
   h3 {
     @apply font-heading font-normal;
+  }
+
+  h1 {
+    @apply text-h1;
+  }
+
+  h2 {
+    @apply text-h2;
+  }
+
+  h3 {
+    @apply text-h3;
   }
 
   :focus-visible {

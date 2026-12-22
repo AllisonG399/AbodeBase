@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-8 px-4 py-8 md:px-8 md:py-12">
       <div className="flex flex-col gap-3">
-        <h1 className="text-3xl md:text-4xl">Welcome to AbodeBase</h1>
+        <h1>Welcome to AbodeBase</h1>
 
         <p className="max-w-prose text-lg text-ink-muted">
           Clear, step-by-step lessons on building software, from the front end

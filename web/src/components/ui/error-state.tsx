@@ -18,12 +18,6 @@ type ErrorStateProps = {
   className?: string;
 };
 
-const headingSizes = {
-  h1: "text-3xl",
-  h2: "text-2xl",
-  h3: "text-xl",
-};
-
 // ===== Component =====
 
 /**
@@ -47,7 +41,7 @@ export function ErrorState({
         className,
       )}
     >
-      <Heading className={cx("flex items-center gap-2", headingSizes[as])}>
+      <Heading className="flex items-center gap-2">
         <span aria-hidden="true">!</span>
         {title}
       </Heading>
