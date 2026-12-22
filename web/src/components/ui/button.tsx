@@ -9,14 +9,15 @@ export type ButtonVariant = "primary" | "flashcard" | "quiz" | "plain";
 
 // min-h-11 is 44 px, the smallest comfortable touch target.
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 // Terracotta and sea glass have no darker token, so they darken with brightness on hover.
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-palm text-white hover:bg-palm-deep",
-  flashcard: "bg-terracotta text-white hover:brightness-90",
-  quiz: "bg-seaglass-deep text-white hover:brightness-90",
-  plain: "border border-line bg-surface text-palm hover:bg-palm-tint",
+  primary: "rounded-full bg-palm text-white hover:bg-palm-deep",
+  flashcard: "rounded-full bg-terracotta text-white hover:brightness-90",
+  quiz: "rounded-full bg-seaglass-deep text-white hover:brightness-90",
+  plain:
+    "rounded-md border border-line bg-surface text-palm hover:bg-palm-tint",
 };
 
 /**
