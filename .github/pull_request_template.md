@@ -9,7 +9,7 @@
 
 - [ ] `.\mvnw.cmd verify` passes in `api/` (tests and the coverage minimum)
 - [ ] `npm run format:check`, `npm run lint` and `npm run build` pass in `web/` (if `web/` changed)
-- [ ] `npm run test:e2e` passes in `web/`: the Playwright tests at phone, tablet, laptop and desktop sizes (if `web/` changed)
+- [ ] `npm run test:e2e` passes in `web/`: the Playwright and axe tests at phone, tablet, laptop and desktop sizes, with any new page added to the axe list (if `web/` changed)
 - [ ] If a controller or DTO changed: `api/openapi.json` and `web/src/lib/api/schema.d.ts` regenerated and committed
 - **Checked by hand:**
 - **Not tested:** <!-- be honest about gaps -->
