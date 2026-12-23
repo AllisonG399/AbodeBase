@@ -123,6 +123,13 @@ const csrfMiddleware: Middleware = {
   },
 };
 
+// Login and registration pages call this when they open, so the token is ready
+// and the sleeping API host starts waking while the visitor types. A failure is
+// ignored: the submit asks for a token again.
+export function prepareCsrfToken(): void {
+  getCsrfToken().catch(() => {});
+}
+
 // ============================================
 // Client
 // ============================================
