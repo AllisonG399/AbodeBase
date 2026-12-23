@@ -1,8 +1,7 @@
 // The only way the website talks to the API (ADR-0012).
 //
 // Browser only: the CSRF token below is cached in this module, which on the
-// server would be shared between visitors. A server-side client for checking
-// the session in layouts comes with the admin area (milestone 3).
+// server would be shared between visitors. Server Components use server.ts.
 import "client-only";
 
 import createClient, { type Middleware } from "openapi-fetch";
