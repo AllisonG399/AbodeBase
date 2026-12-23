@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireAdmin } from "@/features/auth/session";
+import { LogoutButton } from "@/features/auth/logout-button";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -16,6 +17,7 @@ export default async function AdminHomePage() {
       <div className="flex flex-col gap-2">
         <h1>Admin</h1>
         <p className="text-ink-muted">Signed in as {admin.username}.</p>
+        <LogoutButton />
       </div>
 
       <EmptyState as="h2" title="Nothing to manage yet">
