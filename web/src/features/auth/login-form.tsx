@@ -132,8 +132,18 @@ export function LoginForm() {
       />
 
       {/* Always on the page, so screen readers announce it when the text changes. */}
-      <p role="alert" className="text-sm text-terracotta empty:hidden">
-        {formError}
+      <p
+        role="alert"
+        className="flex gap-1.5 text-sm text-terracotta empty:hidden"
+      >
+        {formError && (
+          <>
+            <span aria-hidden="true" className="font-bold">
+              !
+            </span>
+            <span>{formError}</span>
+          </>
+        )}
       </p>
 
       {/* aria-disabled, not disabled, so keyboard focus stays on the button. */}
