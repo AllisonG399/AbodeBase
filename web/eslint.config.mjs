@@ -6,6 +6,12 @@ import prettier from "eslint-config-prettier/flat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Raw HTML is never rendered: it is how scripts reach a React page (ADR-0013).
+      "react/no-danger": "error",
+    },
+  },
   // Last, so it switches off style rules that Prettier handles.
   prettier,
   // Override default ignores of eslint-config-next.
