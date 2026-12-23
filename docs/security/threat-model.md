@@ -77,9 +77,9 @@ What stops each attack today, what is already planned, and what is missing. A ga
 | # | In place today | Planned | Gap |
 |---|---|---|---|
 | A1 | 5 failed logins per username and address in 15 minutes; BCrypt; the same message for every failed login; registration switched off; an admin password used nowhere else | Failed logins logged (this branch); limits that survive restarts (gap 12, milestone 9); admin two-factor login (milestone 9) | None |
-| A2 | Session cookie `HttpOnly`, `Secure` and `SameSite=Lax`; a new session ID at login; 4 hours idle timeout; logging out ends the session | HSTS and a content security policy (this branch) | None |
+| A2 | Session cookie `HttpOnly`, `Secure` and `SameSite=Lax`; a new session ID at login; 4 hours idle timeout; logging out ends the session | HSTS and a content security policy (this branch, ADR-0013) | None |
 | A3 | A CSRF token on every POST, PUT, PATCH and DELETE, replaced at login; `SameSite=Lax` | None needed | None |
-| A4 | Nothing to attack yet: there is no content | Simple Markdown only, never raw HTML; links only `http` and `https`, with tests (milestone 6); a content security policy with nonces (this branch) | None |
+| A4 | Nothing to attack yet: there is no content; the build fails if `dangerouslySetInnerHTML` is used (ESLint `react/no-danger`) | Simple Markdown only, never raw HTML; links only `http` and `https`, with tests (milestone 6); a content security policy (this branch, ADR-0013) | None |
 | A5 | Spring Security requires the admin role for `/api/admin/**`; tests for 401 and 403; the website's `requireAdmin()` only decides which page is shown | Deny by default instead of `anyRequest().permitAll()` (this branch); 401, 403 and unknown-ID tests with every endpoint; learners kept out of each other's flashcards, with tests (milestone 12) | None |
 | A6 | Spring Data JPA sends values separately from the query; input validation | Length limits on every new text field (every milestone) | Email length (gap 10, milestone 11) |
 | A7 | Nothing to attack yet: there are no uploads | PNG, JPEG or WebP under 10 MB, never SVG; the file's real contents checked; photo metadata removed; uploads rate limited (milestone 8) | None |
@@ -89,14 +89,14 @@ What stops each attack today, what is already planned, and what is missing. A ga
 | A11 | Nothing yet | `frame-ancestors 'none'` (this branch) | None |
 | A12 | The website sends the visitor's address with a shared secret; the API trusts the address only with that secret (`ClientIpService`) | None needed | None |
 | A13 | Failed logins give the same message | Registration and password reset reveal nothing about which emails have accounts (milestone 11) | None |
-| A14 | Strong, unique passwords in a password manager | None | Two-factor login on the owner's GitHub, Vercel, Render and TiDB accounts, and later Cloudinary |
+| A14 | Strong, unique passwords in a password manager; two-factor login with an authenticator app on the owner's GitHub, Vercel, Render and TiDB accounts (2026-12-23), recovery codes kept in the password manager | Two-factor login on Cloudinary when it is set up (milestone 8) | None |
 | A15 | Flyway migrations are never edited once applied; Hibernate only validates; tests run on a throwaway database | Backups with a tested restore (milestone 9) | None |
 
 ## 5. Gaps added to the roadmap
 
 | Gap | Attack | Where it goes |
 |---|---|---|
-| Turn on two-factor login for the owner's GitHub, Vercel, Render and TiDB accounts | A14 | This branch |
+| Turn on two-factor login for the owner's GitHub, Vercel, Render and TiDB accounts | A14 | Done 2026-12-23 |
 | Pin GitHub Actions to a commit and Docker base images to a digest, kept current by Dependabot | A9 | This branch |
 | Turn on what Vercel Firewall offers on the free plan; it guards the website and its `/api` passthrough, but not the API's own Render address | A1, A10 | This branch |
 | Decide how to limit requests to the rest of the API, and what happens when a free plan runs out | A10 | Release hardening (milestone 9) |

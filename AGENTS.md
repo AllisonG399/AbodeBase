@@ -165,7 +165,7 @@ Course > Module > Lesson > Section > Content Block
 - A lesson or article is an ordered list of blocks, not fixed columns. Block types: heading, text, code, key word, image, callout, check-in, flashcard set, quiz.
 - Lessons and articles each own a `content_documents` row, which holds the sections (ADR-0004). `content_blocks` holds `id`, `section_id`, `block_type`, `display_order` and timestamps. Each type's data lives in **its own table** (`heading_blocks`, `text_blocks`, `code_blocks` and so on), not a JSON column.
 - **Editing a published lesson or article never changes what readers see** until the admin presses "Publish changes". The block tables hold the draft; publishing saves a read-only JSON copy in `published_content`, and public pages read only that (ADR-0006).
-- Text blocks store simple Markdown: bold, inline code, links and lists. The admin types the symbols; there is no formatted-as-you-type editor in the first version. Never render raw HTML.
+- Text blocks store simple Markdown: bold, inline code, links and lists. The admin types the symbols; there is no formatted-as-you-type editor in the first version. Never render raw HTML. ESLint's `react/no-danger` rule fails the build if `dangerouslySetInnerHTML` is used (ADR-0013).
 - **Three heading levels only:** H1 is the lesson or article title, H2 a section title, H3 a heading block. No H4.
 - The editor shows a live lesson outline under the course outline: section titles (H2) and the heading blocks inside them (H3). It updates on every edit, move and delete, and clicking an entry jumps to it.
 - Blocks have stable IDs. Never identify one by its position.
@@ -264,6 +264,7 @@ Never show correct or incorrect by color alone.
 - Prettier (`web/.prettierrc.json`, with Tailwind class sorting) formats `web/`; `eslint-config-prettier` switches off ESLint's style rules. `.prettierignore` leaves out `schema.d.ts` (generated, and compared in CI) and the `AGENTS.md` and `CLAUDE.md` that Next.js rewrites.
 
 **Website (`web/src`)**
+- **Security headers are set in `web/next.config.ts` (ADR-0013),** for every path: a fixed content security policy (no nonces, so pages can still be built in advance), plus the other headers. Adding an outside service (Cloudinary, analytics) means adding its address to the policy, or the browser blocks it.
 - `app/` holds routing only: pages, layouts and the loading and error files. The public site sits in the `(public)` route group, which keeps its own layout without changing URLs; the admin area is the real `admin/` segment.
 - `features/<feature>/` holds each feature's components and its API calls, matching the API's domains (`auth`, later content and study). A feature imports another only through what that feature exports, never its internals (the same rule as ADR-0011).
 - `components/layout/` holds the page shell used across the site: header, top bar, dropdown menu and footer. It may use `components/ui/`, never `features/`.
