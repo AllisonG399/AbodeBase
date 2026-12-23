@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and the website has its design system, page shell and home page. There are no courses yet; a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. There are no courses yet; a trial copy runs on free hosting.
 
 ## Why
 
@@ -36,6 +36,7 @@ Learning technology often means using one site for explanations, another for str
 - Shared components: buttons, text fields, containers, tags, and loading, empty and error states
 - The page shell: header with the logo, skip link, footer, home page, and friendly error and not-found pages
 - Mobile first and accessible: fluid type, 44 px touch targets, visible focus, reduced motion, and automated accessibility checks at four screen sizes
+- The admin log in page at `/admin/login`, and an admin area that only the admin can open, with logging out
 
 **Planned for the first release**
 
@@ -119,7 +120,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. The website passes `/api` requests to the API; with both running, try <http://localhost:3000/api/auth/csrf>.
+Open <http://localhost:3000>. The website passes `/api` requests to the API. With both running, sign in as the admin at <http://localhost:3000/admin/login>.
 
 ## Tests
 
@@ -141,6 +142,8 @@ npm run build
 npx playwright install chromium   # once
 npm run test:e2e                  # browser and accessibility tests at four screen sizes
 ```
+
+The admin sign-in test needs the API running (steps 2 and 3 above) and skips itself when it is not.
 
 GitHub Actions runs all of these on every pull request.
 

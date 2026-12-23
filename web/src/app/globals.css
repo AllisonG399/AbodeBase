@@ -39,6 +39,8 @@
   --radius-xl: 16px; /* containers */
   --radius-2xl: 18px; /* overlays and dialogs */
   --radius-full: calc(infinity * 1px); /* pills and round buttons */
+  --radius-panel: 180px 0 0 180px / 50% 0 0 50%; /* log in panel, curved left edge (desktop) */
+  --radius-band: 0 0 48px 48px; /* log in panel as a band across the top (phones) */
 
   /* Page width: max-w-page */
   --container-page: 75rem; /* 1200px: the widest the content gets */
@@ -47,6 +49,8 @@
   --shadow-*: initial;
   --shadow-card: 0 1px 4px #4a35200f; /* faint lift under containers */
   --shadow-overlay: 0 18px 50px #2f261d40; /* dialogs and key word overlay */
+  --shadow-panel: -10px 0 26px #5d452c26; /* log in panel, shadow cast to its left (desktop) */
+  --shadow-band: 0 8px 20px #5d452c26; /* log in panel, shadow cast downwards (phones) */
 
   /* Breakpoints */
   --breakpoint-*: initial;
@@ -118,6 +122,11 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+
+  /* Edge adds its own show password button; PasswordField has one. */
+  input::-ms-reveal {
+    display: none;
   }
 }
 

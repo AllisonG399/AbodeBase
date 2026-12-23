@@ -38,8 +38,60 @@ jobs:
     defaults:
       run:
         working-directory: web
+    # The sign-in test needs the real API and a database. The admin details
+    # are the same throwaway secrets the api job uses.
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: abodebase
+      DB_USERNAME: abodebase
+      DB_PASSWORD: ci-only-password
+      # The container's certificate is self-signed.
+      DB_SSL_MODE: PREFERRED
+      ABODEBASE_ADMIN_USERNAME: ${{ secrets.ABODEBASE_ADMIN_USERNAME }}
+      ABODEBASE_ADMIN_EMAIL: ${{ secrets.ABODEBASE_ADMIN_EMAIL }}
+      ABODEBASE_ADMIN_PASSWORD: ${{ secrets.ABODEBASE_ADMIN_PASSWORD }}
+    # A throwaway MySQL 8.0, removed when the job ends.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: abodebase
+          MYSQL_USER: abodebase
+          MYSQL_PASSWORD: ci-only-password
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     steps:
       - uses: actions/checkout@v7
+
+      # ===== The API, for the sign-in test =====
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      # The api job runs the tests; here the jar is only needed to run.
+      - name: Build the API
+        working-directory: api
+        run: ./mvnw -B -DskipTests package
+
+      - name: Start the API
+        working-directory: api
+        run: nohup java -jar target/*.jar > api.log 2>&1 &
+
+      # Wait up to two minutes for Flyway and the admin account to be ready.
+      - name: Wait for the API
+        run: curl --silent --fail --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8080/actuator/health
+
+      # ===== The website =====
 
       - uses: actions/setup-node@v7
         with:
@@ -64,3 +116,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - run: npm run test:e2e
+
+      - name: Show the API log
+        if: failure()
+        run: cat api/api.log
+        working-directory: .
