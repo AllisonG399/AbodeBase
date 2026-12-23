@@ -119,6 +119,11 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /* Edge adds its own show password button; PasswordField has one. */
+  input::-ms-reveal {
+    display: none;
+  }
 }
 
 @utility on-dark {
