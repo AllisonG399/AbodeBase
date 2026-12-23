@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // Every page, once each. Add new pages here as they are built.
-const pages = ["/", "/nope"];
+const pages = ["/", "/nope", "/admin/login"];
 
 for (const path of pages) {
   test(`${path} has no WCAG A or AA violations`, async ({ page }) => {

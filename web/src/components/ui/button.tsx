@@ -9,7 +9,7 @@ export type ButtonVariant = "primary" | "flashcard" | "quiz" | "plain";
 
 // min-h-11 is 44 px, the smallest comfortable touch target.
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
 
 // Terracotta and sea glass have no darker token, so they darken with brightness on hover.
 const variants: Record<ButtonVariant, string> = {

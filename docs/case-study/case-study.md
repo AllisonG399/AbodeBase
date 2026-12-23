@@ -23,7 +23,7 @@
 - [x] User stories and MVP feature list (2.3)
 - [x] Feature areas named, with a chapter started for each (2.4, 5)
 - [x] Tech stack chosen with reasons (1.4)
-- [ ] Design principles, colors, type and wireframes (3): home, course, lesson, quiz and block editor designed; article, login, search and account missing
+- [ ] Design principles, colors, type and wireframes (3): every public screen and the block editor designed; the admin course list missing
 - [x] Architecture diagram and draft schema (4.1, 4.4)
 - [x] Testing strategy outlined (6.1)
 - [ ] Phases, deliverables and dates (9.5): dates missing
@@ -158,7 +158,7 @@ Docker (for the local and test databases), GitHub Actions, OpenAPI and Playwrigh
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and the website has its design system, page shell and home page, with designs ready for the screens that come next. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and the website has its design system, page shell, home page and the admin's sign-in, with designs ready for the screens that come next. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
 **Current capabilities (API)**
 
@@ -174,14 +174,15 @@ AbodeBase is in development. The account API is largely built, and the website h
 - A home page, header, footer and skip link, with friendly error and not-found pages
 - Shared components for buttons, fields, containers, tags, and loading, empty and error states
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
+- The admin log in page, a protected admin area that only the admin can open, and logging out
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. A browser can use the API through the website, but there are no screens for it until the admin login page in milestone 3. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. The admin can sign in and out in a browser, but the admin area has nothing to manage until courses arrive in milestone 4. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the admin login page, then the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is a security baseline (security headers, logging and monitoring), then the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -379,6 +380,7 @@ Containers have rounded corners (16 pixels), a thin border and very light shadow
 | Page shell (built) | Header with logo and skip link, footer | Every public page |
 | Button (built) | Actions; also styles links that look like buttons | Every page |
 | Text field (built) | Label, hint and errors linked for screen readers | Every form |
+| Password field (built) | A text field with a show password button that reports whether it is on | Log in, and account settings later |
 | Card and tag (built) | Containers in four tints; short labels | Every page |
 | Loading, empty and error states (built) | The three states every screen needs | Every screen |
 | Course card | Summarizes a course | Course list |
@@ -405,7 +407,7 @@ Design starts with the smallest screen: 320 x 568, 768 x 1024, 1280 x 720 and 14
 
 ### 3.10. Wireframes & Key Screens
 
-Designed so far, in [the public site mockup](../design/style-options.html): home, course, lesson, quiz, log in, article, article list, search, account and the account recovery screen, each at phone and desktop sizes; and the [admin block editor](../design/block-editor.html). Still to design: the admin course list. **Later:** final screenshots.
+Built so far: the home page and the log in page, which follows its design. Designed so far, in [the public site mockup](../design/style-options.html): home, course, lesson, quiz, log in, article, article list, search, account and the account recovery screen, each at phone and desktop sizes; and the [admin block editor](../design/block-editor.html). Still to design: the admin course list. **Later:** final screenshots.
 
 ---
 
@@ -417,7 +419,7 @@ AbodeBase is a web application written in Java and TypeScript, with a MySQL data
 
 The website presents content and collects input. The API applies rules, checks permissions and controls access to data. The database stores everything except image files, which will be kept in Cloudinary.
 
-The account API is built. Content features, the website and the connection between browser and API are planned.
+The account API is built, and the website connects to it: the browser through the website's `/api` passthrough, and the website's server directly, to check who is signed in. Content features are planned.
 
 This separation allows rules to be tested without a screen, and lets a future mobile app use the same API.
 
@@ -442,15 +444,15 @@ flowchart TB
     security --> content --> db
     content --> images
     classDef planned stroke-dasharray: 5 5
-    class web,mobile,content,images planned
+    class mobile,content,images planned
 ```
 
 #### Architectural Components
 
 | Component | Responsibility |
 |---|---|
-| Pages and components | Display content and collect input (planned) |
-| API client | Send requests and handle errors (planned) |
+| Pages and components | Display content and collect input |
+| API clients | One for the browser (CSRF tokens and error messages), one for the website's server (checks who is signed in) |
 | Controllers | Receive requests and return responses |
 | Services | Apply business rules |
 | Repositories | Read and write entities |
@@ -473,10 +475,11 @@ AbodeBase/
 │       ├── service/      business rules
 │       └── validation/   username rules
 ├── web/     Next.js website
-│   ├── src/app/              pages and layouts only; (public) holds the public site
+│   ├── src/app/              pages and layouts only; (public) holds the public site, admin/(protected) the admin-only pages
+│   ├── src/features/auth/    the log in form, log out button and the session check
 │   ├── src/components/ui/    shared design pieces
 │   ├── src/components/layout/ header and footer
-│   ├── src/lib/api/          the one typed API client
+│   ├── src/lib/api/          the typed API clients, for the browser and the server
 │   └── e2e/                  Playwright browser tests
 └── docs/    plans, decisions, designs and this case study
 ```
@@ -530,7 +533,7 @@ erDiagram
 
 ### 4.5. Data Flow
 
-**Worked example: logging in.** This is how the API behaves today, before a browser is involved.
+**Worked example: logging in.** The log in form at `/admin/login` sends this request through the website's `/api` passthrough; this is what the API does with it.
 
 ```mermaid
 sequenceDiagram
@@ -563,11 +566,11 @@ A wrong password, an unknown account and a disabled account all return the same 
 
 ### 4.6. Asynchronous Operations
 
-The API handles each request on a server thread. Removing expired accounts is designed as a background job but is not scheduled yet. **Later:** loading, saving and error behavior in the editor.
+The API handles each request on a server thread. Removing expired accounts runs as a scheduled job every night at 3 a.m. On the website, the log in form shows "Logging in…" while it waits, and the admin area shows "Checking that you're signed in…" while the API, which can take a minute to wake on the free plan, answers. **Later:** loading, saving and error behavior in the editor.
 
 ### 4.7. Security & Data Privacy
 
-AbodeBase stores usernames, email addresses and password hashes. Passwords are hashed with BCrypt and never returned. Login uses a server-side session, and state-changing requests require a CSRF token. Admin endpoints require the admin role. By design, nobody, including the admin, can change another person's credentials.
+AbodeBase stores usernames, email addresses and password hashes. Passwords are hashed with BCrypt and never returned. Login uses a server-side session, and state-changing requests require a CSRF token. Admin endpoints require the admin role. The website's admin pages also ask the API who is signed in before showing anything and send anyone else to the log in page, but that only decides which page a visitor sees: the API still checks every admin request. By design, nobody, including the admin, can change another person's credentials.
 
 Section 6.3 lists known gaps. A privacy policy is needed before learner accounts open.
 
@@ -635,11 +638,10 @@ stateDiagram-v2
 **Workflow:** The admin views accounts and can disable or re-enable them. Disabling also ends that person's active sessions.
 
 ```java
-// AdminController: ending sessions when an account is disabled
-if (!request.getEnabled()) {
-    userSessionService.expireUserSessions(
-        user.getEmail()
-    );
+// UserService.updateUserStatus: ending sessions when an account is disabled
+// Sessions are keyed by email, the session principal.
+if (!enabled) {
+    userSessionService.expireUserSessions(saved.getEmail());
 }
 ```
 
@@ -662,8 +664,24 @@ Automated tests exist for each row except the last. On 2026-12-18 the full suite
 | Session cookie from the real server | `Secure`, `HttpOnly`, `SameSite=Lax` | Pass |
 | Account cleanup | Scheduled nightly, and never during tests | Pass |
 | Trial site, checked by hand in a browser | Registration refused, admin login and logout work, cookie set on the website's domain | Pass |
+| Browser: signed out, open `/admin` | Sent to the log in page | Pass |
+| Browser: sign in, see the admin page, sign out | Admin page shown and passes axe; after logging out `/admin` is closed again | Pass |
+| Browser: empty fields, wrong details, API unreachable | A message under each empty field with focus on the first; the API's message; a friendly "couldn't reach" message | Pass |
 
-**Later:** login and account screens.
+The browser rows are Playwright tests at four screen sizes. The sign-in test uses the real API, which CI starts for it.
+
+### 5A.6. Admin Log In Screen
+
+**Workflow:** The admin opens `/admin/login`, which is not linked anywhere and is kept out of search engines. After signing in they land on the admin area at `/admin`, which shows who is signed in and a Log out button.
+
+**Behavior:**
+
+- The page asks the API for a CSRF token as soon as it opens. The request is needed anyway, and it wakes the free API host while the admin types.
+- Errors appear under the field they belong to, and focus moves to the first one. A failed login shows one short line above the button, which screen readers announce. The same message is shown for every failed login.
+- The show password button keeps one name and reports whether it is on, so screen readers do not hear two different buttons.
+- Every admin page asks the API who is signed in, on the website's server, before it shows anything. Anyone who is not the admin is sent to the log in page.
+
+**Design:** On larger screens the form sits beside a sand-colored welcome panel with a curved edge; on phones the panel becomes a band across the top. Sign-up and "Forgot your password?" are designed but appear only when learner accounts open in milestone 11.
 
 ---
 
@@ -753,11 +771,11 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, and the not-found page, at four screen sizes | Written (20 tests) |
-| Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes | Written (8 tests) |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, and signing in and out as the admin, at four screen sizes | Written (40 tests) |
+| Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin page once signed in | Written (12 tests, plus a check inside the sign-in test) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 137 automated tests as of 2026-12-22: 109 for the API and 28 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 161 automated tests as of 2026-12-23: 109 for the API and 52 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -767,7 +785,7 @@ There are 137 automated tests as of 2026-12-22: 109 for the API and 28 in the br
 
 | Issue | Impact | Planned fix |
 |---|---|---|
-| The website has no login page | Accounts cannot be used in a browser | Milestone 3 |
+| The admin logs in with a password only | A leaked password would be enough to get in | Two-factor login in milestone 9, before the first public release |
 | The free API sleeps after 15 minutes without traffic | The first request afterwards takes about a minute | Accepted for now (ADR-0005); published pages will be built in advance |
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 
@@ -814,7 +832,15 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 - **Solution:** Instead of adding a module that would not match Flyway 12, I checked the migrations for features TiDB handles differently and ran the API against TiDB once from my own machine. TiDB presents itself as MySQL 8, so Flyway's MySQL support applied both migrations. The connection also requires TLS with a checked certificate, so the API refuses to start if the connection is not encrypted.
 - **Result:** Both migrations applied on TiDB, and the hosted API reports healthy. One difference to remember: TiDB hands out `AUTO_INCREMENT` IDs in batches, so the code looks roles up by name, never by number.
 
-**Candidates for challenges 3-6:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
+#### Challenge 3: Testing a sign-in that happens on the server
+
+- **Problem:** The log in form's tests answer the API's replies themselves, so they run in CI without an API. The admin area could not be tested that way: it asks the API who is signed in from the website's server, and the browser test tool only catches requests the browser makes. CI had no API or database to answer instead.
+- **Solution:** The website job in CI now starts a throwaway MySQL 8.0 database and the real API before the browser tests, and waits until the API reports healthy. The sign-in test reads the admin's details from the same throwaway secrets the API uses, never from the code. On a developer's machine it skips itself, with a reason, when the API is not running, but in CI it never skips.
+- **Result:** Every pull request signs in, checks the admin page for accessibility problems and signs out, at four screen sizes, through the same path a visitor uses.
+
+**TODO:** This was drafted from the code. Rewrite it in your own words, and add what surprised you.
+
+**Candidates for challenges 4-6:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
@@ -829,6 +855,10 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 - **Tailwind CSS theme:** I learned to set up Tailwind's theme as design tokens: the palette, fonts, corner radii, shadows, breakpoints and heading sizes, with Tailwind's own defaults switched off. Now every color and size comes from one file, and a value outside the design cannot slip in.
 - **Browser and accessibility testing:** I learned to test the website in a real browser with Playwright at four screen sizes, and to check every page for accessibility problems with axe. Now a layout that breaks on a phone, or text without enough contrast, fails the pull request.
+
+**Milestone 3: Admin login**
+
+**TODO:** What did you learn while building the log in page and the admin area? For example: route groups, Server and Client Components, checking a session on the server, or testing with and without the API. Tell me in a few words and I will draft the lines, as for the milestones above.
 
 **TODO:** Add an "I expected..." opening to any line, and a line of your own for anything else you learned.
 
@@ -851,7 +881,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. The website has its design system, page shell and home page; there is no login screen or content yet.
+- **Core system state:** The account API is built, with known gaps. The website has its design system, page shell, home page and the admin's sign-in; there is no content yet.
 - **Foundation:** Roles, migrations, security rules and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -859,11 +889,11 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Area | Current capability | Limitation |
 |---|---|---|
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
-| Admin | View, disable and enable users | No screens; cannot delete users |
+| Admin | Sign in and out in a browser; view, disable and enable users through the API | No management screens yet; cannot delete users |
 | Content | None | Planned next |
-| Website | Design system, page shell, home page | No login or content pages yet |
+| Website | Design system, page shell, home page, admin log in and admin area | No content pages yet |
 
-**Readiness vs. UI gap:** Every account capability exists only in the API until the admin login in milestone 3.
+**Readiness vs. UI gap:** Signing in and out works in the browser. The other account features exist only in the API until learner accounts in milestone 11.
 
 ### 9.3. Future Development Objectives
 

@@ -1,5 +1,5 @@
 import { cx } from "@/lib/cx";
-import { useId, type ComponentProps } from "react";
+import { type ReactNode, useId, type ComponentProps } from "react";
 
 type TextFieldProps = ComponentProps<"input"> & {
   /** Always visible. Never rely on a placeholder instead. */
@@ -8,6 +8,8 @@ type TextFieldProps = ComponentProps<"input"> & {
   hint?: string;
   /** A list, because the API's fieldErrors give several messages per field. */
   error?: string | string[];
+  /** A control shown inside the right end of the input, such as a show password button. */
+  trailing?: ReactNode;
 };
 
 /**
@@ -19,6 +21,7 @@ export function TextField({
   label,
   hint,
   error,
+  trailing,
   id,
   className,
   ...props
@@ -52,16 +55,24 @@ export function TextField({
       )}
 
       {/* text-base (16 px) stops iPhones zooming in on focus. */}
-      <input
-        id={inputId}
-        aria-describedby={describedBy}
-        aria-invalid={hasError || undefined}
-        className={cx(
-          "min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink",
-          hasError ? "border-terracotta" : "border-ink-muted",
+      <div className="relative">
+        <input
+          id={inputId}
+          aria-describedby={describedBy}
+          aria-invalid={hasError || undefined}
+          className={cx(
+            "min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink",
+            hasError ? "border-terracotta" : "border-ink-muted",
+            trailing ? "pr-12" : "",
+          )}
+          {...props}
+        />
+        {trailing && (
+          <div className="absolute inset-y-0 right-0 flex items-center">
+            {trailing}
+          </div>
         )}
-        {...props}
-      />
+      </div>
 
       {hasError && (
         <ul
