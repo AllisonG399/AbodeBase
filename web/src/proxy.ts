@@ -12,6 +12,10 @@ export function proxy(request: NextRequest) {
   headers.delete("x-client-ip");
   headers.delete("x-proxy-secret");
 
+  // A new ID for each request, so the API's log lines for it can be found
+  // together. It replaces any ID the browser sent.
+  headers.set("x-request-id", crypto.randomUUID());
+
   const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
 
   if (proxySecret && clientIp) {
