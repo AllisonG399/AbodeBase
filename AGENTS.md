@@ -239,6 +239,7 @@ Never show correct or incorrect by color alone.
 - Never return entities. Use DTOs, and never expose `passwordHash`. **Services return DTOs**: entities stay inside the service layer, and controllers never use entity or repository classes (decided 2026-12-20). `ArchitectureTest` enforces this, so `verify` fails if a controller does.
 - Match the existing style: no Lombok, four-space indents, one argument per line in long calls, and `// =====` section banners.
 - Paths start with `/api`, with no version prefix. Admin operations go under `/api/admin/**`, which is already protected.
+- **Security headers are set in `SecurityConfig` (ADR-0013)** on every response: a content security policy of `default-src 'none'` (the API sends only JSON; Swagger UI is left out), `no-referrer`, the website's Permissions-Policy, and HSTS. HSTS is sent on every response rather than only secure ones, because Render ends HTTPS before the API; don't switch on `server.forward-headers-strategy` to fix that instead, since anyone can reach the Render address directly and fake those headers (threat A12).
 - Schema changes go in a **new** Flyway migration (next is `V3__`). Never edit an applied one. Hibernate only validates.
 - User IDs are UUIDs stored as `BINARY(16)`.
 
