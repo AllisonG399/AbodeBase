@@ -71,7 +71,9 @@ Both read `ABODEBASE_PROXY_SECRET`, which must match. With it, rate limits use t
 
 The API also reads an optional `ABODEBASE_COOKIE_SECURE`, default `true`, which marks the session cookie `Secure`. Never turn it off when hosted. Set it to `false` locally only if a browser refuses the cookie over `http://localhost`.
 
-`ABODEBASE_API_DOCS_ENABLED`, default `false`, serves the OpenAPI document at `/v3/api-docs` and Swagger UI at `/swagger-ui.html`. Set it to `true` on your own machine only, never when hosted: the pages sit outside `/api`, so `SecurityConfig` leaves them public, and they list every endpoint, admin ones included. Logout is handled by Spring Security's filter, not a controller, so it does not appear in the document.
+`ABODEBASE_API_DOCS_ENABLED`, default `false`, serves the OpenAPI document at `/v3/api-docs` and Swagger UI at `/swagger-ui.html`. Set it to `true` on your own machine only, never when hosted: `SecurityConfig` then opens the pages to everyone, and they list every endpoint, admin ones included. Logout is handled by Spring Security's filter, not a controller, so it does not appear in the document.
+
+`LOGGING_STRUCTURED_FORMAT_CONSOLE`, unset locally, is `ecs` on Render: each log line is then one JSON object (Elastic Common Schema), with the request ID as its own `requestId` field, so the logs can be searched. Locally the lines stay plain text, with the request ID in brackets during a request.
 
 `OpenApiDocumentTest` writes the document to `api/openapi.json` on every test run (the test settings switch springdoc on and sort the keys, so the output is stable). Commit it with any change to a controller or DTO, then run `npm run api:types` in `web/` and commit `web/src/lib/api/schema.d.ts` too. CI regenerates both and fails if either committed copy is out of date. Never edit `schema.d.ts` by hand.
 

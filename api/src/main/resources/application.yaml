@@ -32,6 +32,13 @@ springdoc:
   swagger-ui:
     enabled: ${ABODEBASE_API_DOCS_ENABLED:false}
 
+# Each log line shows its request's ID (RequestIdFilter), and nothing outside
+# a request. When hosted, LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs writes JSON
+# lines instead, with the ID as its own field.
+logging:
+  pattern:
+    correlation: "%replace([%X{requestId}] ){'^\\[\\] $', ''}"
+
 management:
   endpoints:
     web:
