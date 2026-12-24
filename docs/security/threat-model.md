@@ -76,7 +76,7 @@ What stops each attack today, what is already planned, and what is missing. A ga
 
 | # | In place today | Planned | Gap |
 |---|---|---|---|
-| A1 | 5 failed logins per username and address in 15 minutes; BCrypt; the same message for every failed login; registration switched off; an admin password used nowhere else | Failed logins logged (this branch); limits that survive restarts (gap 12, milestone 9); admin two-factor login (milestone 9) | None |
+| A1 | 5 failed logins per username and address in 15 minutes; BCrypt; the same message for every failed login; registration switched off; an admin password used nowhere else; failed logins and limit hits logged with the visitor's address and a masked email, and a request ID on every line | The privacy policy says addresses are kept in logs for security events only (milestone 11); limits that survive restarts (gap 12, milestone 9); admin two-factor login (milestone 9) | None |
 | A2 | Session cookie `HttpOnly`, `Secure` and `SameSite=Lax`; a new session ID at login; 4 hours idle timeout; logging out ends the session; HSTS and a content security policy from the website and the API (ADR-0013), checked by tests | None needed | None |
 | A3 | A CSRF token on every POST, PUT, PATCH and DELETE, replaced at login; `SameSite=Lax` | None needed | None |
 | A4 | Nothing to attack yet: there is no content; the build fails if `dangerouslySetInnerHTML` is used (ESLint `react/no-danger`); a content security policy that allows no outside scripts (ADR-0013) | Simple Markdown only, never raw HTML; links only `http` and `https`, with tests (milestone 6) | None |
