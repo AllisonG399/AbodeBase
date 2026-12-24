@@ -61,7 +61,7 @@ class SecurityHeadersTest {
 
     @Test
     void swaggerUiHasNoContentSecurityPolicy() throws Exception {
-        // Swagger UI is off in tests, so this is a 404; the policy is skipped by path, so the status doesn't matter.
+        // Swagger UI is off in tests, so this is refused; the policy is skipped by path, so the status doesn't matter.
         mockMvc.perform(get("/swagger-ui/index.html"))
             .andExpect(header().doesNotExist("Content-Security-Policy"));
     }

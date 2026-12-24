@@ -1,5 +1,6 @@
 package com.abodebase.api.auth.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -32,6 +33,7 @@ import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 
 import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 
@@ -51,31 +53,48 @@ public class SecurityConfig {
         PasswordEncoder passwordEncoder,
         ConcurrentSessionFilter concurrentSessionFilter,
         SecurityErrorHandler securityErrorHandler,
-        CsrfTokenRepository csrfTokenRepository
+        CsrfTokenRepository csrfTokenRepository,
+        @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled
     ) throws Exception {
 
         http
-            .authorizeHttpRequests(authorize -> authorize
+            // Deny by default: a path is refused unless a rule below opens it.
+            // Spring uses the first rule that matches, so anyRequest() stays last.
+            .authorizeHttpRequests(authorize -> {
+                authorize
+                    // Spring's own error reply. Without this, a request that fails
+                    // would be refused again on its way there, hiding the real status.
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                // Public endpoints
-                .requestMatchers(
-                    "/api/auth/csrf",
-                    "/api/auth/login",
-                    "/api/auth/register",
-                    "/actuator/health"
-                ).permitAll()
+                    // Public endpoints
+                    .requestMatchers(
+                        "/api/auth/csrf",
+                        "/api/auth/login",
+                        "/api/auth/register",
+                        "/actuator/health"
+                    ).permitAll();
 
-                // Admin endpoints
-                .requestMatchers("/api/admin/**")
-                .hasAuthority("ADMIN")
+                // The API description, only where ABODEBASE_API_DOCS_ENABLED is true
+                if (apiDocsEnabled) {
+                    authorize.requestMatchers(
+                        "/v3/api-docs/**",
+                        "/swagger-ui.html",
+                        "/swagger-ui/**"
+                    ).permitAll();
+                }
 
-                // All other API endpoints require authentication
-                .requestMatchers("/api/**")
-                .authenticated()
+                authorize
+                    // Admin endpoints
+                    .requestMatchers("/api/admin/**")
+                    .hasAuthority("ADMIN")
 
-                // Everything else
-                .anyRequest().permitAll()
-            )
+                    // All other API endpoints require authentication
+                    .requestMatchers("/api/**")
+                    .authenticated()
+
+                    // Everything else is refused
+                    .anyRequest().denyAll();
+            })
 
             // CSRF protection
             .csrf(csrf -> csrf
