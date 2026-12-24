@@ -1,8 +1,49 @@
 import type { NextConfig } from "next";
 
+// React uses eval for better error messages in development only.
+const isDev = process.env.NODE_ENV === "development";
+
+// The content security policy from ADR-0013: one rule per line.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+// Sent with every response (ADR-0013).
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  // Always use HTTPS for the next two years, even if someone types http://.
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  // Never guess a file's type: treat it as what the server says it is.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Older browsers' version of frame-ancestors 'none'.
+  { key: "X-Frame-Options", value: "DENY" },
+  // Other sites see only "abodebase", never the full address a visitor came from.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // The site never needs the camera, microphone or location, so no page can ask.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
+  // Don't tell every visitor which framework the site runs on.
+  poweredByHeader: false,
+  // Every path gets the security headers.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;
