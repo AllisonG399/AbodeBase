@@ -1,7 +1,8 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteAnalytics } from "@/components/layout/site-analytics";
 
-/** The frame for public pages. The admin area gets its own in milestone 3. */
+/** The frame for public pages. The admin area has its own, without the footer or analytics. */
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -11,6 +12,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      <SiteAnalytics />
     </>
   );
 }
