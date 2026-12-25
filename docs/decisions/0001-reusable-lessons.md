@@ -1,9 +1,9 @@
 # ADR-0001: Lessons can be shared between courses
 
-- **Status:** Accepted
+- **Status:** Accepted (implementation notes on URLs and visibility replaced by ADR-0015)
 - **Date:** 2026-12-15
 - **Decision Owners:** Project Maintainers
-- **Related Decisions:** ADR-0003
+- **Related Decisions:** ADR-0003, ADR-0015
 
 ## 1. Context
 

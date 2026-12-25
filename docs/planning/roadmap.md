@@ -34,7 +34,7 @@ flashcard_sets --< flashcards
 |---|---|
 | `courses` | title, slug, description, status |
 | `modules` | course_id, title, description, display_order |
-| `lessons` | document_id, title, slug, description, status |
+| `lessons` | document_id, title, slug, description, area, status (plus languages and tools from the shared list) |
 | `articles` | document_id, title, slug, summary, status, published_at |
 | `module_lessons` | module_id, lesson_id, display_order |
 | `content_documents` | id only; owned by one lesson or article |
@@ -54,9 +54,9 @@ What sharing lessons means in practice:
 - Editing a lesson changes it everywhere. The editor must show where it is used.
 - Removing a lesson from a module does not delete it. Deleting is blocked while any module uses it.
 - Completing a lesson counts in every course that contains it.
-- Lesson pages keep the course in the URL, `/courses/{course}/lessons/{lesson}`, so "next lesson" follows the right course.
+- Every lesson has its own page, `/lessons/{slug}`, which lists the published courses it is part of ([ADR-0015](../decisions/0015-lessons-readable-on-their-own.md)). Inside a course it is also shown at `/courses/{course}/lessons/{lesson}`, so "next lesson" follows that course.
 - A lesson should make sense alone. Avoid "as we saw in the last lesson".
-- A visitor sees a lesson only if both the lesson and the course are published.
+- A published lesson is readable on its own page whether or not it is in a course. The course view works only when the course is published too.
 
 ## Build order
 
