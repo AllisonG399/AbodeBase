@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AbodeBase admin lesson screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Marcellus&family=Mulish:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f8f3ea;--card:#fffdf9;--ink:#2f261d;--muted:#685a4b;--line:#e8dccb;--primary:#4a5a3c;--deep:#36432f;--sage:#e4e8d8;--sagel:#cbd3b9;--sand:#f1e4d0;--sandl:#dcc6a4;--wall:#e6d3b7;--blue:#dde8e1;--bluel:#b7cbc1;--flash:#97523a;--haze:#f2eee6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.2;margin:0 0 .45em}
+h1{font-size:clamp(30px,4vw,42px)}h2{font-size:24px}h3{font-size:19px}
+p{margin:0 0 .8em;max-width:70ch}p:last-child{margin-bottom:0}
+a{color:var(--primary)}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;cursor:pointer;border-radius:10px;border:1px solid var(--muted);background:var(--card);padding:8px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.muted{color:var(--muted)}
+.go{background:var(--primary);border-color:var(--primary);color:#fff;border-radius:999px;padding:8px 22px}
+.go.alt{background:var(--card);color:var(--primary);border-color:var(--primary)}
+.warn{color:var(--flash);border-color:var(--flash);background:var(--card)}
+.view{background:#2f261d;color:#f8f1e3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px;font-size:15px}
+.view button{min-height:38px;padding:4px 14px;border-color:#ffffff40;background:transparent;color:#f8f1e3;font-weight:600}.view button[aria-pressed=true]{background:#f8f1e3;color:#2f261d}
+.top{background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px max(4vw,16px)}
+.logo{font:22px Marcellus,Georgia,serif;display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none}.logo svg{width:36px;height:39px}
+.logo small{font:700 13px Mulish,sans-serif;color:var(--muted);background:var(--sand);border-radius:7px;padding:1px 8px}
+.anav{margin-right:auto}.anav ul{list-style:none;display:flex;gap:4px;margin:0;padding:0}
+.anav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.anav a:hover{text-decoration:underline}.anav a[aria-current]{background:var(--sage);font-weight:800}
+.wrap{max-width:1200px;margin:auto;padding:26px max(4vw,16px) 60px;display:grid;gap:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.6vw,28px);box-shadow:0 1px 4px #4a35200f}
+.sand{background:var(--sand);border-color:var(--sandl)}.sage{background:var(--sage);border-color:var(--sagel)}
+.notes{margin-top:40px}.notes ul{margin:0;padding-left:20px}.notes li{margin:3px 0}
+code{font:.9em "JetBrains Mono",monospace;background:var(--sand);border-radius:5px;padding:1px 5px}
+.mock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--haze);border:1px dashed var(--sandl);border-radius:13px;padding:10px 14px;font-size:15px}
+.mock button{min-height:40px;padding:4px 12px;font-size:14px;border-color:var(--line);font-weight:600}.mock button[aria-pressed=true]{background:var(--sage);border-color:var(--sagel);font-weight:800}
+/* ===== Course list ===== */
+.lhead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.lhead h1{margin:0}
+.sfilter{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.sfilter a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--sagel);color:var(--primary);font-weight:700;text-decoration:none}
+.sfilter a[aria-current]{background:var(--primary);border-color:var(--primary);color:#fff}.sfilter a[aria-current]::after{content:"\2713"}
+.sfilter .n{font-weight:600;opacity:.85}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--muted);font-weight:700;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}
+td a.t{font-weight:800;color:var(--ink);display:inline-flex;align-items:center;min-height:32px}td .slug{display:block;font:13px "JetBrains Mono",monospace;color:var(--muted)}
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:700;border:1px solid}
+.st::before{font-size:12px}.st.pub{background:var(--sage);border-color:var(--sagel)}.st.pub::before{content:"\25CF"}
+.st.draft{background:var(--sand);border-color:var(--sandl)}.st.draft::before{content:"\25CB"}
+.st.arch{background:var(--haze);border-color:var(--line);color:var(--muted)}.st.arch::before{content:"\25A1"}
+@media(max-width:767px){
+ table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tr{border-bottom:1px solid var(--line);padding:10px 0}tr:last-child{border-bottom:0}td{border:0;padding:3px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ td[data-l]::before{content:attr(data-l) ":";font-size:14px;color:var(--muted);font-weight:700;min-width:84px}td:first-child{display:block}}
+/* ===== Form ===== */
+.fwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+.fmain{display:grid;gap:22px}.fside{display:grid;gap:16px;position:sticky;top:16px}.fside .box{padding:20px}
+.field{display:grid;gap:4px;margin-bottom:18px}.field:last-child{margin-bottom:0}
+label,.lbl{font-weight:700}.hint{font-size:15px;color:var(--muted)}
+input[type=text],textarea,select{width:100%;border:1px solid var(--muted);border-radius:10px;background:#fff;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:110px}
+input[readonly]{background:var(--haze);color:var(--muted)}
+.slugrow{display:flex;align-items:center;border:1px solid var(--muted);border-radius:10px;background:#fff;overflow:hidden}
+.slugrow:focus-within{outline:3px solid var(--primary);outline-offset:2px}
+.slugrow span{flex:none;padding:0 0 0 12px;color:var(--muted);font:15px "JetBrains Mono",monospace;white-space:nowrap}
+.slugrow input{border:0!important;outline:none;font-family:"JetBrains Mono",monospace;padding-left:2px}
+.slugrow.ro{background:var(--haze)}
+.err{color:var(--flash);font-weight:700;font-size:15px;display:flex;gap:6px;align-items:flex-start}.err::before{content:"!";display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--flash);color:#fff;font-size:13px;margin-top:2px}
+[aria-invalid=true],.slugrow:has([aria-invalid=true]){border-color:var(--flash)!important;border-width:2px!important}
+fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}
+.radios{display:flex;flex-wrap:wrap;gap:8px}.radios label{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--muted);border-radius:999px;font-weight:600;cursor:pointer;background:#fff}
+.radios label:has(:checked){background:var(--sage);border-color:var(--primary);font-weight:800}.radios input{accent-color:var(--primary);width:18px;height:18px;margin:0}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.covers label{position:relative;display:grid;gap:4px;border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;font-weight:600;font-size:15px;padding-bottom:8px;text-align:center}
+.covers .cv{display:block;width:100%;height:76px}.covers input{position:absolute;opacity:0}
+.covers label:has(:checked){border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}.covers label:has(:checked)::after{content:"\2713";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:15px}
+.covers label:has(:focus-visible){outline:3px solid var(--primary);outline-offset:2px}
+.objs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.objs li{display:flex;gap:8px;align-items:flex-start}.objs .num{flex:none;width:28px;min-height:44px;display:grid;place-items:center;font-weight:800;color:var(--muted)}
+.objs .oin{flex:1;display:grid;gap:4px}.objs button{flex:none}
+.chips{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{display:inline-flex;align-items:center;gap:2px;border-radius:999px;background:var(--sage);border:1px solid var(--sagel);padding-left:14px;font-weight:700;color:var(--primary)}
+.chips button{min-height:40px;min-width:40px;padding:0;border:0;background:none;border-radius:999px;font-size:20px;line-height:1;color:var(--primary)}
+.addrow{display:flex;gap:8px}.addrow input{flex:1}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}.checks li{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.checks li::before{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:2px}
+.checks li.ok::before{content:"\2713";background:var(--primary);color:#fff}.checks li.no::before{content:"";border:2px solid var(--muted)}
+.checks li.ok{color:var(--muted)}
+.acts{display:grid;gap:8px;margin-top:14px}.acts button{width:100%}
+.pre{list-style:none;margin:0;padding:0}.pre li+li{border-top:1px solid var(--line)}
+.pre label{display:flex;gap:10px;align-items:center;min-height:48px;font-weight:600;cursor:pointer}.pre input{width:20px;height:20px;accent-color:var(--primary);flex:none}
+.pre .st{margin-left:auto;font-size:13px}
+.omods{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}
+.omod{border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:12px 14px}
+.omod.dim{opacity:.5}
+.ohead{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.ohead .mnum{font:700 13px Mulish,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;width:100%}
+.ohead .oti{flex:1 1 220px;display:grid;gap:2px}.ohead .oti label{font-size:14px}
+.omod .odesc{display:grid;gap:2px;margin:8px 0 10px}.omod .odesc label{font-size:14px}
+.handle{display:inline-grid;place-items:center;width:28px;min-height:44px;color:var(--muted);cursor:grab;flex:none}
+.oles{list-style:none;margin:0 0 10px;padding:0;border-top:1px solid var(--line)}
+.oles>li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.oles .lt{flex:1 1 200px;display:grid}.oles .lt a{font-weight:800;color:var(--ink);min-height:32px;display:inline-flex;align-items:center}.oles .lt small{color:var(--muted);font-size:14px}
+.oles .empty{color:var(--muted);font-size:15px;padding:10px 0}
+.mv{position:relative}.mv ul{position:absolute;right:0;top:calc(100% + 4px);z-index:5;list-style:none;margin:0;padding:6px;background:var(--card);border:1px solid var(--sandl);border-radius:12px;box-shadow:0 8px 24px #2f261d30;min-width:220px}
+.mv ul button{width:100%;text-align:left;border:0;background:none;font-weight:600}.mv ul button:hover{background:var(--sage)}
+.smallbtn{min-height:44px;padding:4px 12px;font-size:15px;border-color:var(--line)}
+.count{font-size:14px;color:var(--muted);justify-self:end}
+dialog{width:min(480px,calc(100vw - 24px));border:1px solid var(--sandl);border-radius:18px;background:var(--card);color:var(--ink);padding:24px;box-shadow:0 18px 50px #2f261d40}dialog::backdrop{background:#2f261d80}
+dialog form{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;justify-self:start}
+.saved{font-size:15px;color:var(--muted)}
+@media(max-width:1000px){.fwrap{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:900px){.fwrap{grid-template-columns:minmax(0,1fr)}.fside{position:static;order:-1}}
+@media(max-width:400px){.top .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(max-width:520px){.top .logo{margin-right:auto}.top .anav{order:3;flex-basis:100%}.anav a{padding:0 10px}.addrow{flex-wrap:wrap}.addrow button{width:100%}}
+</style>
+<style>
+.lsearch{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.lsearch .field{margin:0;flex:0 1 320px}
+.tops{display:flex;flex-wrap:wrap;gap:6px}.tops span{border-radius:999px;background:var(--sage);border:1px solid var(--sagel);padding:0 10px;font-size:14px;font-weight:700;color:var(--primary)}
+.later{border:1px dashed var(--sandl);background:var(--haze)}
+</style>
+</head>
+<body>
+<div class="view" role="group" aria-label="Mockup screens, not part of the site">Mockup screens: <button data-s="list">Lesson library</button><button data-s="empty">Library, no lessons</button><button data-s="new">New lesson</button><button data-s="edit">Edit a published lesson</button></div>
+<header class="top">
+  <a class="logo" href="#" data-s="list"><svg viewBox="0 0 552 590" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#5a4232" stroke-width="30"><path d="M25 241 275 18l250 223"/><path d="M84 196v282h382V196"/><path d="M406 52h66v118l-66-58z" fill="#5a4232"/><path d="M204 264l-54 54 54 55M346 264l54 54-54 55" stroke-width="22"/><path d="M39 568h472"/></g><path d="M80 520h390" stroke="#b76f4c" stroke-width="31"/><g stroke="#5f7048" stroke-width="10"><path d="M269 250v118q0 20-20 20h-8M293 358v28q0 18-16 20-15 3-15 18"/><circle cx="232" cy="389" r="10"/><circle cx="293" cy="345" r="10"/><circle cx="262" cy="434" r="10"/></g><path d="M264 256c-10-46 18-66 46-76 22-8 36-22 43-40 6 60-10 118-70 120 2-30 14-50 34-68-26 14-42 34-46 64z" fill="#5f7048"/></svg><span class="wm">AbodeBase</span> <small>Admin</small></a>
+  <nav class="anav" aria-label="Admin"><ul><li><a href="#">Home</a></li><li><a href="#" data-s="list" aria-current="page">Lessons</a></li></ul></nav>
+  <button type="button">Log out</button>
+</header>
+<main class="wrap" id="main">
+
+<!-- ===== Lesson library ===== -->
+<div id="s-list" class="wrap" style="padding:0">
+  <div class="lhead"><h1>Lessons</h1><button class="go" data-s="new">New lesson</button></div>
+  <div class="lsearch" id="ltools"><nav aria-label="Filter by status" id="sfil"></nav>
+    <div class="field"><label for="lq">Find a lesson</label><input type="text" id="lq" autocomplete="off"></div></div>
+  <section class="box" aria-labelledby="lcap" id="ltable"><h2 id="lcap" class="sr">Lessons</h2>
+    <p class="muted" id="lcount" role="status" style="margin-bottom:8px"></p>
+    <table><thead><tr><th scope="col">Lesson</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Languages and tools</th><th scope="col">Updated</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="muted" id="lnone" hidden>No lessons match. Try another word.</p></section>
+  <section class="box sand" id="lempty" hidden><h2>No lessons yet</h2><p>Lessons are the building blocks of everything else. Write your first one; it stays a draft, hidden from visitors, until you publish it.</p><p><button class="go" data-s="new">Write your first lesson</button></p></section>
+  <section class="box notes"><p class="muted">Design notes for the lesson library, not part of the site</p><ul class="muted">
+    <li>Every lesson, newest change first. Status is a word and a symbol, never color alone; the status filter links show how many lessons each holds.</li>
+    <li>"Find a lesson" narrows the list by title as you type, and the number of lessons shown is announced.</li>
+    <li>The title opens the lesson's page in the admin; its web address shows under it. On phones each row becomes a small stacked card with labels.</li>
+    <li>Paginated by the API from the start (20 a page).</li>
+    <li>Milestone 6 adds an "In courses" column and a "Not in a course" filter, once courses exist.</li>
+    <li>The admin menu reads Home and Lessons in milestone 4; Courses joins it in milestone 6.</li>
+  </ul></section>
+</div>
+
+<!-- ===== Create and edit (one page) ===== -->
+<div id="s-form" hidden style="display:grid;gap:22px">
+  <a class="back" href="#" data-s="list"><span aria-hidden="true">&larr;</span> All lessons</a>
+  <div class="lhead"><h1 id="ftitle">New lesson</h1><span class="saved" id="saved" role="status"></span></div>
+  <form class="fwrap" id="cform" novalidate>
+    <div class="fmain">
+      <section class="box" aria-labelledby="h-basics"><h2 id="h-basics">Basics</h2>
+        <div class="field"><label for="f-title">Title</label><span class="hint" id="f-title-h">Up to 120 characters. Phrase it the way a learner would search, such as "How to center a div".</span><input type="text" id="f-title" maxlength="120" aria-describedby="f-title-h"></div>
+        <div class="field"><label for="f-slug">Web address</label><span class="hint" id="f-slug-h">Lowercase letters, numbers and hyphens. Filled in from the title until you change it.</span>
+          <div class="slugrow" id="slugrow"><span aria-hidden="true">/lessons/</span><input type="text" id="f-slug" maxlength="80" aria-describedby="f-slug-h" spellcheck="false" autocomplete="off"></div></div>
+        <div class="field"><label for="f-sum">In short</label><span class="hint" id="f-sum-h">One sentence readers see first, and on the lesson card.</span><input type="text" id="f-sum" maxlength="160" aria-describedby="f-sum-h f-sum-c"><span class="count" id="f-sum-c" aria-live="polite"></span></div>
+      </section>
+      <section class="box" aria-labelledby="h-org"><h2 id="h-org">Where it belongs</h2>
+        <div class="field"><label for="f-area">Area</label><select id="f-area"><option value="">Choose an area</option><option>Front End</option><option>Back End</option><option>Databases</option><option>Mobile</option><option>Software Engineering</option><option>Security</option><option>DevOps &amp; Tools</option></select></div>
+        <div class="field" style="margin-bottom:0"><span class="lbl" id="f-top-l">Languages and tools</span><span class="hint" id="f-top-h">Optional, up to 5. Start typing to reuse one that already exists.</span>
+          <ul class="chips" id="chips" aria-labelledby="f-top-l"></ul>
+          <div class="addrow"><label for="f-top" class="sr">Add a language or tool</label><input type="text" id="f-top" list="toplist" maxlength="40" aria-describedby="f-top-h"><button type="button" id="addtop">Add</button></div>
+          <datalist id="toplist"></datalist><span id="toplive" class="sr" aria-live="polite"></span></div>
+      </section>
+      <section class="box later" aria-labelledby="h-body"><h2 id="h-body">Lesson content</h2><p>Sections, text, code and the other blocks are written in the lesson editor, which arrives in milestone 5. Until then the public page shows the title, the "In short" sentence, the area and the languages, with a note that the full lesson is coming.</p></section>
+    </div>
+    <aside class="fside" aria-label="Publishing">
+      <section class="box"><h2 style="font-size:20px">Status</h2><p><span class="st draft" id="fstatus">Draft</span></p><p class="hint" id="fstext">Hidden from visitors until you publish it.</p>
+        <h3 style="margin-top:16px;font-size:17px;font-family:Mulish,sans-serif;font-weight:800">Ready to publish?</h3><ul class="checks" id="checks"></ul>
+        <p class="err" id="ferr" role="alert" hidden></p>
+        <div class="acts" id="acts"></div></section>
+      <section class="box sage" id="fused" hidden><h2 style="font-size:20px">On the site</h2><p><a href="#">/lessons/hashing-passwords</a></p><p class="hint">Readable on its own, even before it is in a course (ADR-0015). Saved changes show within a few minutes.</p></section>
+    </aside>
+  </form>
+  <section class="box notes"><p class="muted">Design notes for creating and editing a lesson, not part of the site</p><ul class="muted">
+    <li>One page for both: empty for a new lesson, filled in to edit. In milestone 5 this page becomes the lesson editor in <code>block-editor.html</code>: the same title, "In short" and status box, with the sections and blocks below.</li>
+    <li>"Ready to publish?" needs a title, the "In short" sentence and an area; languages and tools are optional. A draft can be saved with only a title. Errors appear under their fields and focus moves to the first one.</li>
+    <li>Publishing makes the lesson readable at once at <code>/lessons/{slug}</code>, even in no course, so the Status box says so before you press Publish.</li>
+    <li>The web address fills in from the title until you edit it, and is checked for clashes on save. Once published it is locked so links never break; unpublishing unlocks it.</li>
+    <li>In milestone 4 a published lesson's details go live when saved. From milestone 5 they wait for "Publish changes" with the rest of the lesson (ADR-0006).</li>
+    <li>Published: Save changes, Unpublish and Archive, each confirmed first. Archived: Restore to draft. Deleting a lesson comes in milestone 6, where it is blocked while a course uses it.</li>
+  </ul></section>
+</div>
+</main>
+
+<dialog id="confirm" aria-labelledby="cft"><h2 id="cft"></h2><p id="cfb"></p><form method="dialog"><button value="cancel">Cancel</button><button class="go" value="ok" id="cfok"></button></form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const SN={pub:'Published',draft:'Draft',arch:'Archived'};
+const L=[['Hashing passwords','hashing-passwords','pub','Back End',['Java','Spring Boot'],'Dec 20, 2026'],
+ ['What is a passkey?','what-is-a-passkey','draft','Security',['HTTP'],'Dec 21, 2026'],
+ ['Sessions and cookies','sessions-and-cookies','pub','Back End',['Spring Boot','HTTP'],'Dec 19, 2026'],
+ ['How to center a div','how-to-center-a-div','pub','Front End',['CSS'],'Dec 18, 2026'],
+ ['CSRF tokens explained','csrf-tokens-explained','draft','Security',[],'Dec 17, 2026'],
+ ['Database migrations','database-migrations','pub','Back End',['MySQL','Spring Boot'],'Dec 16, 2026'],
+ ['What is a foreign key?','what-is-a-foreign-key','pub','Databases',['SQL','MySQL'],'Dec 14, 2026'],
+ ['Floats for layout','floats-for-layout','arch','Front End',['CSS'],'Nov 28, 2026']].sort((a,b)=>new Date(b[5])-new Date(a[5]));
+let filt='';
+const list=()=>{const q=$('lq').value.trim().toLowerCase(),n=k=>L.filter(c=>!k||c[2]===k).length;
+ $('sfil').innerHTML=`<ul class="sfilter">${[['','All'],['pub','Published'],['draft','Draft'],['arch','Archived']].map(([k,t])=>`<li><a href="#" data-f="${k}"${filt===k?' aria-current="page"':''}>${t} <span class="n">${n(k)}</span></a></li>`).join('')}</ul>`;
+ const items=L.filter(c=>(!filt||c[2]===filt)&&(!q||c[0].toLowerCase().includes(q)));
+ $('rows').innerHTML=items.map(([t,s,st,a,tp,u])=>`<tr><td><a class="t" href="#" data-s="edit">${t}</a><span class="slug">/lessons/${s}</span></td><td data-l="Status"><span class="st ${st}">${SN[st]}</span></td><td data-l="Area">${a}</td><td data-l="Languages">${tp.length?`<span class="tops">${tp.map(x=>`<span>${x}</span>`).join('')}</span>`:'<span class="muted">None</span>'}</td><td data-l="Updated">${u}</td></tr>`).join('');
+ $('lcount').textContent=items.length===1?'1 lesson':items.length+' lessons';$('lnone').hidden=!!items.length;
+ document.querySelectorAll('[data-f]').forEach(x=>x.onclick=e=>{e.preventDefault();filt=x.dataset.f;list();document.querySelector(`[data-f="${filt}"]`).focus()});bind()};
+$('lq').oninput=list;
+// ===== Form =====
+const TOPS=['CSS','Docker','HTML','HTTP','Java','JavaScript','MySQL','React','Spring Boot','SQL'];
+$('toplist').innerHTML=TOPS.map(t=>`<option value="${t}">`).join('');
+let tops=[],slugEdited=false,status='draft';
+const slugify=t=>t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+const chips=()=>{$('chips').innerHTML=tops.map((t,i)=>`<li>${t}<button type="button" aria-label="Remove ${t}" data-rt="${i}">&times;</button></li>`).join('');
+ $('chips').hidden=!tops.length;$('f-top').disabled=$('addtop').disabled=tops.length>=5;
+ $('chips').querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const t=tops[b.dataset.rt];tops.splice(b.dataset.rt,1);chips();$('toplive').textContent=t+' removed';$('f-top').focus()})};
+const addTop=()=>{const i=$('f-top');let v=i.value.trim();if(!v)return;const ex=TOPS.find(t=>t.toLowerCase()===v.toLowerCase());if(ex)v=ex;
+ if(!tops.some(t=>t.toLowerCase()===v.toLowerCase()))tops.push(v);i.value='';chips();$('toplive').textContent=v+' added'+(tops.length>=5?'. That is the limit of 5.':'');if(tops.length<5)i.focus();else $('addtop').focus()};
+$('addtop').onclick=addTop;$('f-top').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTop()}};
+const val={title:()=>$('f-title').value.trim(),sum:()=>$('f-sum').value.trim(),area:()=>$('f-area').value};
+const NEEDS=[['title','A title','f-title','Enter a title.'],['sum','An "In short" sentence','f-sum','Write one sentence for "In short".'],['area','An area','f-area','Choose an area.']];
+const checks=()=>{$('checks').innerHTML=NEEDS.map(([k,t])=>{const ok=!!val[k]();return`<li class="${ok?'ok':'no'}">${t}<span class="sr">${ok?', done':', missing'}</span></li>`}).join('');
+ $('f-sum-c').textContent=$('f-sum').value.length+' of 160'};
+const clearErr=()=>{document.querySelectorAll('.fmain .err').forEach(e=>e.remove());document.querySelectorAll('[aria-invalid]').forEach(e=>{e.removeAttribute('aria-invalid');const d=(e.getAttribute('aria-describedby')||'').replace(/ \S+-e$/,'');e.setAttribute('aria-describedby',d)});$('ferr').hidden=true};
+const showErr=(id,msg)=>{const w=$(id);const p=document.createElement('p');p.className='err';p.id=id+'-e';p.textContent=msg;(w.closest('.slugrow')||w).after(p);w.setAttribute('aria-invalid','true');w.setAttribute('aria-describedby',((w.getAttribute('aria-describedby')||'')+' '+id+'-e').trim());return w};
+const tryAct=a=>{clearErr();const missing=a==='publish'?NEEDS.filter(([k])=>!val[k]()):(!val.title()?[NEEDS[0]]:[]);
+ if(a!=='publish'&&$('f-slug').value&&!/^[a-z0-9]+(-[a-z0-9]+)*$/.test($('f-slug').value))missing.push(['slug','','f-slug','Use only lowercase letters, numbers and single hyphens.']);
+ if(missing.length){let first;missing.forEach(([,,id,m])=>{const f=showErr(id,m);first=first||f});$('ferr').textContent=a==='publish'?`Fix ${missing.length===1?'1 thing':missing.length+' things'} before publishing.`:'Fix the highlighted field before saving.';$('ferr').hidden=false;first.focus();return}
+ if(a==='publish'){status='pub';setStatus();$('saved').textContent='Published. Anyone can read it within a few minutes.'}else $('saved').textContent='Saved at 10:42'};
+const ask=(t,b,ok,fn)=>{$('cft').textContent=t;$('cfb').textContent=b;$('cfok').textContent=ok;const d=$('confirm');d.returnValue='';d.showModal();d.onclose=()=>{if(d.returnValue==='ok')fn()}};
+const setStatus=()=>{const s=$('fstatus');s.className='st '+status;s.textContent=SN[status];
+ $('fstext').textContent={draft:'Hidden from visitors. Publishing makes it readable at once on its own page, even before it is in a course.',pub:'Anyone can read it. Saved changes show within a few minutes.',arch:'Hidden from visitors and from the lesson list.'}[status];
+ const ro=status==='pub';$('f-slug').readOnly=ro;$('slugrow').classList.toggle('ro',ro);$('f-slug-h').textContent=ro?'Locked because the lesson is published, so links to it keep working. Unpublish it to change this.':'Lowercase letters, numbers and hyphens. Filled in from the title until you change it.';
+ $('fused').hidden=!ro;
+ $('acts').innerHTML=status==='draft'?'<button type="button" class="go" data-a="publish">Publish</button><button type="button" class="go alt" data-a="save">Save draft</button>'
+  :status==='pub'?'<button type="button" class="go" data-a="save">Save changes</button><button type="button" data-a="unpub">Unpublish</button><button type="button" class="warn" data-a="arch">Archive</button>'
+  :'<button type="button" class="go" data-a="restore">Restore to draft</button>';
+ $('acts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+  if(a==='unpub')return ask('Unpublish this lesson?','Visitors will no longer see it. It becomes a draft you can publish again.','Unpublish',()=>{status='draft';setStatus();$('saved').textContent='Unpublished. It is a draft again.';$('fstatus').focus()});
+  if(a==='arch')return ask('Archive this lesson?','It disappears from the site for visitors. You can restore it as a draft later.','Archive',()=>{status='arch';setStatus();$('saved').textContent='Archived.';$('fstatus').focus()});
+  if(a==='restore'){status='draft';setStatus();$('saved').textContent='Restored as a draft.';return}
+  tryAct(a)})};
+$('fstatus').tabIndex=-1;
+$('f-title').oninput=()=>{if(!slugEdited&&!$('f-slug').readOnly)$('f-slug').value=slugify($('f-title').value);checks()};
+$('f-slug').oninput=()=>{slugEdited=true};
+['f-sum','f-area'].forEach(i=>$(i).addEventListener('input',checks));
+$('cform').onsubmit=e=>e.preventDefault();
+const fill=edit=>{clearErr();$('saved').textContent='';$('ftitle').textContent=edit?'Edit lesson':'New lesson';
+ $('f-title').value=edit?'Hashing passwords':'';$('f-slug').value=edit?'hashing-passwords':'';slugEdited=edit;
+ $('f-sum').value=edit?'Store a hash, never the password itself.':'';$('f-area').value=edit?'Back End':'';
+ tops=edit?['Java','Spring Boot']:[];status=edit?'pub':'draft';chips();checks();setStatus()};
+// ===== Screens =====
+const show=s=>{document.querySelectorAll('.view [data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+ const form=s==='new'||s==='edit';$('s-list').hidden=form;$('s-form').hidden=!form;
+ if(!form){filt='';$('lq').value='';list();const e=s==='empty';$('ltable').hidden=$('ltools').hidden=e;$('lempty').hidden=!e}else fill(s==='edit');scrollTo(0,0)};
+const bind=()=>document.querySelectorAll('[data-s]').forEach(b=>{b.onclick=e=>{e.preventDefault();show(b.dataset.s)}});
+show('list');
+}
+</script>
+</body>
+</html>
