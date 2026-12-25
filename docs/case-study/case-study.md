@@ -786,7 +786,6 @@ There are 161 automated tests as of 2026-12-23: 109 for the API and 52 in the br
 | Issue | Impact | Planned fix |
 |---|---|---|
 | The admin logs in with a password only | A leaked password would be enough to get in | Two-factor login in milestone 9, before the first public release |
-| The free API sleeps after 15 minutes without traffic | The first request afterwards takes about a minute | Accepted for now (ADR-0005); published pages will be built in advance |
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).
