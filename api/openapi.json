@@ -345,6 +345,120 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/lessons" : {
+      "get" : {
+        "operationId" : "listLessons_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "area",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "FRONT_END", "BACK_END", "DATABASES", "MOBILE", "SOFTWARE_ENGINEERING", "SECURITY", "DEVOPS_TOOLS" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "topic",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "NEWEST",
+            "enum" : [ "NEWEST", "TITLE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePublicLessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lesson-controller" ]
+      }
+    },
+    "/api/lessons/filters" : {
+      "get" : {
+        "operationId" : "getFilters",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonFiltersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lesson-controller" ]
+      }
+    },
+    "/api/lessons/{slug}" : {
+      "get" : {
+        "operationId" : "getLesson_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicLessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "lesson-controller" ]
+      }
+    },
     "/api/users/me" : {
       "delete" : {
         "operationId" : "deleteCurrentUser",
@@ -536,6 +650,25 @@
         },
         "required" : [ "password" ]
       },
+      "LessonFiltersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "areas" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "FRONT_END", "BACK_END", "DATABASES", "MOBILE", "SOFTWARE_ENGINEERING", "SECURITY", "DEVOPS_TOOLS" ]
+            }
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicResponse"
+            }
+          }
+        },
+        "required" : [ "areas", "topics" ]
+      },
       "LessonRequest" : {
         "type" : "object",
         "properties" : {
@@ -625,6 +758,67 @@
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
+      "PageResponsePublicLessonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicLessonResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "PublicLessonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "area" : {
+            "type" : "string",
+            "enum" : [ "FRONT_END", "BACK_END", "DATABASES", "MOBILE", "SOFTWARE_ENGINEERING", "SECURITY", "DEVOPS_TOOLS" ]
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicResponse"
+            }
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "area", "publishedAt", "slug", "summary", "title", "topics", "updatedAt" ]
+      },
       "RegisterRequest" : {
         "type" : "object",
         "properties" : {
@@ -645,6 +839,18 @@
           }
         },
         "required" : [ "email", "password", "username" ]
+      },
+      "TopicResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ]
       },
       "UpdateUserStatusRequest" : {
         "type" : "object",

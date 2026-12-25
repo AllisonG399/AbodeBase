@@ -4,8 +4,8 @@ import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.AdminLessonResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.PageResponse;
-import com.abodebase.api.content.entity.Area;
-import com.abodebase.api.content.entity.LessonStatus;
+import com.abodebase.api.content.dto.Area;
+import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.repository.LessonRepository;
 import com.abodebase.api.content.repository.TopicRepository;
 

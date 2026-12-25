@@ -6,7 +6,7 @@ import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.Lesson;
-import com.abodebase.api.content.entity.LessonStatus;
+import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.entity.Topic;
 import com.abodebase.api.content.repository.ContentDocumentRepository;
 import com.abodebase.api.content.repository.LessonRepository;

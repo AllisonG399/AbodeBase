@@ -1,9 +1,9 @@
 package com.abodebase.api.content.repository;
 
-import com.abodebase.api.content.entity.Area;
+import com.abodebase.api.content.dto.Area;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.Lesson;
-import com.abodebase.api.content.entity.LessonStatus;
+import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.entity.Topic;
 
 import jakarta.persistence.EntityManager;

@@ -1,6 +1,5 @@
 package com.abodebase.api.content.dto;
 
-import com.abodebase.api.content.entity.Area;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

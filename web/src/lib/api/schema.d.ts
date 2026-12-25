@@ -164,6 +164,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLessons_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLesson_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -264,6 +312,10 @@ export interface components {
         DeleteAccountRequest: {
             password: string;
         };
+        LessonFiltersResponse: {
+            areas: ("FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS")[];
+            topics: components["schemas"]["TopicResponse"][];
+        };
         LessonRequest: {
             /** @enum {string} */
             area?: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
@@ -291,11 +343,38 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PageResponsePublicLessonResponse: {
+            items: components["schemas"]["PublicLessonResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PublicLessonResponse: {
+            /** @enum {string} */
+            area: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
+            /** Format: date-time */
+            publishedAt: string;
+            slug: string;
+            summary: string;
+            title: string;
+            topics: components["schemas"]["TopicResponse"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
             password: string;
             username: string;
+        };
+        TopicResponse: {
+            name: string;
+            slug: string;
         };
         UpdateUserStatusRequest: {
             enabled: boolean;
@@ -581,6 +660,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listLessons_1: {
+        parameters: {
+            query?: {
+                area?: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
+                topic?: string;
+                sort?: "NEWEST" | "TITLE";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponsePublicLessonResponse"];
+                };
+            };
+        };
+    };
+    getFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonFiltersResponse"];
+                };
+            };
+        };
+    };
+    getLesson_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLessonResponse"];
+                };
             };
         };
     };

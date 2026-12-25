@@ -6,6 +6,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import com.abodebase.api.content.dto.Area;
+import com.abodebase.api.content.dto.LessonStatus;
+
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;

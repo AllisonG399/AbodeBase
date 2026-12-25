@@ -1,7 +1,5 @@
 package com.abodebase.api.content.dto;
 
-import com.abodebase.api.content.entity.Area;
-import com.abodebase.api.content.entity.LessonStatus;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

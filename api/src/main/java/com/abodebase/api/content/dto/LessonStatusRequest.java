@@ -1,6 +1,5 @@
 package com.abodebase.api.content.dto;
 
-import com.abodebase.api.content.entity.LessonStatus;
 
 import jakarta.validation.constraints.NotNull;
 
