@@ -12,9 +12,15 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.abodebase.api.common.service.ErrorReporter;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Checks that logs never hold passwords, tokens or full emails.
  *
  * Tests Include:
- * Failed Login Logs a Masked Email Only
+ * Failed Login Logs a Masked Email Only, and Sends Nothing to Sentry
  * Successful Login Logs No Secrets
  */
 @SpringBootTest
@@ -34,6 +40,9 @@ class LoggingTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private ErrorReporter errorReporter;
 
 
     // ============================================
@@ -66,6 +75,9 @@ class LoggingTest {
             .contains("Failed login for l***@example.com")
             .doesNotContain(email)
             .doesNotContain(password);
+
+        // A failed login is a visitor's mistake, not an error (ADR-0014).
+        verify(errorReporter, never()).report(any());
     }
 
 

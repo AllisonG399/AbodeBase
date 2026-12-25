@@ -45,6 +45,16 @@ management:
       exposure:
         include: health,info
 
+sentry:
+  # Empty locally and in tests, so nothing is sent (ADR-0014). Render sets it.
+  dsn: ${SENTRY_DSN:}
+  # Never add IP addresses, cookies or user details to events.
+  send-default-pii: false
+  # Never attach request bodies, which can hold passwords.
+  max-request-body-size: none
+  # Mark our own code in stack traces, so Sentry groups errors by it.
+  in-app-includes: com.abodebase
+
 abodebase:
   proxy:
     secret: ${ABODEBASE_PROXY_SECRET:}
