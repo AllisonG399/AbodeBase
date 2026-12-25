@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // React uses eval for better error messages in development only.
 const isDev = process.env.NODE_ENV === "development";
@@ -46,4 +47,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry's build step (ADR-0014).
+export default withSentryConfig(nextConfig, {
+  // No source maps yet: none are made or uploaded.
+  sourcemaps: { upload: false },
+  // Don't send Sentry's own build statistics to Sentry.
+  telemetry: false,
+});
