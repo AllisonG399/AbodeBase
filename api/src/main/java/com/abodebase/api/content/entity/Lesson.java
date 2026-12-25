@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -52,7 +53,9 @@ public class Lesson {
     private LocalDateTime publishedAt;
 
     // Languages and tools from the shared list (ADR-0016). LAZY, so a list of
-    // lessons does not load every lesson's topics unless it needs them.
+    // lessons does not load every lesson's topics unless it needs them. BatchSize
+    // loads the topics of up to 20 lessons in one query instead of one each (N+1).
+    @BatchSize(size = 20)
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "lesson_topics",
