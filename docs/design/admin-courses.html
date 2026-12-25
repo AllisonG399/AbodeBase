@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AbodeBase admin course screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Marcellus&family=Mulish:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f8f3ea;--card:#fffdf9;--ink:#2f261d;--muted:#685a4b;--line:#e8dccb;--primary:#4a5a3c;--deep:#36432f;--sage:#e4e8d8;--sagel:#cbd3b9;--sand:#f1e4d0;--sandl:#dcc6a4;--wall:#e6d3b7;--blue:#dde8e1;--bluel:#b7cbc1;--flash:#97523a;--haze:#f2eee6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.2;margin:0 0 .45em}
+h1{font-size:clamp(30px,4vw,42px)}h2{font-size:24px}h3{font-size:19px}
+p{margin:0 0 .8em;max-width:70ch}p:last-child{margin-bottom:0}
+a{color:var(--primary)}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;cursor:pointer;border-radius:10px;border:1px solid var(--muted);background:var(--card);padding:8px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.muted{color:var(--muted)}
+.go{background:var(--primary);border-color:var(--primary);color:#fff;border-radius:999px;padding:8px 22px}
+.go.alt{background:var(--card);color:var(--primary);border-color:var(--primary)}
+.warn{color:var(--flash);border-color:var(--flash);background:var(--card)}
+.view{background:#2f261d;color:#f8f1e3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px;font-size:15px}
+.view button{min-height:38px;padding:4px 14px;border-color:#ffffff40;background:transparent;color:#f8f1e3;font-weight:600}.view button[aria-pressed=true]{background:#f8f1e3;color:#2f261d}
+.top{background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px max(4vw,16px)}
+.logo{font:22px Marcellus,Georgia,serif;display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none}.logo svg{width:36px;height:39px}
+.logo small{font:700 13px Mulish,sans-serif;color:var(--muted);background:var(--sand);border-radius:7px;padding:1px 8px}
+.anav{margin-right:auto}.anav ul{list-style:none;display:flex;gap:4px;margin:0;padding:0}
+.anav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.anav a:hover{text-decoration:underline}.anav a[aria-current]{background:var(--sage);font-weight:800}
+.wrap{max-width:1200px;margin:auto;padding:26px max(4vw,16px) 60px;display:grid;gap:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.6vw,28px);box-shadow:0 1px 4px #4a35200f}
+.sand{background:var(--sand);border-color:var(--sandl)}.sage{background:var(--sage);border-color:var(--sagel)}
+.notes{margin-top:40px}.notes ul{margin:0;padding-left:20px}.notes li{margin:3px 0}
+code{font:.9em "JetBrains Mono",monospace;background:var(--sand);border-radius:5px;padding:1px 5px}
+.mock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--haze);border:1px dashed var(--sandl);border-radius:13px;padding:10px 14px;font-size:15px}
+.mock button{min-height:40px;padding:4px 12px;font-size:14px;border-color:var(--line);font-weight:600}.mock button[aria-pressed=true]{background:var(--sage);border-color:var(--sagel);font-weight:800}
+/* ===== Course list ===== */
+.lhead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.lhead h1{margin:0}
+.sfilter{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.sfilter a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--sagel);color:var(--primary);font-weight:700;text-decoration:none}
+.sfilter a[aria-current]{background:var(--primary);border-color:var(--primary);color:#fff}.sfilter a[aria-current]::after{content:"\2713"}
+.sfilter .n{font-weight:600;opacity:.85}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--muted);font-weight:700;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}
+td a.t{font-weight:800;color:var(--ink);display:inline-flex;align-items:center;min-height:32px}td .slug{display:block;font:13px "JetBrains Mono",monospace;color:var(--muted)}
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:700;border:1px solid}
+.st::before{font-size:12px}.st.pub{background:var(--sage);border-color:var(--sagel)}.st.pub::before{content:"\25CF"}
+.st.draft{background:var(--sand);border-color:var(--sandl)}.st.draft::before{content:"\25CB"}
+.st.arch{background:var(--haze);border-color:var(--line);color:var(--muted)}.st.arch::before{content:"\25A1"}
+@media(max-width:767px){
+ table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tr{border-bottom:1px solid var(--line);padding:10px 0}tr:last-child{border-bottom:0}td{border:0;padding:3px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ td[data-l]::before{content:attr(data-l) ":";font-size:14px;color:var(--muted);font-weight:700;min-width:84px}td:first-child{display:block}}
+/* ===== Form ===== */
+.fwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+.fmain{display:grid;gap:22px}.fside{display:grid;gap:16px;position:sticky;top:16px}.fside .box{padding:20px}
+.field{display:grid;gap:4px;margin-bottom:18px}.field:last-child{margin-bottom:0}
+label,.lbl{font-weight:700}.hint{font-size:15px;color:var(--muted)}
+input[type=text],textarea,select{width:100%;border:1px solid var(--muted);border-radius:10px;background:#fff;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:110px}
+input[readonly]{background:var(--haze);color:var(--muted)}
+.slugrow{display:flex;align-items:center;border:1px solid var(--muted);border-radius:10px;background:#fff;overflow:hidden}
+.slugrow:focus-within{outline:3px solid var(--primary);outline-offset:2px}
+.slugrow span{flex:none;padding:0 0 0 12px;color:var(--muted);font:15px "JetBrains Mono",monospace;white-space:nowrap}
+.slugrow input{border:0!important;outline:none;font-family:"JetBrains Mono",monospace;padding-left:2px}
+.slugrow.ro{background:var(--haze)}
+.err{color:var(--flash);font-weight:700;font-size:15px;display:flex;gap:6px;align-items:flex-start}.err::before{content:"!";display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--flash);color:#fff;font-size:13px;margin-top:2px}
+[aria-invalid=true],.slugrow:has([aria-invalid=true]){border-color:var(--flash)!important;border-width:2px!important}
+fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}
+.radios{display:flex;flex-wrap:wrap;gap:8px}.radios label{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--muted);border-radius:999px;font-weight:600;cursor:pointer;background:#fff}
+.radios label:has(:checked){background:var(--sage);border-color:var(--primary);font-weight:800}.radios input{accent-color:var(--primary);width:18px;height:18px;margin:0}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.covers label{position:relative;display:grid;gap:4px;border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;font-weight:600;font-size:15px;padding-bottom:8px;text-align:center}
+.covers .cv{display:block;width:100%;height:76px}.covers input{position:absolute;opacity:0}
+.covers label:has(:checked){border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}.covers label:has(:checked)::after{content:"\2713";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:15px}
+.covers label:has(:focus-visible){outline:3px solid var(--primary);outline-offset:2px}
+.objs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}.objs li{display:flex;gap:8px;align-items:flex-start}.objs .num{flex:none;width:28px;min-height:44px;display:grid;place-items:center;font-weight:800;color:var(--muted)}
+.objs .oin{flex:1;display:grid;gap:4px}.objs button{flex:none}
+.chips{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{display:inline-flex;align-items:center;gap:2px;border-radius:999px;background:var(--sage);border:1px solid var(--sagel);padding-left:14px;font-weight:700;color:var(--primary)}
+.chips button{min-height:40px;min-width:40px;padding:0;border:0;background:none;border-radius:999px;font-size:20px;line-height:1;color:var(--primary)}
+.addrow{display:flex;gap:8px}.addrow input{flex:1}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}.checks li{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.checks li::before{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:2px}
+.checks li.ok::before{content:"\2713";background:var(--primary);color:#fff}.checks li.no::before{content:"";border:2px solid var(--muted)}
+.checks li.ok{color:var(--muted)}
+.acts{display:grid;gap:8px;margin-top:14px}.acts button{width:100%}
+.pre{list-style:none;margin:0;padding:0}.pre li+li{border-top:1px solid var(--line)}
+.pre label{display:flex;gap:10px;align-items:center;min-height:48px;font-weight:600;cursor:pointer}.pre input{width:20px;height:20px;accent-color:var(--primary);flex:none}
+.pre .st{margin-left:auto;font-size:13px}
+.omods{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}
+.omod{border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:12px 14px}
+.omod.dim{opacity:.5}
+.ohead{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.ohead .mnum{font:700 13px Mulish,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;width:100%}
+.ohead .oti{flex:1 1 220px;display:grid;gap:2px}.ohead .oti label{font-size:14px}
+.omod .odesc{display:grid;gap:2px;margin:8px 0 10px}.omod .odesc label{font-size:14px}
+.handle{display:inline-grid;place-items:center;width:28px;min-height:44px;color:var(--muted);cursor:grab;flex:none}
+.oles{list-style:none;margin:0 0 10px;padding:0;border-top:1px solid var(--line)}
+.oles>li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.oles .lt{flex:1 1 200px;display:grid}.oles .lt a{font-weight:800;color:var(--ink);min-height:32px;display:inline-flex;align-items:center}.oles .lt small{color:var(--muted);font-size:14px}
+.oles .empty{color:var(--muted);font-size:15px;padding:10px 0}
+.mv{position:relative}.mv ul{position:absolute;right:0;top:calc(100% + 4px);z-index:5;list-style:none;margin:0;padding:6px;background:var(--card);border:1px solid var(--sandl);border-radius:12px;box-shadow:0 8px 24px #2f261d30;min-width:220px}
+.mv ul button{width:100%;text-align:left;border:0;background:none;font-weight:600}.mv ul button:hover{background:var(--sage)}
+.smallbtn{min-height:44px;padding:4px 12px;font-size:15px;border-color:var(--line)}
+.count{font-size:14px;color:var(--muted);justify-self:end}
+dialog{width:min(480px,calc(100vw - 24px));border:1px solid var(--sandl);border-radius:18px;background:var(--card);color:var(--ink);padding:24px;box-shadow:0 18px 50px #2f261d40}dialog::backdrop{background:#2f261d80}
+dialog form{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;justify-self:start}
+.saved{font-size:15px;color:var(--muted)}
+@media(max-width:1000px){.fwrap{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:900px){.fwrap{grid-template-columns:minmax(0,1fr)}.fside{position:static;order:-1}}
+@media(max-width:400px){.top .wm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(max-width:520px){.top .logo{margin-right:auto}.top .anav{order:3;flex-basis:100%}.anav a{padding:0 10px}.addrow{flex-wrap:wrap}.addrow button{width:100%}}
+</style>
+</head>
+<body>
+<div class="view" role="group" aria-label="Mockup screens, not part of the site">Mockup screens: <button data-s="list">Course list</button><button data-s="empty">List, no courses</button><button data-s="new">New course</button><button data-s="edit">Edit a published course</button></div>
+<header class="top">
+  <a class="logo" href="#" data-s="list"><svg viewBox="0 0 552 590" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#5a4232" stroke-width="30"><path d="M25 241 275 18l250 223"/><path d="M84 196v282h382V196"/><path d="M406 52h66v118l-66-58z" fill="#5a4232"/><path d="M204 264l-54 54 54 55M346 264l54 54-54 55" stroke-width="22"/><path d="M39 568h472"/></g><path d="M80 520h390" stroke="#b76f4c" stroke-width="31"/><g stroke="#5f7048" stroke-width="10"><path d="M269 250v118q0 20-20 20h-8M293 358v28q0 18-16 20-15 3-15 18"/><circle cx="232" cy="389" r="10"/><circle cx="293" cy="345" r="10"/><circle cx="262" cy="434" r="10"/></g><path d="M264 256c-10-46 18-66 46-76 22-8 36-22 43-40 6 60-10 118-70 120 2-30 14-50 34-68-26 14-42 34-46 64z" fill="#5f7048"/></svg><span class="wm">AbodeBase</span> <small>Admin</small></a>
+  <nav class="anav" aria-label="Admin"><ul><li><a href="#">Home</a></li><li><a href="#" data-s="list" aria-current="page">Courses</a></li></ul></nav>
+  <button type="button">Log out</button>
+</header>
+<main class="wrap" id="main">
+
+<!-- ===== Course list ===== -->
+<div id="s-list" class="wrap" style="padding:0">
+  <div class="lhead"><h1>Courses</h1><button class="go" data-s="new">New course</button></div>
+  <nav aria-label="Filter by status" id="sfil"></nav>
+  <section class="box" aria-labelledby="lcap" id="ltable"><h2 id="lcap" class="sr">Courses</h2>
+    <table><thead><tr><th scope="col">Course</th><th scope="col">Status</th><th scope="col">Area</th><th scope="col">Difficulty</th><th scope="col">Lessons</th><th scope="col">Updated</th></tr></thead><tbody id="rows"></tbody></table></section>
+  <section class="box sand" id="lempty" hidden><h2>No courses yet</h2><p>Start with one course. It stays a draft, hidden from visitors, until you publish it.</p><p><button class="go" data-s="new">Create your first course</button></p></section>
+  <section class="box notes"><p class="muted">Design notes for the admin course list, not part of the site</p><ul class="muted">
+    <li>Every course, newest change first, with its status shown by a word and a symbol, never color alone. The status filter links show how many courses each holds.</li>
+    <li>The title opens the edit page; its slug shows under it. On phones each row becomes a small stacked card with labels.</li>
+    <li>The admin header gets its own small menu: Home and Courses now, then Lessons and Articles as they are built. "Log out" stays in the header.</li>
+    <li>Paginated by the API from the start (20 a page), with page links once there are more than 20.</li>
+  </ul></section>
+</div>
+
+<!-- ===== Create and edit (one page) ===== -->
+<div id="s-form" hidden style="display:grid;gap:22px">
+  <a class="back" href="#" data-s="list"><span aria-hidden="true">&larr;</span> All courses</a>
+  <div class="lhead"><h1 id="ftitle">New course</h1><span class="saved" id="saved" role="status"></span></div>
+  <form class="fwrap" id="cform" novalidate>
+    <div class="fmain">
+      <section class="box" aria-labelledby="h-basics"><h2 id="h-basics">Basics</h2>
+        <div class="field"><label for="f-title">Title</label><span class="hint" id="f-title-h">Up to 120 characters.</span><input type="text" id="f-title" maxlength="120" aria-describedby="f-title-h"></div>
+        <div class="field"><label for="f-slug">Web address</label><span class="hint" id="f-slug-h">Lowercase letters, numbers and hyphens. Filled in from the title until you change it.</span>
+          <div class="slugrow" id="slugrow"><span aria-hidden="true">/courses/</span><input type="text" id="f-slug" maxlength="80" aria-describedby="f-slug-h" spellcheck="false" autocomplete="off"></div></div>
+        <div class="field"><label for="f-sum">One-line summary</label><span class="hint" id="f-sum-h">Shown under the title and on the course card.</span><input type="text" id="f-sum" maxlength="160" aria-describedby="f-sum-h f-sum-c"><span class="count" id="f-sum-c" aria-live="polite"></span></div>
+      </section>
+      <section class="box" aria-labelledby="h-org"><h2 id="h-org">Where it belongs</h2>
+        <div class="field"><label for="f-area">Area</label><select id="f-area"><option value="">Choose an area</option><option>Front End</option><option>Back End</option><option>Databases</option><option>Mobile</option><option>Software Engineering</option><option>Security</option><option>DevOps &amp; Tools</option></select></div>
+        <fieldset id="f-diff"><legend>Difficulty</legend><div class="radios"><label><input type="radio" name="diff" value="Beginner">Beginner</label><label><input type="radio" name="diff" value="Intermediate">Intermediate</label><label><input type="radio" name="diff" value="Advanced">Advanced</label></div></fieldset>
+        <div class="field" style="margin-bottom:0"><span class="lbl" id="f-top-l">Languages and tools</span><span class="hint" id="f-top-h">Up to 5. Start typing to reuse one that already exists, so "Javascript" and "JavaScript" don't both appear.</span>
+          <ul class="chips" id="chips" aria-labelledby="f-top-l"></ul>
+          <div class="addrow"><label for="f-top" class="sr">Add a language or tool</label><input type="text" id="f-top" list="toplist" maxlength="40" aria-describedby="f-top-h"><button type="button" id="addtop">Add</button></div>
+          <datalist id="toplist"></datalist><span id="toplive" class="sr" aria-live="polite"></span></div>
+      </section>
+      <section class="box" aria-labelledby="h-cover"><h2 id="h-cover">Cover</h2>
+        <fieldset id="f-cover" style="margin:0"><legend class="sr">Cover drawing</legend><p class="hint">Abstract drawings kept in the site's code. Pick the one that best hints at the subject.</p><div class="covers" id="covers"></div></fieldset></section>
+      <section class="box" aria-labelledby="h-about"><h2 id="h-about">What readers will learn</h2>
+        <div class="field"><label for="f-learn">You will learn to</label><span class="hint" id="f-learn-h">A short paragraph about what the course covers and what readers can do at the end.</span><textarea id="f-learn" maxlength="1000" aria-describedby="f-learn-h"></textarea></div>
+        <div class="field" style="margin-bottom:0" id="f-objs-w"><span class="lbl" id="f-objs-l">Key objectives</span><span class="hint" id="f-objs-h">At least one before publishing, up to 20. One concrete skill each, such as "Store passwords safely with BCrypt".</span>
+          <ol class="objs" id="objs" aria-labelledby="f-objs-l"></ol><button type="button" id="addobj">Add objective</button><span id="objlive" class="sr" aria-live="polite"></span></div>
+      </section>
+      <section class="box" aria-labelledby="h-out" id="outline"><h2 id="h-out">Course outline</h2>
+        <p class="hint">Modules group the lessons. A lesson can sit in several courses, so editing it changes it everywhere it is used. Changes here save as you make them.</p>
+        <div class="box sand" id="outnew" hidden><p>Save the course as a draft first, then add its modules and lessons here.</p></div>
+        <ol class="omods" id="omods"></ol>
+        <button type="button" id="addmod">Add module</button>
+        <span class="sr" id="outlive" aria-live="polite"></span></section>
+      <section class="box" aria-labelledby="h-pre"><h2 id="h-pre">Learn this first</h2>
+        <fieldset><legend>Courses to take first</legend><p class="hint">Drafts show as "Coming soon" on the course page until they are published.</p><ul class="pre" id="pre"></ul></fieldset>
+        <div class="field"><label for="f-note">Anything else to know first</label><span class="hint" id="f-note-h">Optional. For skills with no course yet, such as "comfortable typing commands in a terminal".</span><input type="text" id="f-note" maxlength="200" aria-describedby="f-note-h"></div>
+      </section>
+    </div>
+    <aside class="fside" aria-label="Publishing">
+      <section class="box"><h2 style="font-size:20px">Status</h2><p><span class="st draft" id="fstatus">Draft</span></p><p class="hint" id="fstext">Hidden from visitors until you publish it.</p>
+        <h3 style="margin-top:16px;font-size:17px;font-family:Mulish,sans-serif;font-weight:800">Ready to publish?</h3><ul class="checks" id="checks"></ul>
+        <p class="err" id="ferr" role="alert" hidden></p>
+        <div class="acts" id="acts"></div></section>
+      <section class="box sage" id="fused" hidden><h2 style="font-size:20px">On the site</h2><p><a href="#">/courses/spring-boot-fundamentals</a></p><p class="hint">Changes you save show on the public page within a few minutes.</p></section>
+    </aside>
+  </form>
+  <section class="box notes"><p class="muted">Design notes for creating and editing a course, not part of the site</p><ul class="muted">
+    <li>One page for both: empty for a new course, filled in to edit. "Save draft" never publishes; errors appear under their fields and focus moves to the first one.</li>
+    <li>The "Ready to publish?" list ticks itself off as you type. Publish checks it again in the API; a draft can be saved with anything missing except the title.</li>
+    <li>The web address fills in from the title until you edit it, and is checked for clashes when you save. Once published it is locked, so links never break; unpublishing unlocks it.</li>
+    <li>Languages and tools use one shared list (also used later by articles and lessons). Typing suggests existing ones; each pill has a remove button named after it.</li>
+    <li>Objectives keep the order they were added in. Reordering by drag and drop arrives with the lesson editor's drag and drop library.</li>
+    <li>A published course offers Save changes, Unpublish (back to draft) and Archive, each confirmed first. An archived course can be restored to a draft. Nothing is deleted here.</li>
+    <li>On tablets and phones the Status box moves above the form.</li>
+    <li>Course outline (built in milestone 5): modules hold lessons. Add a module, rename it or give it a one-line description; "Add lesson" opens a list of existing lessons to place, showing where each is already used, or "Write a new lesson", which creates a draft lesson placed here and opens the editor.</li>
+    <li>Modules and lessons reorder by drag and drop (the handle), with a "Move" menu as the keyboard alternative: up, down, or to another module. Each move is announced ("Moved to position 2 in Security") and saved by the API, which checks the new order.</li>
+    <li>"Remove" takes a lesson out of this module only; the lesson itself stays in the lesson library. Removing a module asks first if it still has lessons. Draft lessons show their status here and stay hidden from visitors until published.</li>
+    <li>A new course has no outline until it is saved once, because modules belong to a saved course.</li>
+  </ul></section>
+</div>
+</main>
+
+<dialog id="pick" aria-labelledby="pkt"><h2 id="pkt">Add lessons to <span id="pkm"></span></h2>
+  <div class="field"><label for="pkq">Find a lesson</label><input type="text" id="pkq" autocomplete="off"></div>
+  <fieldset style="margin:0"><legend class="sr">Lessons</legend><ul class="pre" id="pkl"></ul></fieldset>
+  <p class="hint" id="pknone" hidden>No lessons match. Try another word, or write a new one.</p>
+  <form method="dialog"><button value="new" class="go alt">Write a new lesson</button><button value="cancel">Cancel</button><button value="ok" class="go">Add selected</button></form></dialog>
+<dialog id="confirm" aria-labelledby="cft"><h2 id="cft"></h2><p id="cfb"></p><form method="dialog"><button value="cancel">Cancel</button><button class="go" value="ok" id="cfok"></button></form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const P={'java': '<svg class="cv" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gjava" x2="1" y2="1"><stop stop-color="#e9d3b6"/><stop offset="1" stop-color="#d5b48a"/></linearGradient><filter id="cb"><feGaussianBlur stdDeviation="4.500"/></filter></defs><path fill="url(#gjava)" d="M0 0h400v230H0z"/><path fill="#c08a63" d="M88 230V190a112 112 0 0 1 224 0V230z"/><path fill="#dfb993" d="M116 230V162a84 84 0 0 1 168 0V230z"/><path fill="#a2603f" d="M144 230V134a56 56 0 0 1 112 0V230z"/><path fill="#f5e6d0" d="M172 230V106a28 28 0 0 1 56 0V230z"/><path d="M70-10h90L60 240h-90zM200-10h90L190 240h-90z" fill="#fff8ea" opacity=".16"/><g filter="url(#cb)" opacity=".17"><path d="M420 -30Q330 50 250 150" stroke="#5d452c" stroke-width="3.4" fill="none" stroke-linecap="round"/><path fill="#5d452c" d="M384 3Q378 26 390 55Q396 24 384 3z"/><path fill="#5d452c" d="M384 3Q364 -9 332 -5Q361 8 384 3z"/><path fill="#5d452c" d="M372 15Q365 39 376 71Q383 38 372 15z"/><path fill="#5d452c" d="M372 15Q349 4 316 9Q347 22 372 15z"/><path fill="#5d452c" d="M359 28Q352 53 363 87Q370 52 359 28z"/><path fill="#5d452c" d="M359 28Q335 17 300 24Q334 35 359 28z"/><path fill="#5d452c" d="M346 40Q339 67 349 103Q356 66 346 40z"/><path fill="#5d452c" d="M346 40Q320 31 284 40Q320 49 346 40z"/><path fill="#5d452c" d="M334 53Q325 81 335 119Q343 81 334 53z"/><path fill="#5d452c" d="M334 53Q306 46 268 56Q307 64 334 53z"/><path fill="#5d452c" d="M322 67Q313 92 321 128Q331 92 322 67z"/><path fill="#5d452c" d="M322 67Q295 60 261 72Q297 78 322 67z"/><path fill="#5d452c" d="M310 80Q300 103 308 136Q318 104 310 80z"/><path fill="#5d452c" d="M310 80Q285 74 254 88Q287 92 310 80z"/><path fill="#5d452c" d="M297 94Q287 114 295 144Q305 115 297 94z"/><path fill="#5d452c" d="M297 94Q275 89 247 103Q278 106 297 94z"/><path fill="#5d452c" d="M285 107Q275 126 282 153Q293 127 285 107z"/><path fill="#5d452c" d="M285 107Q265 103 241 118Q269 120 285 107z"/><path fill="#5d452c" d="M273 121Q263 137 269 161Q281 139 273 121z"/><path fill="#5d452c" d="M273 121Q255 117 235 132Q260 135 273 121z"/><path fill="#5d452c" d="M262 136Q251 149 257 170Q269 151 262 136z"/><path fill="#5d452c" d="M262 136Q245 132 229 147Q251 149 262 136z"/><path fill="#5d452c" d="M250 150Q239 161 246 179Q257 164 250 150z"/><path fill="#5d452c" d="M250 150Q235 146 222 161Q242 163 250 150z"/></g></svg>', 'react': '<svg class="cv" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="greact" x2="1" y2="1"><stop stop-color="#c9d5c9"/><stop offset="1" stop-color="#a5bab0"/></linearGradient><filter id="cb"><feGaussianBlur stdDeviation="4.500"/></filter></defs><path fill="url(#greact)" d="M0 0h400v230H0z"/><rect x="92" y="34" width="216" height="162" rx="22" fill="#56766c"/><rect x="110" y="52" width="86" height="126" rx="14" fill="#f6efe0"/><rect x="208" y="52" width="82" height="56" rx="14" fill="#a2603f"/><rect x="208" y="120" width="82" height="58" rx="14" fill="#b9cbc0"/><path d="M70-10h90L60 240h-90zM200-10h90L190 240h-90z" fill="#fff8ea" opacity=".16"/><g filter="url(#cb)" opacity=".17"><path d="M420 -30Q330 50 250 150" stroke="#5d452c" stroke-width="3.4" fill="none" stroke-linecap="round"/><path fill="#5d452c" d="M384 3Q378 26 390 55Q396 24 384 3z"/><path fill="#5d452c" d="M384 3Q364 -9 332 -5Q361 8 384 3z"/><path fill="#5d452c" d="M372 15Q365 39 376 71Q383 38 372 15z"/><path fill="#5d452c" d="M372 15Q349 4 316 9Q347 22 372 15z"/><path fill="#5d452c" d="M359 28Q352 53 363 87Q370 52 359 28z"/><path fill="#5d452c" d="M359 28Q335 17 300 24Q334 35 359 28z"/><path fill="#5d452c" d="M346 40Q339 67 349 103Q356 66 346 40z"/><path fill="#5d452c" d="M346 40Q320 31 284 40Q320 49 346 40z"/><path fill="#5d452c" d="M334 53Q325 81 335 119Q343 81 334 53z"/><path fill="#5d452c" d="M334 53Q306 46 268 56Q307 64 334 53z"/><path fill="#5d452c" d="M322 67Q313 92 321 128Q331 92 322 67z"/><path fill="#5d452c" d="M322 67Q295 60 261 72Q297 78 322 67z"/><path fill="#5d452c" d="M310 80Q300 103 308 136Q318 104 310 80z"/><path fill="#5d452c" d="M310 80Q285 74 254 88Q287 92 310 80z"/><path fill="#5d452c" d="M297 94Q287 114 295 144Q305 115 297 94z"/><path fill="#5d452c" d="M297 94Q275 89 247 103Q278 106 297 94z"/><path fill="#5d452c" d="M285 107Q275 126 282 153Q293 127 285 107z"/><path fill="#5d452c" d="M285 107Q265 103 241 118Q269 120 285 107z"/><path fill="#5d452c" d="M273 121Q263 137 269 161Q281 139 273 121z"/><path fill="#5d452c" d="M273 121Q255 117 235 132Q260 135 273 121z"/><path fill="#5d452c" d="M262 136Q251 149 257 170Q269 151 262 136z"/><path fill="#5d452c" d="M262 136Q245 132 229 147Q251 149 262 136z"/><path fill="#5d452c" d="M250 150Q239 161 246 179Q257 164 250 150z"/><path fill="#5d452c" d="M250 150Q235 146 222 161Q242 163 250 150z"/></g></svg>', 'sql': '<svg class="cv" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gsql" x2="1" y2="1"><stop stop-color="#d5dac0"/><stop offset="1" stop-color="#b1bb96"/></linearGradient><filter id="cb"><feGaussianBlur stdDeviation="4.500"/></filter></defs><path fill="url(#gsql)" d="M0 0h400v230H0z"/><rect x="88" y="32" width="70" height="36" rx="9" fill="#4d5d3c"/><rect x="165" y="32" width="70" height="36" rx="9" fill="#4d5d3c"/><rect x="242" y="32" width="70" height="36" rx="9" fill="#4d5d3c"/><rect x="88" y="75" width="70" height="36" rx="9" fill="#8b9a72"/><rect x="165" y="75" width="70" height="36" rx="9" fill="#f5edda"/><rect x="242" y="75" width="70" height="36" rx="9" fill="#8b9a72"/><rect x="88" y="118" width="70" height="36" rx="9" fill="#8b9a72"/><rect x="165" y="118" width="70" height="36" rx="9" fill="#a2603f"/><rect x="242" y="118" width="70" height="36" rx="9" fill="#8b9a72"/><rect x="88" y="161" width="70" height="36" rx="9" fill="#8b9a72"/><rect x="165" y="161" width="70" height="36" rx="9" fill="#f5edda"/><rect x="242" y="161" width="70" height="36" rx="9" fill="#8b9a72"/><path d="M70-10h90L60 240h-90zM200-10h90L190 240h-90z" fill="#fff8ea" opacity=".16"/><g filter="url(#cb)" opacity=".17"><path d="M420 -30Q330 50 250 150" stroke="#5d452c" stroke-width="3.4" fill="none" stroke-linecap="round"/><path fill="#5d452c" d="M384 3Q378 26 390 55Q396 24 384 3z"/><path fill="#5d452c" d="M384 3Q364 -9 332 -5Q361 8 384 3z"/><path fill="#5d452c" d="M372 15Q365 39 376 71Q383 38 372 15z"/><path fill="#5d452c" d="M372 15Q349 4 316 9Q347 22 372 15z"/><path fill="#5d452c" d="M359 28Q352 53 363 87Q370 52 359 28z"/><path fill="#5d452c" d="M359 28Q335 17 300 24Q334 35 359 28z"/><path fill="#5d452c" d="M346 40Q339 67 349 103Q356 66 346 40z"/><path fill="#5d452c" d="M346 40Q320 31 284 40Q320 49 346 40z"/><path fill="#5d452c" d="M334 53Q325 81 335 119Q343 81 334 53z"/><path fill="#5d452c" d="M334 53Q306 46 268 56Q307 64 334 53z"/><path fill="#5d452c" d="M322 67Q313 92 321 128Q331 92 322 67z"/><path fill="#5d452c" d="M322 67Q295 60 261 72Q297 78 322 67z"/><path fill="#5d452c" d="M310 80Q300 103 308 136Q318 104 310 80z"/><path fill="#5d452c" d="M310 80Q285 74 254 88Q287 92 310 80z"/><path fill="#5d452c" d="M297 94Q287 114 295 144Q305 115 297 94z"/><path fill="#5d452c" d="M297 94Q275 89 247 103Q278 106 297 94z"/><path fill="#5d452c" d="M285 107Q275 126 282 153Q293 127 285 107z"/><path fill="#5d452c" d="M285 107Q265 103 241 118Q269 120 285 107z"/><path fill="#5d452c" d="M273 121Q263 137 269 161Q281 139 273 121z"/><path fill="#5d452c" d="M273 121Q255 117 235 132Q260 135 273 121z"/><path fill="#5d452c" d="M262 136Q251 149 257 170Q269 151 262 136z"/><path fill="#5d452c" d="M262 136Q245 132 229 147Q251 149 262 136z"/><path fill="#5d452c" d="M250 150Q239 161 246 179Q257 164 250 150z"/><path fill="#5d452c" d="M250 150Q235 146 222 161Q242 163 250 150z"/></g></svg>', 'py': '<svg class="cv" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gpy" x2="1" y2="1"><stop stop-color="#ebcfbb"/><stop offset="1" stop-color="#d5a588"/></linearGradient><filter id="cb"><feGaussianBlur stdDeviation="4.500"/></filter></defs><path fill="url(#gpy)" d="M0 0h400v230H0z"/><rect x="92" y="36" width="150" height="22" rx="11" fill="#97523a"/><rect x="126" y="70" width="180" height="22" rx="11" fill="#f7ead8"/><rect x="126" y="104" width="120" height="22" rx="11" fill="#c08a63"/><rect x="160" y="138" width="146" height="22" rx="11" fill="#f7ead8"/><rect x="92" y="172" width="96" height="22" rx="11" fill="#97523a"/><path d="M70-10h90L60 240h-90zM200-10h90L190 240h-90z" fill="#fff8ea" opacity=".16"/><g filter="url(#cb)" opacity=".17"><path d="M420 -30Q330 50 250 150" stroke="#5d452c" stroke-width="3.4" fill="none" stroke-linecap="round"/><path fill="#5d452c" d="M384 3Q378 26 390 55Q396 24 384 3z"/><path fill="#5d452c" d="M384 3Q364 -9 332 -5Q361 8 384 3z"/><path fill="#5d452c" d="M372 15Q365 39 376 71Q383 38 372 15z"/><path fill="#5d452c" d="M372 15Q349 4 316 9Q347 22 372 15z"/><path fill="#5d452c" d="M359 28Q352 53 363 87Q370 52 359 28z"/><path fill="#5d452c" d="M359 28Q335 17 300 24Q334 35 359 28z"/><path fill="#5d452c" d="M346 40Q339 67 349 103Q356 66 346 40z"/><path fill="#5d452c" d="M346 40Q320 31 284 40Q320 49 346 40z"/><path fill="#5d452c" d="M334 53Q325 81 335 119Q343 81 334 53z"/><path fill="#5d452c" d="M334 53Q306 46 268 56Q307 64 334 53z"/><path fill="#5d452c" d="M322 67Q313 92 321 128Q331 92 322 67z"/><path fill="#5d452c" d="M322 67Q295 60 261 72Q297 78 322 67z"/><path fill="#5d452c" d="M310 80Q300 103 308 136Q318 104 310 80z"/><path fill="#5d452c" d="M310 80Q285 74 254 88Q287 92 310 80z"/><path fill="#5d452c" d="M297 94Q287 114 295 144Q305 115 297 94z"/><path fill="#5d452c" d="M297 94Q275 89 247 103Q278 106 297 94z"/><path fill="#5d452c" d="M285 107Q275 126 282 153Q293 127 285 107z"/><path fill="#5d452c" d="M285 107Q265 103 241 118Q269 120 285 107z"/><path fill="#5d452c" d="M273 121Q263 137 269 161Q281 139 273 121z"/><path fill="#5d452c" d="M273 121Q255 117 235 132Q260 135 273 121z"/><path fill="#5d452c" d="M262 136Q251 149 257 170Q269 151 262 136z"/><path fill="#5d452c" d="M262 136Q245 132 229 147Q251 149 262 136z"/><path fill="#5d452c" d="M250 150Q239 161 246 179Q257 164 250 150z"/><path fill="#5d452c" d="M250 150Q235 146 222 161Q242 163 250 150z"/></g></svg>'};
+const NAMES={java:'Arches',react:'Panels',sql:'Grid',py:'Lines'};
+const C=[['Spring Boot Fundamentals','spring-boot-fundamentals','pub','Back End','Intermediate',12,'Dec 20, 2026'],
+ ['JavaScript Essentials','javascript-essentials','pub','Front End','Beginner',0,'Dec 19, 2026'],
+ ['Docker for Developers','docker-for-developers','draft','DevOps & Tools','Intermediate',0,'Dec 18, 2026'],
+ ['SQL for Beginners','sql-for-beginners','draft','Databases','Beginner',7,'Dec 17, 2026'],
+ ['Java Fundamentals','java-fundamentals','pub','Back End','Beginner',11,'Dec 15, 2026'],
+ ['HTML and CSS','html-and-css','pub','Front End','Beginner',10,'Dec 12, 2026'],
+ ['jQuery Basics','jquery-basics','arch','Front End','Beginner',6,'Nov 30, 2026']];
+const SN={pub:'Published',draft:'Draft',arch:'Archived'};
+let filt='';
+const list=()=>{const n=k=>C.filter(c=>!k||c[2]===k).length;
+ $('sfil').innerHTML=`<ul class="sfilter">${[['','All'],['pub','Published'],['draft','Draft'],['arch','Archived']].map(([k,t])=>`<li><a href="#" data-f="${k}"${filt===k?' aria-current="page"':''}>${t} <span class="n">${n(k)}</span></a></li>`).join('')}</ul>`;
+ $('rows').innerHTML=C.filter(c=>!filt||c[2]===filt).map(([t,s,st,a,d,l,u])=>`<tr><td><a class="t" href="#" data-s="edit">${t}</a><span class="slug">/courses/${s}</span></td><td data-l="Status"><span class="st ${st}">${SN[st]}</span></td><td data-l="Area">${a}</td><td data-l="Difficulty">${d}</td><td data-l="Lessons">${l}</td><td data-l="Updated">${u}</td></tr>`).join('');
+ document.querySelectorAll('[data-f]').forEach(x=>x.onclick=e=>{e.preventDefault();filt=x.dataset.f;list();document.querySelector(`[data-f="${filt}"]`).focus()});bind()};
+// ===== Form =====
+const OTHER=[['Java Fundamentals','pub'],['SQL for Beginners','draft'],['HTML and CSS','pub'],['JavaScript Essentials','pub'],['Docker for Developers','draft']];
+const TOPS=['CSS','Docker','HTML','HTTP','Java','JavaScript','MySQL','React','Spring Boot','SQL'];
+$('toplist').innerHTML=TOPS.map(t=>`<option value="${t}">`).join('');
+$('covers').innerHTML=Object.keys(P).map(k=>`<label><input type="radio" name="cover" value="${k}">${P[k]}<span>${NAMES[k]}</span></label>`).join('');
+$('pre').innerHTML=OTHER.map(([t,s],i)=>`<li><label><input type="checkbox" value="${t}">${t}<span class="st ${s}">${SN[s]}</span></label></li>`).join('');
+let tops=[],objs=[],slugEdited=false,status='draft';
+const slugify=t=>t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+const chips=()=>{$('chips').innerHTML=tops.map((t,i)=>`<li>${t}<button type="button" aria-label="Remove ${t}" data-rt="${i}">&times;</button></li>`).join('');
+ $('chips').hidden=!tops.length;$('f-top').disabled=$('addtop').disabled=tops.length>=5;
+ $('chips').querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{const t=tops[b.dataset.rt];tops.splice(b.dataset.rt,1);chips();$('toplive').textContent=t+' removed';$('f-top').focus()})};
+const addTop=()=>{const i=$('f-top');let v=i.value.trim();if(!v)return;const ex=TOPS.find(t=>t.toLowerCase()===v.toLowerCase());if(ex)v=ex;
+ if(!tops.some(t=>t.toLowerCase()===v.toLowerCase()))tops.push(v);i.value='';chips();$('toplive').textContent=v+' added'+(tops.length>=5?'. That is the limit of 5.':'');if(tops.length<5)i.focus();else $('addtop').focus()};
+$('addtop').onclick=addTop;$('f-top').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTop()}};
+const objList=()=>{$('objs').innerHTML=objs.map((o,i)=>`<li><span class="num" aria-hidden="true">${i+1}.</span><div class="oin"><label for="ob${i}" class="sr">Objective ${i+1}</label><input type="text" id="ob${i}" maxlength="160" value="${o.replace(/"/g,'&quot;')}"></div><button type="button" data-ro="${i}" aria-label="Remove objective ${i+1}">Remove</button></li>`).join('');
+ $('addobj').disabled=objs.length>=20;
+ $('objs').querySelectorAll('input').forEach((x,i)=>x.oninput=()=>{objs[i]=x.value;checks()});
+ $('objs').querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>{objs.splice(+b.dataset.ro,1);objList();checks();$('objlive').textContent='Objective removed';(objs.length?$('ob'+Math.min(+b.dataset.ro,objs.length-1)):$('addobj')).focus()})};
+$('addobj').onclick=()=>{objs.push('');objList();checks();$('ob'+(objs.length-1)).focus()};
+const val={title:()=>$('f-title').value.trim(),sum:()=>$('f-sum').value.trim(),area:()=>$('f-area').value,diff:()=>document.querySelector('[name=diff]:checked')?.value,cover:()=>document.querySelector('[name=cover]:checked')?.value,learn:()=>$('f-learn').value.trim(),objs:()=>objs.filter(o=>o.trim()).length};
+const NEEDS=[['title','A title','f-title','Enter a title.'],['sum','A one-line summary','f-sum','Write a one-line summary.'],['area','An area','f-area','Choose an area.'],['diff','A difficulty','f-diff','Choose a difficulty.'],['cover','A cover','f-cover','Choose a cover.'],['learn','"You will learn to"','f-learn','Write what readers will learn.'],['objs','At least one key objective','f-objs-w','Add at least one key objective.']];
+const checks=()=>{$('checks').innerHTML=NEEDS.map(([k,t])=>{const ok=!!val[k]();return`<li class="${ok?'ok':'no'}">${t}<span class="sr">${ok?', done':', missing'}</span></li>`}).join('');
+ $('f-sum-c').textContent=$('f-sum').value.length+' of 160'};
+const clearErr=()=>{document.querySelectorAll('.fmain .err').forEach(e=>e.remove());document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));$('ferr').hidden=true};
+const showErr=(id,msg)=>{const w=$(id),f=w.matches('input,select,textarea')?w:w.querySelector('input,select,textarea');const p=document.createElement('p');p.className='err';p.id=id+'-e';p.textContent=msg;
+ if(w.matches('input,select,textarea')){(w.closest('.slugrow')||w).after(p);w.setAttribute('aria-invalid','true');w.setAttribute('aria-describedby',(w.getAttribute('aria-describedby')||'').replace(' '+id+'-e','')+' '+id+'-e')}else{w.append(p);if(f&&w.id!=='f-objs-w')f.setAttribute('aria-describedby',id+'-e')}return f};
+const tryAct=a=>{clearErr();const missing=a==='publish'?NEEDS.filter(([k])=>!val[k]()):(!val.title()?[NEEDS[0]]:[]);
+ if(a!=='publish'&&!/^[a-z0-9]+(-[a-z0-9]+)*$/.test($('f-slug').value)&&$('f-slug').value)missing.push(['slug','','f-slug','Use only lowercase letters, numbers and single hyphens.']);
+ if(missing.length){let first;missing.forEach(([,, id,m])=>{const f=showErr(id,m);first=first||f});$('ferr').textContent=a==='publish'?`Fix ${missing.length===1?'1 thing':missing.length+' things'} before publishing.`:'Fix the highlighted field before saving.';$('ferr').hidden=false;(first||$('addobj')).focus();return}
+ if(a==='publish'){status='pub';setStatus();$('saved').textContent='Published. Visitors can see it within a few minutes.'}
+ else $('saved').textContent='Draft saved at 10:42';};
+const ask=(t,b,ok,fn)=>{$('cft').textContent=t;$('cfb').textContent=b;$('cfok').textContent=ok;const d=$('confirm');d.returnValue='';d.showModal();d.onclose=()=>{if(d.returnValue==='ok')fn()}};
+const setStatus=()=>{const s=$('fstatus');s.className='st '+status;s.textContent=SN[status];
+ $('fstext').textContent={draft:'Hidden from visitors until you publish it.',pub:'Visitors can read it. Saved changes show within a few minutes.',arch:'Hidden from visitors and from the course list.'}[status];
+ const ro=status==='pub';$('f-slug').readOnly=ro;$('slugrow').classList.toggle('ro',ro);$('f-slug-h').textContent=ro?'Locked because the course is published, so links to it keep working. Unpublish it to change this.':'Lowercase letters, numbers and hyphens. Filled in from the title until you change it.';
+ $('fused').hidden=!ro;
+ $('acts').innerHTML=status==='draft'?'<button type="button" class="go" data-a="publish">Publish</button><button type="button" class="go alt" data-a="save">Save draft</button>'
+  :status==='pub'?'<button type="button" class="go" data-a="save">Save changes</button><button type="button" data-a="unpub">Unpublish</button><button type="button" class="warn" data-a="arch">Archive</button>'
+  :'<button type="button" class="go" data-a="restore">Restore to draft</button>';
+ $('acts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+  if(a==='unpub')return ask('Unpublish this course?','Visitors will no longer see it. It becomes a draft you can publish again.','Unpublish',()=>{status='draft';setStatus();$('saved').textContent='Unpublished. It is a draft again.';$('fstatus').focus()});
+  if(a==='arch')return ask('Archive this course?','It disappears from the site and the course list for visitors. You can restore it as a draft later.','Archive',()=>{status='arch';setStatus();$('saved').textContent='Archived.'});
+  if(a==='restore'){status='draft';setStatus();$('saved').textContent='Restored as a draft.';return}
+  tryAct(a)})};
+$('fstatus').tabIndex=-1;
+$('f-title').oninput=()=>{if(!slugEdited&&!$('f-slug').readOnly)$('f-slug').value=slugify($('f-title').value);checks()};
+$('f-slug').oninput=()=>{slugEdited=true};
+['f-sum','f-learn','f-area'].forEach(i=>$(i).addEventListener('input',checks));
+document.querySelectorAll('[name=diff],[name=cover]').forEach(r=>r.onchange=checks);
+$('cform').onsubmit=e=>e.preventDefault();
+const fill=edit=>{clearErr();$('saved').textContent='';$('ftitle').textContent=edit?'Edit course':'New course';
+ $('f-title').value=edit?'Spring Boot Fundamentals':'';$('f-slug').value=edit?'spring-boot-fundamentals':'';slugEdited=edit;
+ $('f-sum').value=edit?'Build a secure Java API, one small lesson at a time.':'';$('f-area').value=edit?'Back End':'';
+ document.querySelectorAll('[name=diff]').forEach(r=>r.checked=edit&&r.value==='Intermediate');document.querySelectorAll('[name=cover]').forEach(r=>r.checked=edit&&r.value==='java');
+ $('f-learn').value=edit?'Build the back end of a web application with Spring Boot: take requests from a website, check what people send, save it in a MySQL database and protect it behind a login.':'';
+ objs=edit?['Build REST endpoints that return clear JSON and errors','Validate input before it reaches the database','Store passwords safely with BCrypt']:[];tops=edit?['Java','Spring Boot','MySQL']:[];
+ document.querySelectorAll('#pre input').forEach(c=>c.checked=edit&&/Java Fund|SQL/.test(c.value));$('f-note').value=edit?'Comfortable typing commands in a terminal.':'';
+ status=edit?'pub':'draft';chips();objList();checks();setStatus();
+ mods=edit?[{t:'Getting started',d:'What an API is and how a request travels.',l:['What is an API?','How HTTP requests work','Create a project']},{t:'Building an API',d:'Controllers, services and the data they pass.',l:['Controllers','Services','DTOs and validation']},{t:'Security',d:'Let the right people in and keep the rest out.',l:['What is authentication?','Hashing passwords','Sessions and cookies']}]:[];
+ $('outnew').hidden=edit;$('omods').hidden=$('addmod').hidden=!edit;outline()};
+// ===== Course outline (mockup only) =====
+const LIB=[['What is an API?','pub',''],['How HTTP requests work','pub','Also in How the web works'],['Create a project','pub',''],['Controllers','pub',''],['Services','draft',''],['DTOs and validation','draft',''],['Hashing passwords','pub','Also in Web Security Basics'],['Sessions and cookies','pub',''],['What is authentication?','draft',''],['CSRF tokens explained','draft','Not placed anywhere'],['Rate limiting logins','draft','Not placed anywhere']];
+let mods=[];
+const say=t=>{$('outlive').textContent='';setTimeout(()=>$('outlive').textContent=t,30)};
+const outline=(focusSel)=>{$('omods').innerHTML=mods.map((m,i)=>`<li class="omod"><div class="ohead"><span class="mnum">Module ${i+1}</span><span class="handle" aria-hidden="true" title="Drag to reorder">⠇</span>
+  <div class="oti"><label for="mt${i}">Module title</label><input type="text" id="mt${i}" value="${m.t}" maxlength="120"></div>
+  <span class="mv"><button type="button" class="smallbtn" aria-expanded="false" data-mvm="${i}">Move<span class="sr"> module ${m.t}</span></button></span>
+  <button type="button" class="smallbtn" data-rmm="${i}">Remove<span class="sr"> module ${m.t}</span></button></div>
+  <div class="odesc"><label for="md${i}">One-line description</label><input type="text" id="md${i}" value="${m.d}" maxlength="160"></div>
+  <ul class="oles" aria-label="Lessons in ${m.t}">${m.l.length?m.l.map((n,j)=>{const L=LIB.find(x=>x[0]===n);return`<li><span class="handle" aria-hidden="true" title="Drag to reorder">⠇</span><span class="lt"><a href="#">${n}</a>${L[2]&&L[2]!=='Not placed anywhere'?`<small>${L[2]}</small>`:''}</span><span class="st ${L[1]}">${SN[L[1]]}</span>
+   <span class="mv"><button type="button" class="smallbtn" aria-expanded="false" data-mvl="${i}-${j}">Move<span class="sr"> ${n}</span></button></span><button type="button" class="smallbtn" data-rml="${i}-${j}">Remove<span class="sr"> ${n} from this module</span></button></li>`}).join(''):'<li class="empty">No lessons in this module yet.</li>'}</ul>
+  <button type="button" data-addl="${i}">Add lesson<span class="sr"> to ${m.t}</span></button></li>`).join('');
+ $('omods').querySelectorAll('[id^=mt]').forEach((x,i)=>x.onchange=()=>{mods[i].t=x.value;say('Module renamed')});
+ $('omods').querySelectorAll('[data-rmm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rmm,m=mods[i];const go=()=>{mods.splice(i,1);outline();say(`Module ${m.t} removed`);$('addmod').focus()};
+  m.l.length?ask(`Remove the module "${m.t}"?`,`Its ${m.l.length} lessons leave this course but stay in the lesson library.`,'Remove module',go):go()});
+ $('omods').querySelectorAll('[data-rml]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.rml.split('-').map(Number);const n=mods[i].l.splice(j,1)[0];outline(`[data-addl="${i}"]`);say(`${n} removed from ${mods[i].t}. It is still in the lesson library.`)});
+ const menu=(b,items)=>{const open=b.getAttribute('aria-expanded')==='true';document.querySelectorAll('.mv ul').forEach(u=>u.remove());document.querySelectorAll('.mv>button').forEach(x=>x.setAttribute('aria-expanded','false'));if(open)return;
+  const u=document.createElement('ul');u.innerHTML=items.map(([t],k)=>`<li><button type="button" data-k="${k}">${t}</button></li>`).join('');b.after(u);b.setAttribute('aria-expanded','true');
+  u.querySelectorAll('button').forEach(x=>x.onclick=()=>items[x.dataset.k][1]());u.querySelector('button').focus();
+  u.onkeydown=e=>{if(e.key==='Escape'){u.remove();b.setAttribute('aria-expanded','false');b.focus()}}};
+ $('omods').querySelectorAll('[data-mvm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mvm,it=[];const mv=to=>{const [m]=mods.splice(i,1);mods.splice(to,0,m);outline(`[data-mvm="${to}"]`);say(`${m.t} moved to position ${to+1} of ${mods.length}`)};
+  if(i>0)it.push(['Move up',()=>mv(i-1)]);if(i<mods.length-1)it.push(['Move down',()=>mv(i+1)]);if(it.length)menu(b,it)});
+ $('omods').querySelectorAll('[data-mvl]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.mvl.split('-').map(Number),l=mods[i].l,it=[];
+  const mv=(ti,tj)=>{const [n]=l.splice(j,1);mods[ti].l.splice(tj,0,n);outline(`[data-mvl="${ti}-${tj}"]`);say(`${n} moved to position ${tj+1} in ${mods[ti].t}`)};
+  if(j>0)it.push(['Move up',()=>mv(i,j-1)]);if(j<l.length-1)it.push(['Move down',()=>mv(i,j+1)]);
+  mods.forEach((m,k)=>{if(k!==i)it.push([`Move to ${m.t}`,()=>mv(k,m.l.length)])});menu(b,it)});
+ $('omods').querySelectorAll('[data-addl]').forEach(b=>b.onclick=()=>pick(+b.dataset.addl));
+ if(focusSel){const f=document.querySelector(focusSel);f&&f.focus()}};
+$('addmod').onclick=()=>{mods.push({t:'New module',d:'',l:[]});outline();say('Module added');const i=mods.length-1;$('mt'+i).focus();$('mt'+i).select()};
+const pick=i=>{const d=$('pick'),used=mods.flatMap(m=>m.l);$('pkm').textContent=mods[i].t;$('pkq').value='';
+ const draw=()=>{const q=$('pkq').value.toLowerCase();const items=LIB.filter(x=>!used.includes(x[0])&&x[0].toLowerCase().includes(q));
+  $('pkl').innerHTML=items.map(([n,st,w])=>`<li><label><input type="checkbox" value="${n}"><span style="display:grid">${n}${w?`<small class="hint">${w}</small>`:''}</span><span class="st ${st}">${SN[st]}</span></label></li>`).join('');$('pknone').hidden=!!items.length};
+ $('pkq').oninput=draw;draw();d.returnValue='';d.showModal();
+ d.onclose=()=>{if(d.returnValue==='ok'){const ch=[...$('pkl').querySelectorAll(':checked')].map(c=>c.value);mods[i].l.push(...ch);outline(`[data-addl="${i}"]`);if(ch.length)say(`${ch.length===1?ch[0]:ch.length+' lessons'} added to ${mods[i].t}`)}
+  else if(d.returnValue==='new'){mods[i].l.push('Rate limiting logins');outline();say('A new draft lesson was added. In the real site the lesson editor opens now.')}else document.querySelector(`[data-addl="${i}"]`).focus()}};
+// ===== Screens =====
+const show=s=>{document.querySelectorAll('[data-s]').forEach(b=>b.closest('.view')&&b.setAttribute('aria-pressed',b.dataset.s===s));
+ const form=s==='new'||s==='edit';$('s-list').hidden=form;$('s-form').hidden=!form;
+ if(!form){filt='';list();const e=s==='empty';$('ltable').hidden=$('sfil').hidden=e;$('lempty').hidden=!e}else fill(s==='edit');scrollTo(0,0)};
+const bind=()=>document.querySelectorAll('[data-s]').forEach(b=>{if(!b.closest('.view'))b.onclick=e=>{e.preventDefault();show(b.dataset.s)};else b.onclick=()=>show(b.dataset.s)});
+show('list');
+}
+</script>
+</body>
+</html>
