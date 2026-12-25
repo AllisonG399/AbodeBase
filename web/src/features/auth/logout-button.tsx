@@ -23,6 +23,9 @@ export function LogoutButton() {
     try {
       await logout();
       router.replace("/admin/login");
+      // The admin layout is not drawn again on its own; refresh it so the
+      // header drops the menu and this button.
+      router.refresh();
     } catch {
       setBusy(false);
       setError("We couldn't log you out. Please try again.");
