@@ -2,7 +2,7 @@ package com.abodebase.api.auth.validation;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
-import com.abodebase.api.auth.exception.BadRequestException;
+import com.abodebase.api.common.exception.BadRequestException;
 
 import java.io.IOException;
 import java.io.InputStream;

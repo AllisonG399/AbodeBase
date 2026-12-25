@@ -1,4 +1,4 @@
-package com.abodebase.api.auth.exception;
+package com.abodebase.api.common.exception;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +19,12 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.abodebase.api.common.service.ErrorReporter;
 
+/**
+ * Turns errors that any domain can raise into ProblemDetail replies (ADR-0008):
+ * bad requests, validation errors, and unexpected errors, which are reported to
+ * Sentry (ADR-0014). A domain's own errors are handled in its own advice, such
+ * as AuthExceptionHandler, which Spring asks first.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -40,63 +45,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             exception.getMessage()
-        );
-    }
-
-    // ============================================
-    // Login Rate Limit
-    // ============================================
-
-    @ExceptionHandler(LoginRateLimitException.class)
-    public ProblemDetail handleLoginRateLimit(
-        LoginRateLimitException exception
-    ) {
-        return ProblemDetail.forStatusAndDetail(
-            HttpStatus.TOO_MANY_REQUESTS,
-            exception.getMessage()
-        );
-    }
-
-    // ============================================
-    // Registration Rate Limit
-    // ============================================
-
-    @ExceptionHandler(RegistrationRateLimitException.class)
-    public ProblemDetail handleRegistrationRateLimit(
-        RegistrationRateLimitException exception
-    ) {
-        return ProblemDetail.forStatusAndDetail(
-            HttpStatus.TOO_MANY_REQUESTS,
-            exception.getMessage()
-        );
-    }
-
-    // ============================================
-    // Registration Closed
-    // ============================================
-
-    @ExceptionHandler(RegistrationClosedException.class)
-    public ProblemDetail handleRegistrationClosedException(
-        RegistrationClosedException exception
-    ) {
-        return ProblemDetail.forStatusAndDetail(
-            HttpStatus.FORBIDDEN,
-            exception.getMessage()
-        );
-    }
-
-    // ============================================
-    // Unauthorized
-    // ============================================  
-
-    @ExceptionHandler(AuthenticationException.class)
-    public ProblemDetail handleAuthenticationFailure(
-        AuthenticationException exception
-    ) {
-        // Same message for every cause, so it never reveals which accounts exist.
-        return ProblemDetail.forStatusAndDetail(
-            HttpStatus.UNAUTHORIZED,
-            "Incorrect username, email or password."
         );
     }
 

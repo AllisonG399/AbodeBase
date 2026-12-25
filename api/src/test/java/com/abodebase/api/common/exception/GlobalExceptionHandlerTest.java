@@ -1,4 +1,4 @@
-package com.abodebase.api.auth.exception;
+package com.abodebase.api.common.exception;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ProblemDetail;

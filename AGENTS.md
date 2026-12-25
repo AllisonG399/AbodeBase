@@ -112,7 +112,7 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 
 Every POST, PATCH and DELETE also needs a CSRF token. Bad input and unknown IDs return 400, missing or failed authentication 401, wrong role or missing CSRF 403, and rate limits 429.
 
-Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in `detail`, and form errors also list messages by field in `errors`. Throw `BadRequestException` for mistakes the user can fix, and only with text meant for users. `GlobalExceptionHandler` handles controller errors, and `SecurityErrorHandler` handles requests that Spring Security refuses. Failed logins always give the same message, whatever the cause.
+Errors are JSON in Spring's `ProblemDetail` format (ADR-0008): the message is in `detail`, and form errors also list messages by field in `errors`. Throw `BadRequestException` for mistakes the user can fix, and only with text meant for users. `GlobalExceptionHandler` (`common.exception`, with `BadRequestException`) handles errors any domain can raise and the catch-all 500; a domain's own errors go in its own advice, such as `AuthExceptionHandler`, marked `@Order(Ordered.HIGHEST_PRECEDENCE)` so Spring asks it before the catch-all. `SecurityErrorHandler` handles requests that Spring Security refuses. Failed logins always give the same message, whatever the cause.
 
 ## Account rules (decided)
 
@@ -238,7 +238,7 @@ Never show correct or incorrect by color alone.
 
 **API**
 - Package by domain under `com.abodebase.api`, with `controller`, `service`, `repository`, `entity`, `dto` and so on inside, as in `auth/`.
-- **Domains share data by ID and through services (ADR-0011).** A reference to another domain is a `UUID` column with a database foreign key, never a JPA relationship to its entity. Call the other domain's service and get a DTO; never use its `entity` or `repository` packages. Before the content domain is created, move `BadRequestException` and `GlobalExceptionHandler` from `auth.exception` to a shared `common` package.
+- **Domains share data by ID and through services (ADR-0011).** A reference to another domain is a `UUID` column with a database foreign key, never a JPA relationship to its entity. Call the other domain's service and get a DTO; never use its `entity` or `repository` packages.
 - Controllers handle HTTP, services hold the rules, repositories query. Use constructor injection.
 - **The website's API types are generated (ADR-0012).** springdoc's OpenAPI document is the contract between `api` and `web`; the TypeScript types come from it and are never edited by hand, and the website calls the API only through one typed client.
 - Never return entities. Use DTOs, and never expose `passwordHash`. **Services return DTOs**: entities stay inside the service layer, and controllers never use entity or repository classes (decided 2026-12-20). `ArchitectureTest` enforces this, so `verify` fails if a controller does.
