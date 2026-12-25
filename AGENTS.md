@@ -164,6 +164,7 @@ Course > Module > Lesson > Section > Content Block
 ```
 
 - **Lessons are reusable.** A lesson can sit in several modules and courses through `module_lessons`, which also stores its position. Never put `module_id` or `display_order` on `lessons`.
+- **Topics are one shared list (ADR-0016).** Languages, tools and article topics live in `topics` (1-40 characters: letters, digits, spaces and `+ # . -`; unique ignoring case), linked through a join table per kind of content (`lesson_topics`, later `course_topics`, `article_topics`), at most 5 each. Only the admin creates them while editing, and the API reuses an existing name before making a new one. Readers see "Languages and tools" on lessons and courses, "Topics" on articles.
 - **Lessons exist on their own (ADR-0015).** Each lesson is at `/lessons/{slug}` and is readable once published, even in no course; it has its own area and languages and tools. `/courses/{course}/lessons/{lesson}` shows it inside a course and works only when that course is published and contains it, otherwise it redirects to `/lessons/{slug}`. Both name `/lessons/{slug}` as canonical.
 - Editing a shared lesson changes it everywhere, and it cannot be deleted while a module uses it.
 - **Section is a real entity**, not a block type. Each section can have its own flashcards.

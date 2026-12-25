@@ -37,6 +37,8 @@ flashcard_sets --< flashcards
 | `lessons` | document_id, title, slug, description, area, status (plus languages and tools from the shared list) |
 | `articles` | document_id, title, slug, summary, status, published_at |
 | `module_lessons` | module_id, lesson_id, display_order |
+| `topics` | name, slug; one shared list of languages, tools and topics ([ADR-0016](../decisions/0016-shared-topics.md)) |
+| `lesson_topics`, later `course_topics` and `article_topics` | lesson_id (or course_id, article_id), topic_id; at most 5 each |
 | `content_documents` | id only; owned by one lesson or article |
 | `content_sections` | document_id, title, display_order |
 | `content_blocks` | section_id, block_type, display_order |
