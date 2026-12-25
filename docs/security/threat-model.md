@@ -76,7 +76,7 @@ What stops each attack today, what is already planned, and what is missing. A ga
 
 | # | In place today | Planned | Gap |
 |---|---|---|---|
-| A1 | 5 failed logins per username and address in 15 minutes; BCrypt; the same message for every failed login; registration switched off; an admin password used nowhere else; failed logins and limit hits logged with the visitor's address and a masked email, and a request ID on every line | The privacy policy says addresses are kept in logs for security events only (milestone 11); limits that survive restarts (gap 12, milestone 9); admin two-factor login (milestone 9) | None |
+| A1 | 5 failed logins per username and address in 15 minutes; BCrypt; the same message for every failed login; registration switched off; an admin password used nowhere else; failed logins and limit hits logged with the visitor's address and a masked email, and a request ID on every line; a Vercel Firewall rule allowing 10 log in requests a minute from each address through the website (2026-12-24) | The privacy policy says addresses are kept in logs for security events only (milestone 11); limits that survive restarts (gap 12, milestone 9); admin two-factor login (milestone 9) | None |
 | A2 | Session cookie `HttpOnly`, `Secure` and `SameSite=Lax`; a new session ID at login; 4 hours idle timeout; logging out ends the session; HSTS and a content security policy from the website and the API (ADR-0013), checked by tests | None needed | None |
 | A3 | A CSRF token on every POST, PUT, PATCH and DELETE, replaced at login; `SameSite=Lax` | None needed | None |
 | A4 | Nothing to attack yet: there is no content; the build fails if `dangerouslySetInnerHTML` is used (ESLint `react/no-danger`); a content security policy that allows no outside scripts (ADR-0013) | Simple Markdown only, never raw HTML; links only `http` and `https`, with tests (milestone 6) | None |
@@ -85,7 +85,7 @@ What stops each attack today, what is already planned, and what is missing. A ga
 | A7 | Nothing to attack yet: there are no uploads | PNG, JPEG or WebP under 10 MB, never SVG; the file's real contents checked; photo metadata removed; uploads rate limited (milestone 8) | None |
 | A8 | Secrets only in the hosts' settings and GitHub secrets; secret scanning and push protection on the repo; errors never include internal details; Swagger UI off when hosted; logs mask emails and never hold passwords, tokens or CSRF values, checked by `LoggingTest` | None needed | None |
 | A9 | Dependabot alerts, security updates and weekly updates; exact versions in `package.json`; lock files; CI on every update | None | GitHub Actions and Docker base images are referenced by moving tags such as `@v7`, not fixed versions |
-| A10 | Login and registration limits; the hosts' own protection against floods | Vercel Firewall rules against bots and floods, uptime monitoring and a decision on the sleeping API (this branch); search and upload limits (milestones 8 and 13); a small load test (launch audit) | No general limit on other endpoints, and no plan for when a free plan runs out |
+| A10 | Login and registration limits; the hosts' own protection against floods; Vercel Firewall (2026-12-24): bot and AI bot protection in log mode, 10 log in requests a minute from each address, and Attack Challenge Mode ready for emergencies, all on the website's address only | Bot protection moved from log mode to challenge once its log is checked, uptime monitoring and a decision on the sleeping API (this branch); search and upload limits (milestones 8 and 13); a small load test (launch audit) | No general limit on other endpoints, and no plan for when a free plan runs out |
 | A11 | Nothing yet | `frame-ancestors 'none'` (this branch) | None |
 | A12 | The website sends the visitor's address with a shared secret; the API trusts the address only with that secret (`ClientIpService`) | None needed | None |
 | A13 | Failed logins give the same message | Registration and password reset reveal nothing about which emails have accounts (milestone 11) | None |
@@ -98,5 +98,5 @@ What stops each attack today, what is already planned, and what is missing. A ga
 |---|---|---|
 | Turn on two-factor login for the owner's GitHub, Vercel, Render and TiDB accounts | A14 | Done 2026-12-23 |
 | Pin GitHub Actions to a commit and Docker base images to a digest, kept current by Dependabot | A9 | This branch |
-| Turn on what Vercel Firewall offers on the free plan; it guards the website and its `/api` passthrough, but not the API's own Render address | A1, A10 | This branch |
+| Turn on what Vercel Firewall offers on the free plan; it guards the website and its `/api` passthrough, but not the API's own Render address | A1, A10 | Done 2026-12-24; bot protection still in log mode |
 | Decide how to limit requests to the rest of the API, and what happens when a free plan runs out | A10 | Release hardening (milestone 9) |
