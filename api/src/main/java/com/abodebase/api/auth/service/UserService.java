@@ -8,6 +8,9 @@ import com.abodebase.api.auth.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -16,6 +19,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -86,6 +91,7 @@ public class UserService {
         user.setDeletionRequestedAt(LocalDateTime.now());
 
         userRepository.save(user);
+        log.info("Account deletion requested for user {}", user.getId());
     }
 
     // Permanently Delete User
@@ -107,6 +113,7 @@ public class UserService {
         }
 
         userRepository.delete(user);
+        log.info("Account deleted now by user {}", user.getId());
     }
 
     // Recovery Method
@@ -122,6 +129,7 @@ public class UserService {
         user.setDeletionRequestedAt(null);
 
         userRepository.save(user);
+        log.info("Account deletion cancelled for user {}", user.getId());
     }
 
     // Update Users Status - disabling also ends the user's sessions
@@ -139,6 +147,8 @@ public class UserService {
         user.setEnabled(enabled);
 
         User saved = userRepository.save(user);
+
+        log.info("Admin set user {} enabled={}", saved.getId(), enabled);
 
         // Sessions are keyed by email, the session principal.
         if (!enabled) {

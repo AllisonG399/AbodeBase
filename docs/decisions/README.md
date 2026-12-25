@@ -16,5 +16,7 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0010](0010-mysql-in-docker-for-tests-and-development.md) | Run MySQL in Docker for tests and local development | Accepted |
 | [0011](0011-how-domains-share-data.md) | Domains share data by ID and through services | Accepted |
 | [0012](0012-generated-api-contract.md) | The website's API types are generated from the API's OpenAPI document | Accepted |
+| [0013](0013-content-security-policy.md) | A fixed content security policy, set in the Next.js config | Accepted |
+| [0014](0014-free-monitoring-and-analytics.md) | Free error monitoring, uptime checks and visitor analytics | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.

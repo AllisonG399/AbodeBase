@@ -158,7 +158,7 @@ Docker (for the local and test databases), GitHub Actions, OpenAPI and Playwrigh
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and the website has its design system, page shell, home page and the admin's sign-in, with designs ready for the screens that come next. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and the website has its design system, page shell, home page and the admin's sign-in, with designs ready for the screens that come next. A security baseline is in place: security headers, logging, error monitoring and uptime checks. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
 **Current capabilities (API)**
 
@@ -176,13 +176,21 @@ AbodeBase is in development. The account API is largely built, and the website h
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
 - The admin log in page, a protected admin area that only the admin can open, and logging out
 
+**Current capabilities (security and monitoring)**
+
+- Security headers on every response, including a content security policy, and an API that refuses any path not listed as allowed
+- A request ID that follows each request from the website to the API's logs
+- Logs of failed logins, limit hits and admin actions, with emails masked and no passwords or tokens
+- Error reports from both halves, uptime checks that email me when the site is down, and cookie-free visitor counts
+- A firewall limit on login attempts, and every outside build tool and server image pinned to an exact version
+
 #### Current Scope and Limitations
 
 The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. The admin can sign in and out in a browser, but the admin area has nothing to manage until courses arrive in milestone 4. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is a security baseline (security headers, logging and monitoring), then the first readable course. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the first readable course (milestone 4). The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -572,7 +580,11 @@ The API handles each request on a server thread. Removing expired accounts runs 
 
 AbodeBase stores usernames, email addresses and password hashes. Passwords are hashed with BCrypt and never returned. Login uses a server-side session, and state-changing requests require a CSRF token. Admin endpoints require the admin role. The website's admin pages also ask the API who is signed in before showing anything and send anyone else to the log in page, but that only decides which page a visitor sees: the API still checks every admin request. By design, nobody, including the admin, can change another person's credentials.
 
-Section 6.3 lists known gaps. A privacy policy is needed before learner accounts open.
+A short [threat model](../security/threat-model.md) lists what needs protecting, who might attack it and how, and the defence for each attack; new gaps it found went onto the roadmap. Every response carries security headers, including a content security policy that blocks scripts and connections from other sites (ADR-0013), and the API refuses any path that is not on its list of allowed ones. Each request gets an ID that appears on every log line, and security events are logged with emails masked and never a password, token or cookie.
+
+Three outside services watch the hosted site (ADR-0014): Sentry for errors, UptimeRobot for outages and Vercel Web Analytics for visitor numbers. None of them receives personal details. Error reports have every header, cookie and request body removed before they leave, because the website's own headers carry a shared secret and the visitor's address. Analytics uses no cookies, never counts the admin area, and drops the part of an address after `?` or `#`. The services' accounts, like the hosting and GitHub accounts, use two-factor login.
+
+Section 6.3 lists known gaps. A privacy policy is needed before learner accounts open, and it must name these three services.
 
 ### 4.8. Testing and Architectural Verification
 
@@ -772,10 +784,11 @@ Rules and permissions are tested automatically, because they are easy to break u
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
 | UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, and signing in and out as the admin, at four screen sizes | Written (40 tests) |
+| Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
 | Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin page once signed in | Written (12 tests, plus a check inside the sign-in test) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 161 automated tests as of 2026-12-23: 109 for the API and 52 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 205 automated tests as of 2026-12-25: 137 for the API and 68 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -786,7 +799,6 @@ There are 161 automated tests as of 2026-12-23: 109 for the API and 52 in the br
 | Issue | Impact | Planned fix |
 |---|---|---|
 | The admin logs in with a password only | A leaked password would be enough to get in | Two-factor login in milestone 9, before the first public release |
-| The free API sleeps after 15 minutes without traffic | The first request afterwards takes about a minute | Accepted for now (ADR-0005); published pages will be built in advance |
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).
@@ -815,6 +827,8 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [MySQL in Docker for tests and development](../decisions/0010-mysql-in-docker-for-tests-and-development.md) | Sharing the development database, or a second database on it | Tests start from an empty database every run and can never delete real data | Docker must be running to test, and MySQL 8.0 is not exactly TiDB |
 | [Domains share data by ID and through services](../decisions/0011-how-domains-share-data.md) | Sharing entities across domains, or communicating only through events | A change inside one domain cannot break another, private user fields stay in one place, and an automated test checks the rule | More small service methods and DTOs, and combined screens need a second lookup |
 | [Website types generated from the API's OpenAPI document](../decisions/0012-generated-api-contract.md) | Writing TypeScript types by hand, or writing the OpenAPI file first | A renamed or removed API field becomes a build error in the website instead of a bug in the browser | Two generated files to keep current, checked by CI |
+| [A fixed content security policy](../decisions/0013-content-security-policy.md) | A new random value (nonce) on every request, or script hashes | Published pages can still be built in advance, so they load fast and work while the free API sleeps; only the admin writes content, which is Markdown and never raw HTML | An injected inline script would not be blocked, so the build forbids raw HTML, and four conditions for tightening the policy are written down |
+| [Free monitoring and analytics](../decisions/0014-free-monitoring-and-analytics.md) | Reading the hosts' logs only, or letting the free API sleep with a "waking up" message | Errors and outages reach me before a visitor reports them, and visitors never wait a minute for the API to wake | Three more accounts to protect, Render's free hours almost all used by one service, and privacy rules so nothing personal reaches Sentry |
 
 ### 7.2. Challenges Encountered & Solutions
 
@@ -840,7 +854,15 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** This was drafted from the code. Rewrite it in your own words, and add what surprised you.
 
-**Candidates for challenges 4-6:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
+#### Challenge 4: Keeping a secret out of error reports
+
+- **Problem:** The website passes every request on to the API with two headers of its own: a shared secret that proves the request came through the website, and the visitor's address. When I added Sentry, its Spring Boot module attaches a request's headers to each error report. With personal data switched off it removes the headers it recognises as sensitive, such as cookies, but it had no way to know about these two, so every error report would have sent the shared secret and a visitor's address to an outside service. The website's Sentry package went further: its current version collects addresses, cookies and headers unless told not to.
+- **Solution:** Rather than list the headers to hide, which a header added later could slip past, every error report has all of its headers, cookies, body, query string and user details removed just before it is sent, in both the API and the website. The website's data collection settings are also switched off, as a second layer. Only unexpected errors are reported: mistakes a visitor can fix, such as a wrong password, never are.
+- **Result:** A test fills an error report with a fake secret, address, cookie and password and checks that none of them survive; another checks that a failed login reports nothing. In the browser, a deliberate error with a session cookie and an email in the page address produced a report containing neither.
+
+**TODO:** This was drafted from the code. Rewrite it in your own words, and say how you felt when the leak turned up.
+
+**Candidates for challenges 5-7:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
@@ -859,6 +881,13 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 **Milestone 3: Admin login**
 
 **TODO:** What did you learn while building the log in page and the admin area? For example: route groups, Server and Client Components, checking a session on the server, or testing with and without the API. Tell me in a few words and I will draft the lines, as for the milestones above.
+
+**Security baseline**
+
+- **Monitoring:** I learned to set up error monitoring with Sentry and uptime checks with UptimeRobot. The uptime checks also keep the free API awake, so visitors no longer wait for it to start. Now errors and outages reach me before a visitor has to report them.
+- **Logging that protects people:** I learned to give every request an ID that appears on each log line, to log security events such as failed logins, and to keep passwords, tokens and full emails out of the logs and out of error reports. Now the logs help me investigate a problem without exposing anyone's information.
+- **Deny by default:** I learned why the API should refuse any path that is not on its list of allowed ones, and to write the tests that prove unknown paths are refused while the listed ones still work. Now a new endpoint stays closed until I open it on purpose.
+- **Security headers:** I learned what each security header does, including the content security policy, which tells the browser where scripts and connections may come from, and to test that every response carries them. Now the browser itself blocks framing and scripts from other sites.
 
 **TODO:** Add an "I expected..." opening to any line, and a line of your own for anything else you learned.
 
@@ -882,7 +911,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 ### 9.1. Current Development Stage
 
 - **Core system state:** The account API is built, with known gaps. The website has its design system, page shell, home page and the admin's sign-in; there is no content yet.
-- **Foundation:** Roles, migrations, security rules and the test setup are ready for content features to build on.
+- **Foundation:** Roles, migrations, security rules, monitoring and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
 
@@ -892,6 +921,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Admin | Sign in and out in a browser; view, disable and enable users through the API | No management screens yet; cannot delete users |
 | Content | None | Planned next |
 | Website | Design system, page shell, home page, admin log in and admin area | No content pages yet |
+| Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
 **Readiness vs. UI gap:** Signing in and out works in the browser. The other account features exist only in the API until learner accounts in milestone 11.
 
@@ -914,7 +944,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
-| 1. Foundation | Safe login, design basics, admin login | December 2026 | In progress |
+| 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | In progress |
 | 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | Planned |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |

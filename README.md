@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. There are no courses yet; a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. Security headers, logging, error monitoring and uptime checks are in place. There are no courses yet; a trial copy runs on free hosting.
 
 ## Why
 
@@ -37,6 +37,14 @@ Learning technology often means using one site for explanations, another for str
 - The page shell: header with the logo, skip link, footer, home page, and friendly error and not-found pages
 - Mobile first and accessible: fluid type, 44 px touch targets, visible focus, reduced motion, and automated accessibility checks at four screen sizes
 - The admin log in page at `/admin/login`, and an admin area that only the admin can open, with logging out
+
+**Built: security and monitoring**
+
+- A [threat model](docs/security/threat-model.md) listing what needs protecting, the likely attacks and the defence for each
+- Security headers on every response, including a content security policy, and an API that refuses any path not listed as allowed
+- A request ID on every log line, and logs of security events that never hold passwords, tokens or full emails
+- Error reports from the API and the website (Sentry), uptime checks every five minutes and cookie-free visitor counts, none of them sending personal details
+- A firewall rule against password guessing on the website, and GitHub Actions and Docker images pinned to exact versions
 
 **Planned for the first release**
 

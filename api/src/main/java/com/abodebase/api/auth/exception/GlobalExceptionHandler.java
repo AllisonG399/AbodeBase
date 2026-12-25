@@ -18,8 +18,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.abodebase.api.common.service.ErrorReporter;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private final ErrorReporter errorReporter;
+
+    public GlobalExceptionHandler(ErrorReporter errorReporter) {
+        this.errorReporter = errorReporter;
+    }
 
     // ============================================
     // Bad Request
@@ -130,6 +138,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Exception exception
     ) {
         logger.error("Unexpected error", exception);
+
+        errorReporter.report(exception);
 
         return ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR,

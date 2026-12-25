@@ -72,7 +72,7 @@ Visitors need no account, so the admin is the only person who must log in before
 | 6 | **Lesson editor:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing | The published order matches what a visitor sees, and unpublished edits stay hidden |
 | 7 | **Articles:** same editor as lessons | A visitor can read a published article |
 | 8 | **Learning blocks,** in this order: key words, images, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
-| 9 | **First public release:** known gap 12, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
+| 9 | **First public release:** known gap 12, a general request limit, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
 | 10 | **Flashcards:** official sets | A visitor can study a set made by the admin |
 | 11 | **Learner accounts:** register, account page, change details, password reset by email, deletion and recovery, known gaps 7-10 | A learner can manage their whole account |
 | 12 | **Personal flashcards and progress:** highlight to flashcard | A learner makes a card from lesson text, and it is there after logging in again |
@@ -85,7 +85,7 @@ The trial deployment in milestone 1 is on the public internet before admin two-f
 
 After milestone 1 and before milestone 2, the integration tests move to a throwaway database with Testcontainers (`chore/test-database`), because they hard-delete accounts. Then `chore/dev-tooling` adds checks on every pull request (tests, lint and build in GitHub Actions), architecture rules written as tests, and an OpenAPI description of the API, so the code stays in shape as content features are added.
 
-After milestone 3 and before milestone 4, `chore/security-baseline` adds a short threat model, security headers, logging of security events and free error and uptime monitoring, so they are in place before content and visitors arrive.
+After milestone 3 and before milestone 4, `chore/security-baseline` adds a short threat model ([docs/security/threat-model.md](../security/threat-model.md)), security headers, logging of security events, free error and uptime monitoring and visitor analytics, so they are in place before content and visitors arrive. It also closes two gaps the threat model found: two-factor login on the owner's GitHub and hosting accounts, GitHub Actions and Docker images pinned to exact versions, and Vercel Firewall rules against bots and floods.
 
 Admin two-factor login uses an authenticator app and one-time recovery codes. It needs an ADR before it is built.
 

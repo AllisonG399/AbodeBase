@@ -43,3 +43,23 @@ updates:
       actions:
         patterns:
           - "*"
+
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+    target-branch: working
+    ignore:
+      # Java 21 is chosen; move to a new Java version on purpose
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: working
+    ignore:
+      # MySQL 8.0 is kept because TiDB behaves like it
+      - dependency-name: mysql
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
