@@ -77,6 +77,10 @@ Learners often combine one site for explanations, another for structure and a th
 
 These objectives decide what is built first. Reading and publishing come before learner accounts, because progress tracking has no value until there is something to learn.
 
+**Why I built it**
+
+I am one of AbodeBase's learners too. I publish lessons as I learn each topic, so the site is my own study tool as much as anyone else's. Teaching is the hardest test of understanding: if I can't explain a topic clearly in a lesson, I don't know it well enough yet. Each published lesson also shows employers what I know in more depth than a line on a résumé, and the code behind the site shows how I build.
+
 #### Intended Users
 
 The primary users are beginners and students learning software development and related technology.
