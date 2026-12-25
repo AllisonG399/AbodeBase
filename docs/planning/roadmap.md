@@ -91,6 +91,8 @@ Admin two-factor login uses an authenticator app and one-time recovery codes. It
 
 After that: optional two-factor login for learners, tests, resources (cheat-sheet pages that print as PDFs), PDFs, certifications, streaks, friends, mobile app.
 
+**Skill study** (owner's idea, 2026-12-25; after search, milestone 13). A skill, such as "Spring Boot", is its own page type written in the CMS, with one card per skill and two tabs: **Study** (key concepts and how it differs from similar tools) and **Interview prep** (likely questions with model answers). Each skill links to the lessons, flashcard sets and resources about it. Anyone can search for a skill and read it; signed-in learners keep a list of their skills and tick "I can explain this" on each. Later, once lesson progress is tracked, finishing a skill's lessons adds to the learner's progress in that skill. Needs an ADR for the content model before it is planned; the two tabs use the segmented control as a tab list.
+
 ## Built to grow
 
 - **Courses are published while unfinished** *(decided)*. The site doubles as the author's learning diary, so visitors see published lessons and a note that more are coming. Drafts stay hidden.
