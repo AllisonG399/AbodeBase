@@ -818,7 +818,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Reusable lessons](../decisions/0001-reusable-lessons.md) | Each lesson belongs to one course | One copy to write and correct | Lessons must stand alone |
 | [Limited admin powers](../decisions/0002-admin-cannot-change-user-credentials.md) | Admin edits any account | Less harm if the admin account is compromised | Needs password reset |
 | [Course hierarchy](../decisions/0003-learning-content-hierarchy.md) | Fewer levels, or subjects as a level | Clear order without tying courses to one path | One more level to manage |
-| [Free hosting](../decisions/0005-free-hosting.md) | Own server, PostgreSQL, Azure SQL | No cost, and keeps the MySQL setup | The API sleeps when idle |
+| [Free hosting](../decisions/0005-free-hosting.md) | Own server, PostgreSQL, Azure SQL | No cost, and keeps the MySQL setup | The API sleeps when idle, so an uptime check every five minutes keeps it awake (ADR-0014) |
 | [Shared block editor](../decisions/0004-shared-block-editor.md) | Separate editors, or articles as lessons | Build each block once | Changes affect both uses |
 | [Separate draft and published versions](../decisions/0006-draft-and-published-content.md) | Edit live pages, or keep two sets of blocks | Readers never see unfinished edits | Content is stored twice, with no version history |
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
@@ -944,7 +944,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
-| 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | In progress |
+| 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
 | 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | Planned |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |

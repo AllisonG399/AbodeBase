@@ -97,7 +97,7 @@ $env:ABODEBASE_ADMIN_EMAIL = "you@example.com"
 $env:ABODEBASE_ADMIN_PASSWORD = "choose-a-strong-password"
 ```
 
-The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`.
+The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`. Leave `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` unset on your own machine, so nothing is sent to Sentry; they are set only on the hosts.
 
 ### 2. Start the database
 
