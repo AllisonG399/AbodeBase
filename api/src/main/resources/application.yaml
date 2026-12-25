@@ -32,11 +32,28 @@ springdoc:
   swagger-ui:
     enabled: ${ABODEBASE_API_DOCS_ENABLED:false}
 
+# Each log line shows its request's ID (RequestIdFilter), and nothing outside
+# a request. When hosted, LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs writes JSON
+# lines instead, with the ID as its own field.
+logging:
+  pattern:
+    correlation: "%replace([%X{requestId}] ){'^\\[\\] $', ''}"
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+sentry:
+  # Empty locally and in tests, so nothing is sent (ADR-0014). Render sets it.
+  dsn: ${SENTRY_DSN:}
+  # Never add IP addresses, cookies or user details to events.
+  send-default-pii: false
+  # Never attach request bodies, which can hold passwords.
+  max-request-body-size: none
+  # Mark our own code in stack traces, so Sentry groups errors by it.
+  in-app-includes: com.abodebase
 
 abodebase:
   proxy:

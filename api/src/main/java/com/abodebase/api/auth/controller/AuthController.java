@@ -11,11 +11,14 @@ import com.abodebase.api.auth.service.ClientIpService;
 import com.abodebase.api.auth.service.LoginAttemptService;
 import com.abodebase.api.auth.service.RegistrationRateLimitService;
 import com.abodebase.api.auth.service.UserService;
+import com.abodebase.api.common.validation.LogMasking;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.security.authentication.AuthenticationManager;
@@ -35,6 +38,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
@@ -86,6 +91,7 @@ public class AuthController {
             clientIpService.getClientIp(httpRequest);
 
         if (registrationRateLimitService.isBlocked(ipAddress)) {
+            log.warn("Registration limit reached from {}", ipAddress);
             throw new RegistrationRateLimitException(
                 "Too many registration attempts. Please try again later."
             );
@@ -113,10 +119,12 @@ public class AuthController {
     ) {
 
         String identifier = request.getIdentifier().trim().toLowerCase();
-        String loginKey = identifier + ":" + clientIpService.getClientIp(httpRequest);
+        String clientIp = clientIpService.getClientIp(httpRequest);
+        String loginKey = identifier + ":" + clientIp;
 
         // Check whether this identifier/IP combination has reached the login attempt limit.
         if (loginAttemptService.isBlocked(loginKey)) {
+            log.warn("Login limit reached for {} from {}", LogMasking.mask(identifier), clientIp);
             throw new LoginRateLimitException(
                 "Too many login attempts. Please try again later."
             );
@@ -169,6 +177,13 @@ public class AuthController {
 
             // Authentication failed, so record the attempt
             loginAttemptService.recordFailedAttempt(loginKey);
+
+            log.warn(
+                "Failed login for {} from {}: {}",
+                LogMasking.mask(identifier),
+                clientIp,
+                exception.getClass().getSimpleName()
+            );
 
             throw exception;
         }

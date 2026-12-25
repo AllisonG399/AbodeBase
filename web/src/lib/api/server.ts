@@ -21,7 +21,12 @@ export async function serverApi() {
 
   return createClient<paths>({
     baseUrl: apiUrl,
-    headers: { cookie: cookieStore.toString() },
+    headers: {
+      cookie: cookieStore.toString(),
+      // These calls skip src/proxy.ts, so they need their own ID for the API's
+      // logs. Every call this client makes shares it, as one page's work.
+      "x-request-id": crypto.randomUUID(),
+    },
     // Every request asks the API afresh, never a cached answer.
     cache: "no-store",
   });
