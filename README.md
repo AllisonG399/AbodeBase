@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. Security headers, logging, error monitoring and uptime checks are in place. There are no courses yet; a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. Security headers, logging, error monitoring and uptime checks are in place. There are no lessons or courses yet; a trial copy runs on free hosting.
 
 ## Why
 

@@ -67,9 +67,9 @@ Visitors need no account, so the admin is the only person who must log in before
 | 1 | **Safe login foundation:** known gaps 1-6, 11, 13 and 14, then a trial deployment to the free hosts | Login works through the website's `/api` passthrough with secure session cookies, errors are readable, sign-ups can be switched off, login limits apply to each visitor, and the API and migrations run on Render and TiDB |
 | 2 | **Design basics:** colors, fonts, buttons, inputs, page shell (header, skip link, footer, home page), and designs for the screens still missing (log in, article, search, account) | The home page and page shell use them, and Playwright with axe passes at phone, tablet and desktop sizes |
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
-| 4 | **Courses:** table, API, admin screens, public list and page, and the top bar with its dropdown menu for smaller screens, which wait until Learn has a page to link to | A published course is readable while logged out, and a draft is not |
-| 5 | **Modules and lessons:** including reusing a lesson | One lesson appears in two courses |
-| 6 | **Lesson editor:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing | The published order matches what a visitor sees, and unpublished edits stay hidden |
+| 4 | **Lessons:** lessons on their own ([ADR-0015](../decisions/0015-lessons-readable-on-their-own.md)), each with its own area and languages and tools; the admin lesson library and form; the public lesson page and the Learn page's Lessons list; and the top bar with its dropdown menu for smaller screens, which wait until Learn has a page to link to | A published lesson is readable at `/lessons/{slug}` while logged out, and a draft is not |
+| 5 | **Lesson editor and reader:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing, and the reader that shows them | The published order matches what a visitor sees, and unpublished edits stay hidden |
+| 6 | **Courses and modules:** courses with difficulty, prerequisites and objectives; modules, which exist only inside a course; placing and reordering lessons in modules; the admin course screens, the course page and the Learn page's Courses list | A published course is readable while logged out and a draft is not, and one lesson appears in two courses |
 | 7 | **Articles:** same editor as lessons | A visitor can read a published article |
 | 8 | **Learning blocks,** in this order: key words, images, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
 | 9 | **First public release:** known gap 12, a general request limit, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
@@ -78,6 +78,8 @@ Visitors need no account, so the admin is the only person who must log in before
 | 12 | **Personal flashcards and progress:** highlight to flashcard | A learner makes a card from lesson text, and it is there after logging in again |
 | 13 | **Search** | Searching a question finds the right lesson |
 | 14 | **Learning paths** | A beginner can follow courses in order |
+
+**Lessons come first** *(decided 2026-12-25, replacing the order accepted on 2026-12-15, which built courses, then modules and lessons, then the editor)*. Lessons stand on their own (ADR-0015) and are the base everything else is built from, so the whole lesson, editor and reader included, comes before courses. Modules exist only inside a course, so they are built together with courses. Until milestone 6 the Learn page shows only lessons.
 
 Registration stays switched off on the public site until milestone 11. The API refuses it unless `ABODEBASE_REGISTRATION_ENABLED` is `true`, which was added in milestone 1 (known gap 13).
 

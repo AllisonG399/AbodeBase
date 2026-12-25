@@ -151,7 +151,7 @@ The planning checklist marks some of these done, but the code does not support t
 
 Work in **vertical slices**: migration, API, tests, UI, then the next slice. Don't build a whole layer ahead of the others.
 
-The accepted build order, tables and "done when" checks are in [docs/planning/roadmap.md](docs/planning/roadmap.md). In short: safe login, design basics, admin login, courses, modules and lessons, lesson editor, articles, key words + images + lesson quizzes, **first release**, then flashcards, learner accounts, personal flashcards and progress, search and learning paths.
+The accepted build order, tables and "done when" checks are in [docs/planning/roadmap.md](docs/planning/roadmap.md). In short: safe login, design basics, admin login, lessons, the lesson editor and reader, courses and modules, articles, key words + images + lesson quizzes, **first release**, then flashcards, learner accounts, personal flashcards and progress, search and learning paths.
 
 Don't build later items early, but don't design them out either.
 

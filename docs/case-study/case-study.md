@@ -190,11 +190,11 @@ AbodeBase is in development. The account API is largely built, and the website h
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. The admin can sign in and out in a browser, but the admin area has nothing to manage until courses arrive in milestone 4. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. The admin can sign in and out in a browser, but the admin area has nothing to manage until lessons arrive in milestone 4. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the first readable course (milestone 4). The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the first readable lesson (milestone 4), then the lesson editor and, after it, courses. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
