@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Create
  * Invalid Input
  * List
+ * Counts
  * Read One
  * Unknown ID
  * Edit
@@ -268,6 +269,32 @@ class AdminLessonControllerTest {
     void aSearchLongerThanATitleIsRefused() throws Exception {
         mockMvc.perform(get(LESSONS).param("q", "a".repeat(121)).session(loginAsAdmin()))
             .andExpect(status().isBadRequest());
+    }
+
+    // ============================================
+    // Counts
+    // ============================================
+
+    @Test
+    void theAdminCanCountLessons() throws Exception {
+        mockMvc.perform(get(LESSONS + "/counts").session(loginAsAdmin()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.all").isNumber())
+            .andExpect(jsonPath("$.draft").isNumber())
+            .andExpect(jsonPath("$.published").isNumber())
+            .andExpect(jsonPath("$.archived").isNumber());
+    }
+
+    @Test
+    void aSignedOutVisitorCannotCountLessons() throws Exception {
+        mockMvc.perform(get(LESSONS + "/counts"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aRegularUserCannotCountLessons() throws Exception {
+        mockMvc.perform(get(LESSONS + "/counts").session(loginAsNewUser()))
+            .andExpect(status().isForbidden());
     }
 
     // ============================================

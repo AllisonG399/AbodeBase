@@ -1,6 +1,7 @@
 package com.abodebase.api.content.controller;
 
 import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.LessonCountsResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.LessonStatusRequest;
@@ -52,6 +53,13 @@ public class AdminLessonController {
         return ResponseEntity.ok(
             lessonService.listLessons(page, size, status, q)
         );
+    }
+
+    // The numbers beside the library's status filter links.
+    // A fixed path always wins over /{id}, so "counts" is never read as an ID.
+    @GetMapping("/counts")
+    public ResponseEntity<LessonCountsResponse> countLessons() {
+        return ResponseEntity.ok(lessonService.countLessons());
     }
 
     @GetMapping("/{id}")

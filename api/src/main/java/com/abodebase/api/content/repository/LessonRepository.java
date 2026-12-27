@@ -24,6 +24,8 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
 
     Optional<Lesson> findBySlugAndStatus(String slug, LessonStatus status);
 
+    long countByStatus(LessonStatus status);
+
     // Lessons with a status, optionally in one area and with one topic.
     // A null area or topic means "any".
     @Query("""

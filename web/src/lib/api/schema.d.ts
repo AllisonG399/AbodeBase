@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/lessons/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/lessons/{id}": {
         parameters: {
             query?: never;
@@ -312,6 +328,16 @@ export interface components {
         DeleteAccountRequest: {
             password: string;
         };
+        LessonCountsResponse: {
+            /** Format: int64 */
+            all: number;
+            /** Format: int64 */
+            archived: number;
+            /** Format: int64 */
+            draft: number;
+            /** Format: int64 */
+            published: number;
+        };
         LessonFiltersResponse: {
             areas: ("FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS")[];
             topics: components["schemas"]["TopicResponse"][];
@@ -433,6 +459,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminLessonResponse"];
+                };
+            };
+        };
+    };
+    countLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCountsResponse"];
                 };
             };
         };

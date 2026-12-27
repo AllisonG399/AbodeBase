@@ -92,6 +92,24 @@
         "tags" : [ "admin-lesson-controller" ]
       }
     },
+    "/api/admin/lessons/counts" : {
+      "get" : {
+        "operationId" : "countLessons",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonCountsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-lesson-controller" ]
+      }
+    },
     "/api/admin/lessons/{id}" : {
       "get" : {
         "operationId" : "getLesson",
@@ -666,6 +684,28 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "LessonCountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "all" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "archived" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "draft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "published" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "all", "archived", "draft", "published" ]
       },
       "LessonFiltersResponse" : {
         "type" : "object",

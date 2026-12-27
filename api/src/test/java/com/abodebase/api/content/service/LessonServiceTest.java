@@ -2,6 +2,7 @@ package com.abodebase.api.content.service;
 
 import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.LessonCountsResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.dto.Area;
@@ -333,6 +334,23 @@ class LessonServiceTest {
 
         assertThat(lessonService.listLessons(0, 1, null, "   ").getTotalItems())
             .isEqualTo(everything);
+    }
+
+    @Test
+    void countsLessonsInEachStatus() {
+        // Compared with the counts before, so other lessons in the database don't matter.
+        LessonCountsResponse before = lessonService.countLessons();
+
+        lessonService.createLesson(request("Counted draft", "counted-draft", null, null));
+        UUID published = readyLesson("counted-published");
+        lessonService.changeStatus(published, LessonStatus.PUBLISHED);
+
+        LessonCountsResponse after = lessonService.countLessons();
+
+        assertThat(after.getDraft()).isEqualTo(before.getDraft() + 1);
+        assertThat(after.getPublished()).isEqualTo(before.getPublished() + 1);
+        assertThat(after.getArchived()).isEqualTo(before.getArchived());
+        assertThat(after.getAll()).isEqualTo(before.getAll() + 2);
     }
 
     // ============================================

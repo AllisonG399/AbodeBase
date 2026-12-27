@@ -2,6 +2,7 @@ package com.abodebase.api.content.service;
 
 import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.LessonCountsResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.entity.ContentDocument;
@@ -80,6 +81,17 @@ public class LessonService {
             lessonRepository.findForAdmin(status, titlePattern(q), request),
             this::toResponse
         );
+    }
+
+    // How many lessons each status holds, whatever the search says.
+    // "all" is the sum, so it always matches the three numbers beside it.
+    @Transactional(readOnly = true)
+    public LessonCountsResponse countLessons() {
+        long draft = lessonRepository.countByStatus(LessonStatus.DRAFT);
+        long published = lessonRepository.countByStatus(LessonStatus.PUBLISHED);
+        long archived = lessonRepository.countByStatus(LessonStatus.ARCHIVED);
+
+        return new LessonCountsResponse(draft + published + archived, draft, published, archived);
     }
 
     @Transactional(readOnly = true)
