@@ -98,12 +98,6 @@ export function LessonTable({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-muted">
-        {lessons.totalItems === 1
-          ? "1 lesson"
-          : `${lessons.totalItems} lessons`}
-      </p>
-
       <Card className="hidden md:block">
         <table className="w-full border-collapse text-left">
           <thead>

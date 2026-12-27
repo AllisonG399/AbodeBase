@@ -7,8 +7,9 @@ import {
   countAdminLessons,
   listAdminLessons,
 } from "@/features/lessons/admin-lessons";
-import { readLibraryView } from "@/features/lessons/library-view";
+import { LessonSearch } from "@/features/lessons/lesson-search";
 import { LessonTable } from "@/features/lessons/lesson-table";
+import { libraryHref, readLibraryView } from "@/features/lessons/library-view";
 import { StatusFilter } from "@/features/lessons/status-filter";
 
 export const metadata: Metadata = {
@@ -33,6 +34,13 @@ export default async function AdminLessonsPage(
     countAdminLessons(),
   ]);
 
+  const shown =
+    lessons.totalItems === 0
+      ? "No lessons match"
+      : lessons.totalItems === 1
+        ? "1 lesson"
+        : `${lessons.totalItems} lessons`;
+
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-gutter py-8 md:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -52,8 +60,32 @@ export default async function AdminLessonsPage(
         </EmptyState>
       ) : (
         <>
-          <StatusFilter counts={counts} view={view} />
-          <LessonTable lessons={lessons} view={view} />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <StatusFilter counts={counts} view={view} />
+            <LessonSearch view={view} />
+          </div>
+
+          {/* Always on the page, so a change is announced as the admin types. */}
+          <p role="status" className="text-ink-muted">
+            {shown}
+          </p>
+
+          {lessons.totalItems === 0 ? (
+            <EmptyState as="h2" title="Nothing here">
+              <p>
+                No lessons fit this filter or search. Try other words, or{" "}
+                <Link
+                  href={libraryHref({ page: 0 })}
+                  className="font-bold text-palm underline"
+                >
+                  show every lesson
+                </Link>
+                .
+              </p>
+            </EmptyState>
+          ) : (
+            <LessonTable lessons={lessons} view={view} />
+          )}
         </>
       )}
     </div>
