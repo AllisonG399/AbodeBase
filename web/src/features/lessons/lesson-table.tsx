@@ -4,6 +4,7 @@ import { Tag } from "@/components/ui/tag";
 import type { components } from "@/lib/api/schema";
 import { areaLabels, formatDate } from "./labels";
 import { LessonStatus } from "./lesson-status";
+import { type LibraryView, libraryHref } from "./library-view";
 
 type LessonPage = components["schemas"]["PageResponseAdminLessonResponse"];
 type Lesson = components["schemas"]["AdminLessonResponse"];
@@ -48,7 +49,8 @@ function TitleLink({ lesson }: { lesson: Lesson }) {
   );
 }
 
-function Pages({ lessons }: { lessons: LessonPage }) {
+// Each link keeps the status and search, and changes only the page.
+function Pages({ lessons, view }: { lessons: LessonPage; view: LibraryView }) {
   if (lessons.totalPages <= 1) {
     return null;
   }
@@ -60,7 +62,7 @@ function Pages({ lessons }: { lessons: LessonPage }) {
     <nav aria-label="Pages" className="flex flex-wrap items-center gap-4">
       {lessons.page > 0 && (
         <Link
-          href={`/admin/lessons?page=${lessons.page - 1}`}
+          href={libraryHref({ ...view, page: lessons.page - 1 })}
           className={linkClass}
         >
           Previous page
@@ -71,7 +73,7 @@ function Pages({ lessons }: { lessons: LessonPage }) {
       </span>
       {lessons.page < lessons.totalPages - 1 && (
         <Link
-          href={`/admin/lessons?page=${lessons.page + 1}`}
+          href={libraryHref({ ...view, page: lessons.page + 1 })}
           className={linkClass}
         >
           Next page
@@ -87,7 +89,13 @@ function Pages({ lessons }: { lessons: LessonPage }) {
  * The lesson library: a table on tablets and up, stacked cards on phones,
  * where a table would not fit. Only one of the two is shown at a time.
  */
-export function LessonTable({ lessons }: { lessons: LessonPage }) {
+export function LessonTable({
+  lessons,
+  view,
+}: {
+  lessons: LessonPage;
+  view: LibraryView;
+}) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ink-muted">
@@ -172,7 +180,7 @@ export function LessonTable({ lessons }: { lessons: LessonPage }) {
         ))}
       </ul>
 
-      <Pages lessons={lessons} />
+      <Pages lessons={lessons} view={view} />
     </div>
   );
 }
