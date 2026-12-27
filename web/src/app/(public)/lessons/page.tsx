@@ -29,9 +29,15 @@ const pageLinkClass =
  * first or A to Z. Courses join this page in milestone 6.
  */
 export default async function LearnPage(props: PageProps<"/lessons">) {
-  // The filters come first: only areas and topics in use are accepted.
+  // Read the address before anything else. It makes the page depend on each
+  // visit, so the build never draws it in advance, which would ask the API
+  // while building (and fail when the API is asleep or unreachable). The API's
+  // answers are still kept for a few minutes.
+  const query = await props.searchParams;
+
+  // Only areas and topics that published lessons use are accepted.
   const filters = await getLessonFilters();
-  const view = readLearnView(await props.searchParams, filters);
+  const view = readLearnView(query, filters);
   const lessons = await listPublishedLessons(view);
 
   const nothingPublished =
