@@ -13,8 +13,10 @@ import com.abodebase.api.content.repository.ContentDocumentRepository;
 import com.abodebase.api.content.repository.LessonRepository;
 import com.abodebase.api.content.repository.TopicRepository;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,9 @@ public class LessonService {
     private static final Logger log = LoggerFactory.getLogger(LessonService.class);
 
     private static final String SLUG_TAKEN = "Another lesson already uses this web address.";
+
+    // The unique key on lessons.slug (V3__). MySQL reports it as "lessons.uk_lessons_slug".
+    private static final String SLUG_KEY = "uk_lessons_slug";
 
     private final LessonRepository lessonRepository;
     private final ContentDocumentRepository documentRepository;
@@ -113,7 +118,7 @@ public class LessonService {
         lesson.setDocument(documentRepository.save(new ContentDocument()));
         applyDetails(lesson, request);
 
-        Lesson saved = lessonRepository.save(lesson);
+        Lesson saved = saveCheckingSlug(lesson);
         log.info("Lesson {} created", saved.getId());
 
         return toResponse(saved);
@@ -142,8 +147,7 @@ public class LessonService {
             checkReadyToPublish(lesson);
         }
 
-        // saveAndFlush runs @PreUpdate now, so the response shows the new updatedAt.
-        return toResponse(lessonRepository.saveAndFlush(lesson));
+        return toResponse(saveCheckingSlug(lesson));
     }
 
     // ============================================
@@ -176,6 +180,27 @@ public class LessonService {
     private Lesson findLesson(UUID id) {
         return lessonRepository.findById(id)
             .orElseThrow(() -> new BadRequestException("Lesson not found."));
+    }
+
+    /**
+     * Saves now rather than at the end of the transaction, so the database's
+     * answer arrives here. existsBySlug runs first, but two saves at the same
+     * moment can both pass it; the unique key then refuses the second, which
+     * gets the same message instead of a 500. Any other refusal is a real fault
+     * and still goes to the catch-all handler. saveAndFlush also runs
+     * @PreUpdate now, so the response shows the new updatedAt.
+     */
+    private Lesson saveCheckingSlug(Lesson lesson) {
+        try {
+            return lessonRepository.saveAndFlush(lesson);
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getCause() instanceof ConstraintViolationException violation
+                && violation.getConstraintName() != null
+                && violation.getConstraintName().endsWith(SLUG_KEY)) {
+                throw new BadRequestException(SLUG_TAKEN);
+            }
+            throw exception;
+        }
     }
 
     private void applyDetails(Lesson lesson, LessonRequest request) {
