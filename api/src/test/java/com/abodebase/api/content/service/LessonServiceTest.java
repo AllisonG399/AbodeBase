@@ -263,7 +263,7 @@ class LessonServiceTest {
         lessonService.createLesson(request("Two", "two", null, null));
         lessonService.createLesson(request("Three", "three", null, null));
 
-        PageResponse<AdminLessonResponse> firstPage = lessonService.listLessons(0, 2);
+        PageResponse<AdminLessonResponse> firstPage = lessonService.listLessons(0, 2, null, null);
 
         assertThat(firstPage.getItems()).hasSize(2);
         assertThat(firstPage.getPage()).isZero();
@@ -277,6 +277,62 @@ class LessonServiceTest {
         UUID id = lessonService.createLesson(request("Read me", "read-me", null, null)).getId();
 
         assertThat(lessonService.getLesson(id).getTitle()).isEqualTo("Read me");
+    }
+
+    @Test
+    void theListCanShowOneStatus() {
+        lessonService.createLesson(request("Still a draft", "status-draft", null, null));
+        UUID published = readyLesson("status-published");
+        lessonService.changeStatus(published, LessonStatus.PUBLISHED);
+
+        PageResponse<AdminLessonResponse> list =
+            lessonService.listLessons(0, 50, LessonStatus.PUBLISHED, null);
+
+        assertThat(list.getItems())
+            .extracting(AdminLessonResponse::getStatus)
+            .containsOnly(LessonStatus.PUBLISHED);
+        assertThat(list.getItems())
+            .extracting(AdminLessonResponse::getSlug)
+            .contains("status-published")
+            .doesNotContain("status-draft");
+    }
+
+    @Test
+    void titleSearchIgnoresCase() {
+        lessonService.createLesson(request("How to center a div", "center-a-div", null, null));
+
+        assertThat(lessonService.listLessons(0, 50, null, "DIV").getItems())
+            .extracting(AdminLessonResponse::getSlug)
+            .contains("center-a-div");
+    }
+
+    @Test
+    void symbolsInTheSearchAreMatchedLiterally() {
+        lessonService.createLesson(request("100% CSS", "hundred-percent", null, null));
+        lessonService.createLesson(request("1000 tips", "thousand-tips", null, null));
+        lessonService.createLesson(request("my_var explained", "underscore-var", null, null));
+        lessonService.createLesson(request("myxvar explained", "letter-var", null, null));
+
+        // Unescaped, % would also match "1000 tips" and _ would also match "myxvar".
+        assertThat(lessonService.listLessons(0, 50, null, "100%").getItems())
+            .extracting(AdminLessonResponse::getSlug)
+            .contains("hundred-percent")
+            .doesNotContain("thousand-tips");
+        assertThat(lessonService.listLessons(0, 50, null, "my_var").getItems())
+            .extracting(AdminLessonResponse::getSlug)
+            .contains("underscore-var")
+            .doesNotContain("letter-var");
+    }
+
+    @Test
+    void aBlankSearchListsEverything() {
+        lessonService.createLesson(request("First", "blank-first", null, null));
+        lessonService.createLesson(request("Second", "blank-second", null, null));
+
+        long everything = lessonService.listLessons(0, 1, null, null).getTotalItems();
+
+        assertThat(lessonService.listLessons(0, 1, null, "   ").getTotalItems())
+            .isEqualTo(everything);
     }
 
     // ============================================

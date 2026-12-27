@@ -393,6 +393,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+                q?: string;
             };
             header?: never;
             path?: never;

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -63,14 +64,22 @@ public class LessonService {
 
     // Newest change first, one page at a time.
     @Transactional(readOnly = true)
-    public PageResponse<AdminLessonResponse> listLessons(int page, int size) {
+    public PageResponse<AdminLessonResponse> listLessons(
+        int page,
+        int size,
+        LessonStatus status,
+        String q
+    ) {
         PageRequest request = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.DESC, "updatedAt")
         );
 
-        return PageResponse.from(lessonRepository.findAll(request), this::toResponse);
+        return PageResponse.from(
+            lessonRepository.findForAdmin(status, titlePattern(q), request),
+            this::toResponse
+        );
     }
 
     @Transactional(readOnly = true)
@@ -236,5 +245,21 @@ public class LessonService {
             lesson.getCreatedAt(),
             lesson.getUpdatedAt()
         );
+    }
+
+    // Turns what the admin typed into a LIKE pattern, or null for "any title".
+    // %, _ and ! mean something to LIKE, so each gets a ! in front to make it literal.
+    private String titlePattern(String q) {
+        if (q == null || q.isBlank()) {
+            return null;
+        }
+
+        String escaped = q.trim()
+            .toLowerCase(Locale.ROOT)
+            .replace("!", "!!")
+            .replace("%", "!%")
+            .replace("_", "!_");
+
+        return "%" + escaped + "%";
     }
 }

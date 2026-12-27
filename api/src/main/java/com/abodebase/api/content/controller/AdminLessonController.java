@@ -2,6 +2,7 @@ package com.abodebase.api.content.controller;
 
 import com.abodebase.api.content.dto.AdminLessonResponse;
 import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.LessonStatusRequest;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.service.LessonService;
@@ -9,6 +10,7 @@ import com.abodebase.api.content.service.LessonService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,11 +44,13 @@ public class AdminLessonController {
     @GetMapping
     public ResponseEntity<PageResponse<AdminLessonResponse>> listLessons(
         @RequestParam(defaultValue = "0") @Min(0) int page,
-        @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size
+        @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
+        @RequestParam(required = false) LessonStatus status,
+        @RequestParam(required = false) @Size(max = 120) String q
     ) {
 
         return ResponseEntity.ok(
-            lessonService.listLessons(page, size)
+            lessonService.listLessons(page, size, status, q)
         );
     }
 

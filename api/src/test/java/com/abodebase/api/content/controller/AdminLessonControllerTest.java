@@ -247,6 +247,29 @@ class AdminLessonControllerTest {
             .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void theAdminCanFilterByStatus() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        createLesson(admin, "Filter me", "filter-me");
+
+        mockMvc.perform(get(LESSONS).param("status", "DRAFT").session(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].slug").value("filter-me"))
+            .andExpect(jsonPath("$.items[0].status").value("DRAFT"));
+    }
+
+    @Test
+    void anUnknownStatusIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("status", "NOPE").session(loginAsAdmin()))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aSearchLongerThanATitleIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("q", "a".repeat(121)).session(loginAsAdmin()))
+            .andExpect(status().isBadRequest());
+    }
+
     // ============================================
     // Read One
     // ============================================

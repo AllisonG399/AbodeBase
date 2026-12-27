@@ -108,7 +108,7 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 | `DELETE /api/users/me/permanent` | Signed in, password | 204; deletes immediately |
 | `GET /api/admin/users`, `GET /api/admin/users/{id}` | ADMIN | 200 |
 | `PATCH /api/admin/users/{id}/status` | ADMIN | 200; body is `enabled` |
-| `GET /api/admin/lessons` | ADMIN | 200; one page, newest change first; `page` (from 0) and `size` (1-50, default 20) |
+| `GET /api/admin/lessons` | ADMIN | 200; one page, newest change first; `page` (from 0), `size` (1-50, default 20), optional `status` and `q` (part of the title, any case, up to 120 characters) |
 | `GET /api/admin/lessons/{id}` | ADMIN | 200 |
 | `POST /api/admin/lessons` | ADMIN | 201; body is `title`, `slug`, optional `summary`, `area` and `topics` (at most 5); starts as a draft |
 | `PUT /api/admin/lessons/{id}` | ADMIN | 200; same body; the slug is locked while published |

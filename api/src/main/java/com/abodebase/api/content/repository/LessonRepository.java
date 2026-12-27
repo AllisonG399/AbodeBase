@@ -46,6 +46,19 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
         Pageable pageable
     );
 
+    // The admin's list: any status when status is null, any title when pattern is null.
+    @Query("""
+        SELECT l
+        FROM Lesson l
+        WHERE (:status IS NULL OR l.status = :status)
+        AND (:pattern IS NULL OR LOWER(l.title) LIKE :pattern ESCAPE '!')
+    """)
+    Page<Lesson> findForAdmin(
+        @Param("status") LessonStatus status,
+        @Param("pattern") String pattern,
+        Pageable pageable
+    );
+
     @Query("""
         SELECT DISTINCT l.area
         FROM Lesson l
