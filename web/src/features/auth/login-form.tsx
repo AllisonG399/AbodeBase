@@ -79,6 +79,9 @@ export function LoginForm() {
 
       // replace, not push: Back should not return to the log in page.
       router.replace("/admin");
+      // The admin layout is not drawn again on its own; refresh it so the
+      // header shows the menu and the log out button.
+      router.refresh();
     } catch (error) {
       setBusy(false);
 

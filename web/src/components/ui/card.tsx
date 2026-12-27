@@ -16,7 +16,7 @@ const tones: Record<CardTone, string> = {
 
 // ===== Props =====
 
-type CardElement = "div" | "section" | "article" | "aside";
+type CardElement = "div" | "section" | "article" | "aside" | "header";
 
 type CardProps = ComponentProps<"div"> & {
   tone?: CardTone;
@@ -25,7 +25,7 @@ type CardProps = ComponentProps<"div"> & {
 
 // ===== Component =====
 
-/** A rounded container. Use `as` when the box means something: aside, section or article. */
+/** A rounded container. Use `as` when the box means something: aside, section, article or header. */
 export function Card({
   tone = "plain",
   as = "div",

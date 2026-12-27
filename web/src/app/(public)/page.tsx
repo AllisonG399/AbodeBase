@@ -1,6 +1,12 @@
-import { EmptyState } from "@/components/ui/empty-state";
+import Link from "next/link";
+import { buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
-/** The public home page. Until a course is published it welcomes visitors and says lessons are coming. */
+/**
+ * The public home page. It welcomes visitors and sends them to the lessons.
+ * It asks the API for nothing, so it is built in advance and loads even while
+ * the free API sleeps.
+ */
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-8 px-gutter py-8 md:py-12">
@@ -13,12 +19,24 @@ export default function Home() {
         </p>
       </div>
 
-      <EmptyState as="h2" title="The first course is on its way">
+      <Card
+        as="section"
+        tone="sand"
+        aria-labelledby="start"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="start">Start with a lesson</h2>
         <p>
-          Lessons are being written now. Check back soon. You won&apos;t need an
-          account to read them.
+          Each lesson explains one idea and stands on its own, so you can go
+          straight to the one you need. You don&apos;t need an account to read
+          them. Courses that put lessons in order are on their way.
         </p>
-      </EmptyState>
+        <p>
+          <Link href="/lessons" className={buttonClasses("primary")}>
+            Browse lessons
+          </Link>
+        </p>
+      </Card>
     </div>
   );
 }

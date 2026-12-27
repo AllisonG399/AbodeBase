@@ -77,6 +77,10 @@ Learners often combine one site for explanations, another for structure and a th
 
 These objectives decide what is built first. Reading and publishing come before learner accounts, because progress tracking has no value until there is something to learn.
 
+**Why I built it**
+
+I am one of AbodeBase's learners too. I publish lessons as I learn each topic, so the site is my own study tool as much as anyone else's. Teaching is the hardest test of understanding: if I can't explain a topic clearly in a lesson, I don't know it well enough yet. Each published lesson also shows employers what I know in more depth than a line on a résumé, and the code behind the site shows how I build.
+
 #### Intended Users
 
 The primary users are beginners and students learning software development and related technology.
@@ -158,7 +162,7 @@ Docker (for the local and test databases), GitHub Actions, OpenAPI and Playwrigh
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and the website has its design system, page shell, home page and the admin's sign-in, with designs ready for the screens that come next. A security baseline is in place: security headers, logging, error monitoring and uptime checks. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and lessons are the first content: I can write, publish and archive them in the admin area, and anyone can read a published lesson's details on its own page and find it on the Learn page. The lesson's sections and blocks arrive with the editor in milestone 5. A security baseline is in place: security headers, logging, error monitoring and uptime checks. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
 **Current capabilities (API)**
 
@@ -168,13 +172,19 @@ AbodeBase is in development. The account API is largely built, and the website h
 - Request account deletion, cancel it, or delete immediately
 - List, view, disable and re-enable users as the admin
 - End a user's active sessions when they are disabled
+- Create, edit, publish, unpublish, archive and restore lessons as the admin, with a status filter, a title search and a count for each status
+- Give each lesson an area and up to five languages and tools from one shared list
+- Let anyone read published lessons, filtered by area and by language or tool, newest first or A to Z
 
 **Current capabilities (website)**
 
-- A home page, header, footer and skip link, with friendly error and not-found pages
+- A home page that points to the lessons, a header, footer and skip link, with friendly error and not-found pages
 - Shared components for buttons, fields, containers, tags, and loading, empty and error states
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
 - The admin log in page, a protected admin area that only the admin can open, and logging out
+- The admin's lesson library and lesson form, with a "Ready to publish?" checklist and a confirmation before anything is taken off the site
+- The Learn page, listing every published lesson as a card, and a page for each lesson at `/lessons/{slug}`
+- The site's main links in the header, folded into a Menu button on smaller screens
 
 **Current capabilities (security and monitoring)**
 
@@ -186,11 +196,11 @@ AbodeBase is in development. The account API is largely built, and the website h
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. None of the learning features exist yet. The admin can sign in and out in a browser, but the admin area has nothing to manage until courses arrive in milestone 4. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons exist, but until the editor they show only their title, "In short" sentence, area and languages, with a note that the full lesson is coming. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the first readable course (milestone 4). The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the lesson editor and reader (milestone 5), which gives lessons their sections and blocks, then key words, images and quizzes, the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -427,7 +437,7 @@ AbodeBase is a web application written in Java and TypeScript, with a MySQL data
 
 The website presents content and collects input. The API applies rules, checks permissions and controls access to data. The database stores everything except image files, which will be kept in Cloudinary.
 
-The account API is built, and the website connects to it: the browser through the website's `/api` passthrough, and the website's server directly, to check who is signed in. Content features are planned.
+The account API and the first content, lessons, are built, and the website connects to the API in three ways: the browser through the website's `/api` passthrough, the website's server directly to check who is signed in, and the public pages through a client that keeps published answers for a few minutes. Courses and articles are planned.
 
 This separation allows rules to be tested without a screen, and lets a future mobile app use the same API.
 
@@ -442,7 +452,7 @@ flowchart TB
     subgraph api["Spring Boot API"]
         security["Security: sessions, roles, CSRF"]
         accounts["Accounts"]
-        content["Courses, lessons, articles"]
+        content["Lessons; later courses and articles"]
     end
     db[("MySQL")]
     images["Cloudinary: images"]
@@ -452,7 +462,7 @@ flowchart TB
     security --> content --> db
     content --> images
     classDef planned stroke-dasharray: 5 5
-    class mobile,content,images planned
+    class mobile,images planned
 ```
 
 #### Architectural Components
@@ -460,7 +470,7 @@ flowchart TB
 | Component | Responsibility |
 |---|---|
 | Pages and components | Display content and collect input |
-| API clients | One for the browser (CSRF tokens and error messages), one for the website's server (checks who is signed in) |
+| API clients | One for the browser (CSRF tokens and error messages), one for the website's server (checks who is signed in), and one for public pages (published content only, kept for 5 minutes) |
 | Controllers | Receive requests and return responses |
 | Services | Apply business rules |
 | Repositories | Read and write entities |
@@ -473,7 +483,11 @@ flowchart TB
 ```text
 AbodeBase/
 ├── api/     Spring Boot API
-│   └── src/main/java/com/abodebase/api/auth/
+│   └── src/main/java/com/abodebase/api/
+│       ├── auth/         accounts, sign-in and users, in the layers below
+│       ├── content/      lessons and their languages and tools, in the same layers
+│       ├── common/       error handling, request IDs and other shared pieces
+│       │                 each domain holds:
 │       ├── config/       security and first-admin setup
 │       ├── controller/   web endpoints
 │       ├── dto/          request and response shapes
@@ -485,14 +499,15 @@ AbodeBase/
 ├── web/     Next.js website
 │   ├── src/app/              pages and layouts only; (public) holds the public site, admin/(protected) the admin-only pages
 │   ├── src/features/auth/    the log in form, log out button and the session check
+│   ├── src/features/lessons/ the lesson library, form, Learn page pieces and their API reads
 │   ├── src/components/ui/    shared design pieces
-│   ├── src/components/layout/ header and footer
-│   ├── src/lib/api/          the typed API clients, for the browser and the server
+│   ├── src/components/layout/ header, main links and footer
+│   ├── src/lib/api/          the typed API clients, for the browser, the server and public pages
 │   └── e2e/                  Playwright browser tests
 └── docs/    plans, decisions, designs and this case study
 ```
 
-API code is grouped by subject first, then by role, and new areas such as courses will follow the same layout. The website groups each feature's components and API calls under `features/` as features arrive.
+API code is grouped by subject first, then by role: lessons followed the accounts' layout in their own `content` domain, and courses will join it. The website groups each feature's components and API calls under `features/` as features arrive.
 
 ### 4.3. Separation of Responsibilities
 
@@ -513,10 +528,12 @@ Each layer has one job, so a rule can change without rewriting a screen, and can
 | `user_roles` | Links users and roles | user_id, role_id | One user, one role | Built |
 | `courses` | One subject | title, slug, status | Many modules | Planned |
 | `modules` | A course chapter | course_id, display_order | Many lessons | Planned |
-| `lessons` | One reusable topic | document_id, slug, status | Many modules | Planned |
+| `lessons` | One reusable topic | document_id, title, slug, summary, area, status, published_at | Many modules (later), many topics | Built |
+| `topics` | One shared list of languages, tools and topics (ADR-0016) | name, slug | Many lessons; later courses and articles | Built |
+| `lesson_topics` | Links a lesson to up to five topics | lesson_id, topic_id | One lesson, one topic | Built |
 | `module_lessons` | Places a lesson in a module | module_id, lesson_id, display_order | One module, one lesson | Planned |
 | `articles` | News and commentary | document_id, slug, status, published_at | One document | Planned |
-| `content_documents` | Holds editable content | id | Many sections | Planned |
+| `content_documents` | Holds editable content | id | Many sections (milestone 5) | Built |
 | `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Planned |
 | `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Planned |
 | `published_content` | The copy readers see | document_id, content, published_at | One document | Planned |
@@ -528,15 +545,16 @@ erDiagram
     MODULES ||--o{ MODULE_LESSONS : places
     LESSONS ||--o{ MODULE_LESSONS : "appears in"
     LESSONS |o--|| CONTENT_DOCUMENTS : "has content"
+    LESSONS }o--o{ TOPICS : "lesson_topics"
     ARTICLES |o--|| CONTENT_DOCUMENTS : "has content"
     CONTENT_DOCUMENTS ||--o{ CONTENT_SECTIONS : contains
     CONTENT_SECTIONS ||--o{ CONTENT_BLOCKS : contains
     CONTENT_DOCUMENTS ||--o| PUBLISHED_CONTENT : "published as"
 ```
 
-- **Design specifications:** Users have random UUID identifiers. Usernames and emails are unique. Deleting a user removes their role links.
+- **Design specifications:** Users and lessons have random UUID identifiers. Usernames, emails and lesson web addresses are unique. A topic's name is unique whatever its case, so "java" reuses "Java". Deleting a user removes their role links.
 - **Database access:** Spring Data JPA repositories, with Hibernate checking that code and tables match.
-- **Core access patterns:** Today, finding a user by email or username. Next, loading a published course with its ordered modules and lessons.
+- **Core access patterns:** Finding a user by email or username; one page of lessons by status or title for the admin; published lessons by area and topic, newest first or by title, using indexes on status, publish date and area. Next, loading a published course with its ordered modules and lessons.
 - **Data integrity:** Foreign keys and unique constraints back up the validation in code.
 
 ### 4.5. Data Flow
@@ -574,7 +592,7 @@ A wrong password, an unknown account and a disabled account all return the same 
 
 ### 4.6. Asynchronous Operations
 
-The API handles each request on a server thread. Removing expired accounts runs as a scheduled job every night at 3 a.m. On the website, the log in form shows "Logging in…" while it waits, and the admin area shows "Checking that you're signed in…" while the API, which can take a minute to wake on the free plan, answers. **Later:** loading, saving and error behavior in the editor.
+The API handles each request on a server thread. Removing expired accounts runs as a scheduled job every night at 3 a.m. On the website, the log in form shows "Logging in…" while it waits, and the admin area shows "Checking that you're signed in…" while the API, which can take a minute to wake on the free plan, answers. The lesson form shows "Saving…" or "Publishing…" on the button that was pressed, and the library's title search waits for a short pause in typing before asking the API. Public pages keep the API's answers for 5 minutes, so they stay quick and keep working for a while if the API is asleep. **Later:** loading, saving and error behavior in the editor.
 
 ### 4.7. Security & Data Privacy
 
@@ -583,6 +601,8 @@ AbodeBase stores usernames, email addresses and password hashes. Passwords are h
 A short [threat model](../security/threat-model.md) lists what needs protecting, who might attack it and how, and the defence for each attack; new gaps it found went onto the roadmap. Every response carries security headers, including a content security policy that blocks scripts and connections from other sites (ADR-0013), and the API refuses any path that is not on its list of allowed ones. Each request gets an ID that appears on every log line, and security events are logged with emails masked and never a password, token or cookie.
 
 Three outside services watch the hosted site (ADR-0014): Sentry for errors, UptimeRobot for outages and Vercel Web Analytics for visitor numbers. None of them receives personal details. Error reports have every header, cookie and request body removed before they leave, because the website's own headers carry a shared secret and the visitor's address. Analytics uses no cookies, never counts the admin area, and drops the part of an address after `?` or `#`. The services' accounts, like the hosting and GitHub accounts, use two-factor login.
+
+Lessons are public once published and need no account to read. A draft or archived lesson's address shows the same "Page not found" as one that never existed, so nobody can tell that a draft is there. Public pages keep published answers for 5 minutes, so a lesson that is unpublished or archived can stay visible for up to 5 minutes; the admin's messages say so.
 
 Section 6.3 lists known gaps. A privacy policy is needed before learner accounts open, and it must name these three services.
 
@@ -699,33 +719,79 @@ The browser rows are Playwright tests at four screen sizes. The sign-in test use
 
 ## 5B. Courses & Lessons
 
-Courses give learners the order they are missing. This chapter describes the plan.
+Courses give learners the order they are missing, and lessons are what they read. Lessons came first (decided 2026-12-25): each one stands on its own, so it can be read without a course (ADR-0015). Milestone 4 built lessons; their sections and blocks come with the editor in milestone 5, key words, images and quizzes in milestone 6, and courses and modules in milestone 7.
 
 ### 5B.1. Data Model / Business Rules
 
 | Level | What it is | Example |
 |---|---|---|
 | Learning path (later) | Courses in a recommended order | Full Stack Developer |
-| Course | One subject | Spring Boot Fundamentals |
-| Module | A chapter | Security |
-| Lesson | One idea, read in one sitting | Hashing passwords |
+| Course (milestone 7) | One subject | Spring Boot Fundamentals |
+| Module (milestone 7) | A chapter, only inside a course | Security |
+| Lesson (built) | One idea, read in one sitting | Hashing passwords |
 
-- A lesson can appear in several courses and has its own position in each.
-- Visitors see a lesson only when the lesson and its course are both published.
-- Courses may be published while more lessons are being written.
-- A lesson cannot be deleted while a module uses it.
+**Lesson rules (built):**
 
-**Lifecycle:** Draft → Published → Archived
+- A lesson has a title (up to 120 characters), a web address (lowercase letters, numbers and single hyphens, up to 80), an "In short" sentence (up to 160), one of the seven learning areas, and up to five languages and tools.
+- Languages and tools come from one shared list (ADR-0016). Typing "java" reuses "Java", so the same name never appears twice.
+- A draft can be saved with only a title. Publishing also needs "In short" and an area, and a published lesson cannot lose them.
+- Once published, a lesson's web address is locked, so links to it keep working. Unpublishing unlocks it.
+- Two lessons can never share a web address. If two are saved at the same moment, the database refuses the second, and it gets the same message as any other clash.
+- The first publish sets the publish date; publishing again later keeps it, so "Newest" stays honest.
+- Visitors see only published lessons. A draft's or archived lesson's address shows "Page not found", exactly like an address that never existed.
+
+**Planned with courses (milestone 7):** a lesson can appear in several courses with its own position in each; a lesson cannot be deleted while a module uses it; courses may be published while more lessons are being written.
+
+**Lifecycle:** Draft → Published → Archived, and back: Unpublish returns a lesson to a draft, and Restore turns an archived lesson into a draft.
 
 ### 5B.2. Expected Behavior
 
-**Visitor:** Browse courses → open one → see its modules and lessons → read, opening vocabulary words when needed → answer a short quiz → continue to the next lesson.
+**Visitor (built):** Open Learn → narrow the cards by area, or by language or tool, and sort them → open a lesson on its own page → go back to all lessons.
 
-**Admin:** Create a course → add modules → add new or existing lessons → arrange them → publish.
+**Admin (built):** Open the lesson library → filter by status or find a lesson by title → create a lesson or open one → fill in the details, watching the "Ready to publish?" checklist → publish, and later unpublish, archive or restore.
 
-**Edge cases to handle:** a course with no published lessons, an unknown address, a duplicate slug, and removing a shared lesson from one course.
+**Later:** Visitor: browse courses → open one → see its modules and lessons → read, opening vocabulary words when needed → answer a short quiz → continue to the next lesson. Admin: create a course → add modules → add new or existing lessons → arrange them → publish.
 
-**Later:** implementation, code and test results.
+**Edge cases handled:** an unknown or malformed lesson ID in the admin area, a draft's public address, a duplicate web address (including two saved at once), a published lesson losing its summary, an old link with an area or language no lesson uses any more, and a search that matches nothing. **Still to handle (milestone 7):** a course with no published lessons, and removing a shared lesson from one course.
+
+### 5B.3. Admin Lesson Screens
+
+**Workflow:** The admin menu has Home and Lessons. The library lists every lesson, newest change first, as a table on tablets and up and as stacked cards on phones, 20 to a page. Pills for All, Published, Draft and Archived show how many lessons each holds, and "Find a lesson" narrows the list by title as the admin types. New lesson and each title open the same form.
+
+**Behavior:**
+
+- The filter, search and page live in the address (`/admin/lessons?status=DRAFT&q=div`), so Back, a reload and a bookmark keep the view. Unknown values are ignored instead of showing an error.
+- The form groups the fields into Basics and Where it belongs, with a box saying the lesson's content arrives with the editor. The web address fills in from the title until the admin changes it, and looks and acts locked once the lesson is published.
+- The Status box shows the status and, for drafts, a "Ready to publish?" checklist with a tick or a cross and the words "done" or "missing", never color alone. Its buttons change with the status: Publish and Save draft; Save changes, Unpublish and Archive; or Restore to draft and Save changes.
+- Unpublish and Archive ask first, in the browser's own dialog, with Cancel focused. Errors appear under their fields and focus moves to the first; a rule that belongs to no field shows one line above the buttons. After a status change, focus moves to the Status heading, because the pressed button is gone.
+
+### 5B.4. Public Lesson Pages
+
+**Workflow:** Learn, in the header, opens `/lessons`: every published lesson as a card, three across on wide screens and one on phones. Area pills, "Language or tool" and "Sort by" (Newest or A to Z) narrow and order the list, and the heading says what is shown, such as "Java Back End lessons". Each card opens the lesson at `/lessons/{slug}`.
+
+**Behavior:**
+
+- Like the admin library, the choices live in the address (`/lessons?area=back-end&topic=java&sort=a-z`), so a filtered list can be shared. Only areas and languages that published lessons use are offered.
+- The lesson page shows the area, the date it was updated, the title, "In short" and its languages and tools, with a note that the full lesson is on its way. Its browser tab uses the lesson's title, and search engines get "In short" as its description.
+- The website keeps the API's answers for 5 minutes, without any visitor's cookies, so pages stay quick and keep working for a while if the free API is asleep. Publishing shows at once, because "not found" is never kept; unpublishing takes up to 5 minutes to leave the site.
+- Below 1280 px the header's links fold into a Menu button that opens them under the header. Escape, a click outside or choosing a link closes it, and Escape returns focus to the button. Below 400 px only the house shows in the header.
+
+### 5B.5. Verification & Testing Scenarios
+
+| Scenario | Expected result | Status |
+|---|---|---|
+| Create, edit and change a lesson's status as the admin | Saved and returned, with the rules in 5B.1 applied | Passing |
+| Publish without "In short" or an area | Refused, naming what is missing | Passing |
+| Change a published lesson's web address | Refused until it is unpublished | Passing |
+| Two lessons saved with the same address at the same moment | The second gets the usual "already uses this web address", not a server error | Passing |
+| A signed-out visitor, a learner, or a request without a CSRF token on the admin endpoints | 401, 403 and 403 | Passing |
+| Unknown and malformed lesson IDs, a page size over 50, an unknown status or sort, a search over 120 characters | 400 | Passing |
+| A visitor asks for a draft or archived lesson | "Lesson not found." from the API, and "Page not found" on the website | Passing |
+| Filter published lessons by area and topic, and sort them | Only matching published lessons, in order | Passing |
+| In the browser: write a lesson, fail to publish it, publish it, cancel and then confirm Archive, and find it in the library | Each step as described in 5B.3, with no accessibility problems, at four screen sizes | Passing |
+| In the browser, signed out: a draft's page, then the same lesson once published | "Page not found", then the lesson | Passing |
+| The header's Menu at every size | Opens, closes with Escape and a click outside, and reaches Learn | Passing |
+| The production build with the API unreachable | The build passes, so the hosted site never needs the API to build | Checked by hand |
 
 ---
 
@@ -782,13 +848,13 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Unit tests | JUnit, Mockito | Validation, registration and rate limits | Written |
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
-| Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, and signing in and out as the admin, at four screen sizes | Written (40 tests) |
+| Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts and lessons |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, a lesson's public page before and after publishing, and the header's Menu, at four screen sizes | Written (56 tests) |
 | Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
-| Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin page once signed in | Written (12 tests, plus a check inside the sign-in test) |
+| Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin pages once signed in and a published lesson's page | Written (16 tests, plus checks inside the sign-in and lesson tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 205 automated tests as of 2026-12-25: 137 for the API and 68 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 298 automated tests as of 2026-12-27: 210 for the API and 88 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -800,6 +866,9 @@ There are 205 automated tests as of 2026-12-25: 137 for the API and 68 in the br
 |---|---|---|
 | The admin logs in with a password only | A leaked password would be enough to get in | Two-factor login in milestone 9, before the first public release |
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
+| An unpublished or archived lesson stays visible for up to 5 minutes | Something published by mistake cannot be taken down at once | Accepted for now: public pages keep answers for 5 minutes on purpose; the admin's messages say so |
+| Lessons cannot be deleted | Test lessons pile up as archived ones, including from each browser test run on a developer's machine | Deleting, blocked while a course uses the lesson, in milestone 7 |
+| Two lessons that add the same new language or tool at the same moment | The second save fails with a server error instead of reusing the name | Not planned; unlikely with one admin |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
@@ -818,7 +887,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Reusable lessons](../decisions/0001-reusable-lessons.md) | Each lesson belongs to one course | One copy to write and correct | Lessons must stand alone |
 | [Limited admin powers](../decisions/0002-admin-cannot-change-user-credentials.md) | Admin edits any account | Less harm if the admin account is compromised | Needs password reset |
 | [Course hierarchy](../decisions/0003-learning-content-hierarchy.md) | Fewer levels, or subjects as a level | Clear order without tying courses to one path | One more level to manage |
-| [Free hosting](../decisions/0005-free-hosting.md) | Own server, PostgreSQL, Azure SQL | No cost, and keeps the MySQL setup | The API sleeps when idle |
+| [Free hosting](../decisions/0005-free-hosting.md) | Own server, PostgreSQL, Azure SQL | No cost, and keeps the MySQL setup | The API sleeps when idle, so an uptime check every five minutes keeps it awake (ADR-0014) |
 | [Shared block editor](../decisions/0004-shared-block-editor.md) | Separate editors, or articles as lessons | Build each block once | Changes affect both uses |
 | [Separate draft and published versions](../decisions/0006-draft-and-published-content.md) | Edit live pages, or keep two sets of blocks | Readers never see unfinished edits | Content is stored twice, with no version history |
 | [Cloudinary for images](../decisions/0007-image-storage.md) | Vercel Blob, Cloudflare R2, or the database | Free, and images load while the API sleeps | Depends on one more outside service |
@@ -829,6 +898,9 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Website types generated from the API's OpenAPI document](../decisions/0012-generated-api-contract.md) | Writing TypeScript types by hand, or writing the OpenAPI file first | A renamed or removed API field becomes a build error in the website instead of a bug in the browser | Two generated files to keep current, checked by CI |
 | [A fixed content security policy](../decisions/0013-content-security-policy.md) | A new random value (nonce) on every request, or script hashes | Published pages can still be built in advance, so they load fast and work while the free API sleeps; only the admin writes content, which is Markdown and never raw HTML | An injected inline script would not be blocked, so the build forbids raw HTML, and four conditions for tightening the policy are written down |
 | [Free monitoring and analytics](../decisions/0014-free-monitoring-and-analytics.md) | Reading the hosts' logs only, or letting the free API sleep with a "waking up" message | Errors and outages reach me before a visitor reports them, and visitors never wait a minute for the API to wake | Three more accounts to protect, Render's free hours almost all used by one service, and privacy rules so nothing personal reaches Sentry |
+| [Lessons readable on their own](../decisions/0015-lessons-readable-on-their-own.md) | Lessons only inside a course, or one lesson page with the course in the query string | A learner can go straight to the one lesson they need, and a shared lesson has one main address | Two lesson pages to build, and publishing a lesson makes it public before its courses are |
+| [One shared list of topics](../decisions/0016-shared-topics.md) | A separate list for each kind of content, or topics as text on each row | "Java" means the same thing everywhere, so one filter finds lessons, courses and articles | One more table, and a join table for each kind of content |
+| Public pages keep published answers for 5 minutes | Asking the API on every visit, or the API telling the website to refresh when something is published | Pages stay quick and keep working while the free API sleeps, and the API never has to call the website | An unpublished lesson can stay visible for up to 5 minutes |
 
 ### 7.2. Challenges Encountered & Solutions
 
@@ -862,7 +934,15 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** This was drafted from the code. Rewrite it in your own words, and say how you felt when the leak turned up.
 
-**Candidates for challenges 5-7:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, and saving the order of dragged blocks.
+#### Challenge 5: A page the build tried to draw without the API
+
+- **Problem:** After I added the Learn page, Vercel's build failed with "fetch failed". While building, Next.js draws pages in advance when it can. The Learn page asked the API for its filter choices before reading the page's address, so Next.js treated it as a fixed page and called the API during the build, which Vercel's build cannot reach. CI hadn't caught it, because there the API is started before the website is built.
+- **Solution:** The page reads its address first. Its content depends on the address (`?area=…`), and reading it tells Next.js the page must be drawn for each visit, so the build never calls the API. The API's answers are still kept for 5 minutes.
+- **Result:** I rebuilt the failing commit with only that change, in a clean copy of the repository and with the API unreachable on purpose, and the build passed.
+
+**TODO:** This was drafted from the work. Rewrite it in your own words, and add what you thought when the build failed.
+
+**Candidates for challenges 6-8:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, saving the order of dragged blocks, and the duplicate web address that only appeared when two browser tests saved at the same moment.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
@@ -889,6 +969,10 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 - **Deny by default:** I learned why the API should refuse any path that is not on its list of allowed ones, and to write the tests that prove unknown paths are refused while the listed ones still work. Now a new endpoint stays closed until I open it on purpose.
 - **Security headers:** I learned what each security header does, including the content security policy, which tells the browser where scripts and connections may come from, and to test that every response carries them. Now the browser itself blocks framing and scripts from other sites.
 
+**Milestone 4: Lessons**
+
+**TODO:** What did you learn while building lessons? For example: JPA relationships and join tables, paging and filtering in one query, keeping a page's filters in its address, caching public pages, writing browser tests against the real API, or the Vercel build that failed. Tell me in a few words and I will draft the lines, as for the milestones above.
+
 **TODO:** Add an "I expected..." opening to any line, and a line of your own for anything else you learned.
 
 ---
@@ -910,7 +994,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. The website has its design system, page shell, home page and the admin's sign-in; there is no content yet.
+- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen: the admin writes and publishes them, and anyone can find and read them. Their sections and blocks, courses and articles are not built yet.
 - **Foundation:** Roles, migrations, security rules, monitoring and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -918,9 +1002,9 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Area | Current capability | Limitation |
 |---|---|---|
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
-| Admin | Sign in and out in a browser; view, disable and enable users through the API | No management screens yet; cannot delete users |
-| Content | None | Planned next |
-| Website | Design system, page shell, home page, admin log in and admin area | No content pages yet |
+| Admin | Sign in and out in a browser; write, publish, unpublish, archive and restore lessons; view, disable and enable users through the API | No user management screens; cannot delete users or lessons |
+| Content | Lessons with an area, languages and tools, and "In short" | No sections or blocks until the editor (milestone 5); no courses or articles |
+| Website | Design system, page shell, home page, admin log in, the admin lesson screens, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
 | Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
 **Readiness vs. UI gap:** Signing in and out works in the browser. The other account features exist only in the API until learner accounts in milestone 11.
@@ -944,8 +1028,8 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
-| 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | In progress |
-| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | Planned |
+| 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27) |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
 | 5. Finding the way | Search and learning paths | After launch | Planned |

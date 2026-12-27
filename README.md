@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and the website has its design system, page shell, home page and the admin's sign-in. Security headers, logging, error monitoring and uptime checks are in place. There are no courses yet; a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and lessons are the first content: the admin writes and publishes them, and anyone can find them on the Learn page and read them on their own page. Each lesson's sections and blocks come with the editor next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
 
 ## Why
 
@@ -29,6 +29,7 @@ Learning technology often means using one site for explanations, another for str
 - Rate limits on login and registration attempts
 - Account deletion, either immediate or with a 30-day grace period to change your mind, then removed by a nightly job
 - Admin endpoints to view, disable and re-enable users; disabling a user also ends their active sessions
+- Lessons: the admin creates, edits, publishes, unpublishes, archives and restores them, with an area and up to five languages and tools from one shared list; anyone can list published lessons by area and language and read one
 
 **Built: website**
 
@@ -37,6 +38,9 @@ Learning technology often means using one site for explanations, another for str
 - The page shell: header with the logo, skip link, footer, home page, and friendly error and not-found pages
 - Mobile first and accessible: fluid type, 44 px touch targets, visible focus, reduced motion, and automated accessibility checks at four screen sizes
 - The admin log in page at `/admin/login`, and an admin area that only the admin can open, with logging out
+- The admin's lesson library (status filter, title search) and lesson form, with a "Ready to publish?" checklist
+- The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson
+- The site's main links in the header, behind a Menu button on smaller screens
 
 **Built: security and monitoring**
 
@@ -48,7 +52,7 @@ Learning technology often means using one site for explanations, another for str
 
 **Planned for the first release**
 
-- Courses, modules and lessons that anyone can read without an account
+- Courses and modules that anyone can read without an account, and lessons with their full content
 - A drag-and-drop block editor for writing lessons and articles, with drafts and publishing
 - Vocabulary lists, images and short quizzes inside lessons
 - Articles about technology news
@@ -97,7 +101,7 @@ $env:ABODEBASE_ADMIN_EMAIL = "you@example.com"
 $env:ABODEBASE_ADMIN_PASSWORD = "choose-a-strong-password"
 ```
 
-The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`.
+The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`. Leave `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` unset on your own machine, so nothing is sent to Sentry; they are set only on the hosts.
 
 ### 2. Start the database
 
@@ -151,7 +155,7 @@ npx playwright install chromium   # once
 npm run test:e2e                  # browser and accessibility tests at four screen sizes
 ```
 
-The admin sign-in test needs the API running (steps 2 and 3 above) and skips itself when it is not.
+The admin sign-in and lesson tests need the API running (steps 2 and 3 above) and skip themselves when it is not. Lessons cannot be deleted yet, so each run of the lesson test leaves archived lessons titled "E2E lesson" in your development database.
 
 GitHub Actions runs all of these on every pull request.
 
@@ -160,7 +164,7 @@ GitHub Actions runs all of these on every pull request.
 - [Case study](docs/case-study/case-study.md): the problem, design, architecture and [known issues](docs/case-study/case-study.md#63-known-bugs--issues)
 - [Roadmap](docs/planning/roadmap.md): what is being built, and in what order
 - [Decision records](docs/decisions/README.md): the main technical choices and their trade-offs
-- Design mockups: [public site](docs/design/style-options.html) (home, course, lesson, quiz, articles, search, log in and account) and [block editor](docs/design/block-editor.html). Download them and open them in a browser.
+- Design mockups: [public site](docs/design/style-options.html) (home, Learn, course, lesson, quiz, articles, search, log in and account), [block editor](docs/design/block-editor.html), and the admin [lesson](docs/design/admin-lessons.html) and [course](docs/design/admin-courses.html) screens. Download them and open them in a browser.
 
 ## Author
 

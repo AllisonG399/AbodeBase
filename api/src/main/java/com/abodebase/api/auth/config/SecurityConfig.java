@@ -3,6 +3,7 @@ package com.abodebase.api.auth.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -72,6 +73,14 @@ public class SecurityConfig {
                         "/api/auth/login",
                         "/api/auth/register",
                         "/actuator/health"
+                    ).permitAll()
+
+                    // Published lessons, readable without an account (ADR-0015).
+                    // GET only: anything else under /api/lessons still needs a session.
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/lessons",
+                        "/api/lessons/**"
                     ).permitAll();
 
                 // The API description, only where ABODEBASE_API_DOCS_ENABLED is true
