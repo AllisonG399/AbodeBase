@@ -2,13 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type SubmitEvent } from "react";
-import { type Area, areaLabels } from "./labels";
+import { type Area, areaLabels, type LessonStatus as Status } from "./labels";
 import { LessonStatus } from "./lesson-status";
 import { MAX_SLUG_LENGTH, slugify } from "./slugify";
 import { TopicPicker } from "./topic-picker";
@@ -22,11 +23,60 @@ const MAX_TITLE_LENGTH = 120;
 const MAX_SUMMARY_LENGTH = 160;
 const UNREACHABLE = "We couldn't reach AbodeBase. Please try again.";
 
-const statusText: Record<Lesson["status"], string> = {
+/** What the admin can do: save the details, or save and change the status. */
+type Action = "save" | "publish" | "unpublish" | "archive" | "restore";
+type StatusAction = Exclude<Action, "save">;
+
+/** Set right after a new lesson's first save, so its edit page can say so. */
+export type LessonNotice = "created" | "published";
+
+const newStatus: Record<StatusAction, Status> = {
+  publish: "PUBLISHED",
+  unpublish: "DRAFT",
+  archive: "ARCHIVED",
+  restore: "DRAFT",
+};
+
+const doneText: Record<StatusAction | LessonNotice, string> = {
+  created: "Lesson created. It is a draft, hidden from visitors.",
+  published:
+    "Lesson created and published. Anyone can read it within a few minutes.",
+  publish: "Published. Anyone can read it within a few minutes.",
+  unpublish: "Unpublished. It is a draft again, hidden from visitors.",
+  archive: "Archived. Visitors can no longer see it.",
+  restore: "Restored as a draft.",
+};
+
+const busyText: Record<Action, string> = {
+  save: "Saving…",
+  publish: "Publishing…",
+  unpublish: "Unpublishing…",
+  archive: "Archiving…",
+  restore: "Restoring…",
+};
+
+// The two that take a lesson away from readers are confirmed first.
+const confirmText: Record<
+  "unpublish" | "archive",
+  { title: string; body: string; button: string }
+> = {
+  unpublish: {
+    title: "Unpublish this lesson?",
+    body: "Visitors will no longer see it. It becomes a draft you can publish again.",
+    button: "Unpublish",
+  },
+  archive: {
+    title: "Archive this lesson?",
+    body: "It disappears from the site for visitors. You can restore it as a draft later.",
+    button: "Archive",
+  },
+};
+
+const statusText: Record<Status, string> = {
   DRAFT:
     "Hidden from visitors. Publishing makes it readable at once on its own page, even before it is in a course.",
   PUBLISHED: "Anyone can read it. Saved changes show within a few minutes.",
-  ARCHIVED: "Hidden from visitors and from the lesson list.",
+  ARCHIVED: "Hidden from visitors. Restore it as a draft to publish it again.",
 };
 
 /** The API names list items "topics[0]"; they all show under the one field. */
@@ -53,10 +103,10 @@ function savedAt(): string {
  */
 export function LessonForm({
   lesson: initial,
-  justCreated = false,
+  notice,
 }: {
   lesson?: Lesson;
-  justCreated?: boolean;
+  notice?: LessonNotice;
 }) {
   const router = useRouter();
 
@@ -71,15 +121,17 @@ export function LessonForm({
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
-  const [saved, setSaved] = useState(
-    justCreated ? "Lesson created. It is a draft, hidden from visitors." : "",
-  );
-  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(notice ? doneText[notice] : "");
+  // The action being sent, so only its button says "…ing".
+  const [pending, setPending] = useState<Action | null>(null);
+  const [asking, setAsking] = useState<"unpublish" | "archive" | null>(null);
 
   const titleRef = useRef<HTMLInputElement>(null);
   const slugRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLSelectElement>(null);
+  // Focus moves here after a status change, because the pressed button is gone.
+  const statusRef = useRef<HTMLHeadingElement>(null);
 
   const status = lesson?.status ?? "DRAFT";
   // Locked once published, so links to the lesson keep working.
@@ -109,11 +161,53 @@ export function LessonForm({
     first.find(([messages]) => messages)?.[1].current?.focus();
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // What must be filled in before sending. Publishing also needs "In short" and an area.
+  function missingFields(publishing: boolean): FieldErrors {
+    const missing: FieldErrors = {};
+    if (!title.trim()) {
+      // The address comes from the title, so this one message is enough.
+      missing.title = ["Enter a title."];
+    } else if (!(slug.trim() || slugify(title))) {
+      missing.slug = ["Enter a web address."];
+    }
+    if (publishing && !summary.trim()) {
+      missing.summary = ['Write one sentence for "In short".'];
+    }
+    if (publishing && !area) {
+      missing.area = ["Choose an area."];
+    }
+    return missing;
+  }
 
-    // A second press while waiting must not save twice.
-    if (busy) {
+  function showError(error: unknown) {
+    // A network failure, the API still waking up, or a crash: never show the raw error.
+    if (
+      !(error instanceof ApiError) ||
+      error.status === 0 ||
+      error.status >= 500
+    ) {
+      setFormError(UNREACHABLE);
+      return;
+    }
+
+    const errors = toFieldErrors(error.fieldErrors);
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(errors);
+      return;
+    }
+
+    // Rules that belong to no one field, such as a web address already used.
+    setFormError(error.message);
+  }
+
+  /**
+   * Saves the details (for save and publish), then changes the status (for
+   * everything but save). Unpublish, archive and restore change only the
+   * status, so the API's rules about details never block taking a lesson down.
+   */
+  async function run(action: Action) {
+    // A second press while waiting must not send twice.
+    if (pending) {
       return;
     }
 
@@ -122,72 +216,83 @@ export function LessonForm({
     setFormError("");
     setSaved("");
 
-    // ===== Before sending =====
-
-    const finalSlug = slug.trim() || slugify(title);
-    const missing: FieldErrors = {};
-    if (!title.trim()) {
-      // The address comes from the title, so this one message is enough.
-      missing.title = ["Enter a title."];
-    } else if (!finalSlug) {
-      missing.slug = ["Enter a web address."];
+    const saving = action === "save" || action === "publish";
+    if (saving) {
+      const missing = missingFields(action === "publish");
+      const count = Object.keys(missing).length;
+      if (count > 0) {
+        showFieldErrors(missing);
+        if (action === "publish") {
+          setFormError(
+            `Fix ${count === 1 ? "1 thing" : `${count} things`} before publishing.`,
+          );
+        }
+        return;
+      }
     }
-    if (missing.title || missing.slug) {
-      showFieldErrors(missing);
-      return;
-    }
 
-    // ===== Save =====
-
-    setBusy(true);
-    const body = {
-      title,
-      slug: finalSlug,
-      summary,
-      area: area || undefined,
-      topics,
-    };
+    setPending(action);
 
     try {
-      if (!lesson) {
-        const created = await unwrap(api.POST("/api/admin/lessons", { body }));
+      let current = lesson;
+
+      if (saving) {
+        const body = {
+          title,
+          slug: slug.trim() || slugify(title),
+          summary,
+          area: area || undefined,
+          topics,
+        };
+        current = current
+          ? await unwrap(
+              api.PUT("/api/admin/lessons/{id}", {
+                params: { path: { id: current.id } },
+                body,
+              }),
+            )
+          : await unwrap(api.POST("/api/admin/lessons", { body }));
+        // Kept even if publishing then fails: the details were saved.
+        if (lesson) {
+          setLesson(current);
+          setSlug(current.slug);
+        }
+      }
+
+      if (action !== "save" && current) {
+        current = await unwrap(
+          api.PATCH("/api/admin/lessons/{id}/status", {
+            params: { path: { id: current.id } },
+            body: { status: newStatus[action] },
+          }),
+        );
+      }
+
+      if (!lesson && current) {
         // replace, not push: Back should return to the library, not an empty form.
-        router.replace(`/admin/lessons/${created.id}?created=1`);
+        const done: LessonNotice =
+          action === "publish" ? "published" : "created";
+        router.replace(`/admin/lessons/${current.id}?done=${done}`);
         return;
       }
 
-      const updated = await unwrap(
-        api.PUT("/api/admin/lessons/{id}", {
-          params: { path: { id: lesson.id } },
-          body,
-        }),
-      );
-      setLesson(updated);
-      setSlug(updated.slug);
-      setSaved(`Saved at ${savedAt()}.`);
-      setBusy(false);
+      setLesson(current);
+      setPending(null);
+      if (action === "save") {
+        setSaved(`Saved at ${savedAt()}.`);
+      } else {
+        setSaved(doneText[action]);
+        statusRef.current?.focus();
+      }
     } catch (error) {
-      setBusy(false);
-
-      // A network failure, the API still waking up, or a crash: never show the raw error.
-      if (
-        !(error instanceof ApiError) ||
-        error.status === 0 ||
-        error.status >= 500
-      ) {
-        setFormError(UNREACHABLE);
-        return;
-      }
-
-      const errors = toFieldErrors(error.fieldErrors);
-      if (Object.keys(errors).length > 0) {
-        showFieldErrors(errors);
-        return;
-      }
-
-      // Rules that belong to no one field, such as a web address already used.
-      setFormError(error.message);
+      setPending(null);
+      showError(error);
     }
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    run("save");
   }
 
   return (
@@ -304,7 +409,12 @@ export function LessonForm({
         </div>
 
         <Card as="aside" aria-labelledby="lesson-status">
-          <h2 id="lesson-status" className="mb-3 text-h3">
+          <h2
+            id="lesson-status"
+            ref={statusRef}
+            tabIndex={-1}
+            className="mb-3 text-h3"
+          >
             Status
           </h2>
           <div className="flex flex-col gap-4">
@@ -355,21 +465,113 @@ export function LessonForm({
               )}
             </p>
 
-            {/* aria-disabled, not disabled, so keyboard focus stays on the button. */}
-            <Button
-              type="submit"
-              className="w-full"
-              aria-disabled={busy || undefined}
-            >
-              {busy
-                ? "Saving…"
-                : status === "DRAFT"
-                  ? "Save draft"
-                  : "Save changes"}
-            </Button>
+            <div className="flex flex-col gap-3">
+              {status === "DRAFT" && (
+                <>
+                  <ActionButton action="publish" pending={pending} onRun={run}>
+                    Publish
+                  </ActionButton>
+                  <ActionButton
+                    action="save"
+                    variant="plain"
+                    pending={pending}
+                    submit
+                  >
+                    Save draft
+                  </ActionButton>
+                </>
+              )}
+              {status === "PUBLISHED" && (
+                <>
+                  <ActionButton action="save" pending={pending} submit>
+                    Save changes
+                  </ActionButton>
+                  <ActionButton
+                    action="unpublish"
+                    variant="plain"
+                    pending={pending}
+                    onRun={() => setAsking("unpublish")}
+                  >
+                    Unpublish
+                  </ActionButton>
+                  <ActionButton
+                    action="archive"
+                    variant="plain"
+                    pending={pending}
+                    onRun={() => setAsking("archive")}
+                  >
+                    Archive
+                  </ActionButton>
+                </>
+              )}
+              {status === "ARCHIVED" && (
+                <>
+                  <ActionButton action="restore" pending={pending} onRun={run}>
+                    Restore to draft
+                  </ActionButton>
+                  <ActionButton
+                    action="save"
+                    variant="plain"
+                    pending={pending}
+                    submit
+                  >
+                    Save changes
+                  </ActionButton>
+                </>
+              )}
+            </div>
           </div>
         </Card>
       </div>
+
+      {asking && (
+        <ConfirmDialog
+          open
+          title={confirmText[asking].title}
+          confirmLabel={confirmText[asking].button}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            const action = asking;
+            setAsking(null);
+            run(action);
+          }}
+        >
+          <p>{confirmText[asking].body}</p>
+        </ConfirmDialog>
+      )}
     </form>
+  );
+}
+
+/**
+ * A button in the Status box. aria-disabled, not disabled, while anything is
+ * being sent, so keyboard focus stays where it is; only the pressed one says
+ * what is happening.
+ */
+function ActionButton({
+  action,
+  pending,
+  variant = "primary",
+  submit = false,
+  onRun,
+  children,
+}: {
+  action: Action;
+  pending: Action | null;
+  variant?: "primary" | "plain";
+  submit?: boolean;
+  onRun?: (action: Action) => void;
+  children: string;
+}) {
+  return (
+    <Button
+      type={submit ? "submit" : "button"}
+      variant={variant}
+      className="w-full"
+      aria-disabled={pending ? true : undefined}
+      onClick={submit ? undefined : () => onRun?.(action)}
+    >
+      {pending === action ? busyText[action] : children}
+    </Button>
   );
 }
