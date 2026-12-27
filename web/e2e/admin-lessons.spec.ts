@@ -64,6 +64,7 @@ test("the lesson pages are closed to visitors who are signed out", async ({
 
 test("the admin can write, publish and archive a lesson, then find it", async ({
   page,
+  browser,
 }, testInfo) => {
   // Unique for each screen size, worker and run, because tests run at once.
   const stamp = `${testInfo.project.name} ${testInfo.workerIndex} ${Date.now()}`;
@@ -108,6 +109,16 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   );
   await expect(page.getByText("Lesson created.")).toBeVisible();
 
+  // A visitor, signed out, in a browser of their own.
+  const visitor = await (await browser.newContext()).newPage();
+
+  // A draft is not readable. "Not found" is never kept in the cache, so
+  // publishing below shows at once.
+  await visitor.goto(`/lessons/${slug}`);
+  await expect(
+    visitor.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+
   // ===== Publish =====
 
   // Publishing needs "In short" and an area; both are named.
@@ -127,6 +138,16 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(slugBox).not.toBeEditable();
   await expectNoAxeViolations(page);
 
+  // Now anyone can read it, without an account.
+  await visitor.goto(`/lessons/${slug}`);
+  await expect(
+    visitor.getByRole("heading", { level: 1, name: title }),
+  ).toBeVisible();
+  await expect(visitor.getByText("Made by a browser test.")).toBeVisible();
+  await expect(visitor.getByText("Java", { exact: true })).toBeVisible();
+  await expectNoAxeViolations(visitor);
+  await visitor.context().close();
+
   // ===== Archive, after cancelling once =====
 
   await status.getByRole("button", { name: "Archive" }).click();
@@ -140,7 +161,7 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await status.getByRole("button", { name: "Archive" }).click();
   await dialog.getByRole("button", { name: "Archive" }).click();
   await expect(
-    page.getByText("Archived. Visitors can no longer see it."),
+    page.getByText("Archived. Visitors stop seeing it"),
   ).toBeVisible();
   await expect(
     status.getByRole("button", { name: "Restore to draft" }),

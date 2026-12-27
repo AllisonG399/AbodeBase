@@ -42,8 +42,9 @@ const doneText: Record<StatusAction | LessonNotice, string> = {
   published:
     "Lesson created and published. Anyone can read it within a few minutes.",
   publish: "Published. Anyone can read it within a few minutes.",
-  unpublish: "Unpublished. It is a draft again, hidden from visitors.",
-  archive: "Archived. Visitors can no longer see it.",
+  unpublish:
+    "Unpublished. It is a draft again; visitors stop seeing it within a few minutes.",
+  archive: "Archived. Visitors stop seeing it within a few minutes.",
   restore: "Restored as a draft.",
 };
 
@@ -62,12 +63,12 @@ const confirmText: Record<
 > = {
   unpublish: {
     title: "Unpublish this lesson?",
-    body: "Visitors will no longer see it. It becomes a draft you can publish again.",
+    body: "Visitors stop seeing it within a few minutes. It becomes a draft you can publish again.",
     button: "Unpublish",
   },
   archive: {
     title: "Archive this lesson?",
-    body: "It disappears from the site for visitors. You can restore it as a draft later.",
+    body: "It leaves the site for visitors within a few minutes. You can restore it as a draft later.",
     button: "Archive",
   },
 };
