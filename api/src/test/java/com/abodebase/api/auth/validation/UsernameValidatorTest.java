@@ -2,7 +2,7 @@ package com.abodebase.api.auth.validation;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import com.abodebase.api.auth.exception.BadRequestException;
+import com.abodebase.api.common.exception.BadRequestException;
 
 import static org.junit.jupiter.api.Assertions.*;
 

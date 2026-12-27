@@ -3,7 +3,7 @@ package com.abodebase.api.auth.service;
 import com.abodebase.api.auth.dto.AdminUserResponse;
 import com.abodebase.api.auth.dto.CurrentUserResponse;
 import com.abodebase.api.auth.entity.User;
-import com.abodebase.api.auth.exception.BadRequestException;
+import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.auth.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

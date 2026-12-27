@@ -1,0 +1,211 @@
+import AxeBuilder from "@axe-core/playwright";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
+
+// The admin's lesson screens, through the real API (like admin-sign-in.spec.ts):
+// locally with the API running, in CI started by the workflow. Lessons cannot be
+// deleted yet (milestone 7), so each lesson made here ends archived, with a
+// title starting "E2E" that names the screen size and the time.
+
+const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+const username = process.env.ABODEBASE_ADMIN_USERNAME;
+const password = process.env.ABODEBASE_ADMIN_PASSWORD;
+
+// The same WCAG levels as accessibility.spec.ts.
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function apiIsRunning(request: APIRequestContext): Promise<boolean> {
+  try {
+    const response = await request.get(`${apiUrl}/actuator/health`);
+    return response.ok();
+  } catch {
+    return false;
+  }
+}
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+async function signIn(page: Page) {
+  await page.goto("/admin/login");
+  await page
+    .getByRole("textbox", { name: "Username or email" })
+    .fill(username!);
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/admin");
+}
+
+test.beforeEach(async ({ request }) => {
+  // Locally the API may be off; in CI it must be running, so never skip there.
+  test.skip(
+    !process.env.CI && !(await apiIsRunning(request)),
+    "The API is not running on this machine.",
+  );
+  expect(username, "ABODEBASE_ADMIN_USERNAME is not set").toBeTruthy();
+  expect(password, "ABODEBASE_ADMIN_PASSWORD is not set").toBeTruthy();
+});
+
+test("the lesson pages are closed to visitors who are signed out", async ({
+  page,
+}) => {
+  await page.goto("/admin/lessons");
+  await expect(page).toHaveURL("/admin/login");
+
+  await page.goto("/admin/lessons/new");
+  await expect(page).toHaveURL("/admin/login");
+});
+
+test("the admin can write, publish and archive a lesson, then find it", async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Unique for each screen size, worker and run, because tests run at once.
+  const stamp = `${testInfo.project.name} ${testInfo.workerIndex} ${Date.now()}`;
+  const title = `E2E lesson ${stamp}`;
+  const slug = `e2e-lesson-${stamp.replaceAll(" ", "-")}`;
+
+  await signIn(page);
+
+  // ===== New lesson =====
+
+  await page.goto("/admin/lessons");
+  await page.getByRole("link", { name: "New lesson" }).click();
+  await expect(page).toHaveURL("/admin/lessons/new");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New lesson" }),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  const titleBox = page.getByRole("textbox", { name: "Title" });
+  const slugBox = page.getByRole("textbox", { name: "Web address" });
+  const status = page.getByRole("complementary", { name: "Status" });
+
+  // An empty save names the field and moves focus to it.
+  await status.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Enter a title.")).toBeVisible();
+  await expect(titleBox).toBeFocused();
+
+  // The web address follows the title.
+  await titleBox.fill(title);
+  await expect(slugBox).toHaveValue(slug);
+
+  const topicBox = page.getByRole("textbox", {
+    name: "Add a language or tool",
+  });
+  await topicBox.fill("Java");
+  await topicBox.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove Java" })).toBeVisible();
+
+  await status.getByRole("button", { name: "Save draft" }).click();
+  await expect(page).toHaveURL(
+    /\/admin\/lessons\/[0-9a-f-]{36}\?done=created$/,
+  );
+  await expect(page.getByText("Lesson created.")).toBeVisible();
+
+  // A visitor, signed out, in a browser of their own.
+  const visitor = await (await browser.newContext()).newPage();
+
+  // A draft is not readable. "Not found" is never kept in the cache, so
+  // publishing below shows at once.
+  await visitor.goto(`/lessons/${slug}`);
+  await expect(
+    visitor.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+
+  // ===== Publish =====
+
+  // Publishing needs "In short" and an area; both are named.
+  await status.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText("Fix 2 things before publishing.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "In short" })).toBeFocused();
+
+  await page
+    .getByRole("textbox", { name: "In short" })
+    .fill("Made by a browser test.");
+  await page.getByRole("combobox", { name: "Area" }).selectOption("BACK_END");
+  await status.getByRole("button", { name: "Publish" }).click();
+
+  await expect(page.getByText("Published. Anyone can read it")).toBeVisible();
+  await expect(status.getByRole("button", { name: "Unpublish" })).toBeVisible();
+  // Locked, so links to it keep working.
+  await expect(slugBox).not.toBeEditable();
+  await expectNoAxeViolations(page);
+
+  // Now anyone can read it, without an account.
+  await visitor.goto(`/lessons/${slug}`);
+  await expect(
+    visitor.getByRole("heading", { level: 1, name: title }),
+  ).toBeVisible();
+  await expect(visitor.getByText("Made by a browser test.")).toBeVisible();
+  await expect(visitor.getByText("Java", { exact: true })).toBeVisible();
+  await expectNoAxeViolations(visitor);
+  await visitor.context().close();
+
+  // ===== Archive, after cancelling once =====
+
+  await status.getByRole("button", { name: "Archive" }).click();
+  const dialog = page.getByRole("dialog", { name: "Archive this lesson?" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // Still published, and focus is back on the button that opened it.
+  await expect(status.getByRole("button", { name: "Archive" })).toBeFocused();
+
+  await status.getByRole("button", { name: "Archive" }).click();
+  await dialog.getByRole("button", { name: "Archive" }).click();
+  await expect(
+    page.getByText("Archived. Visitors stop seeing it"),
+  ).toBeVisible();
+  await expect(
+    status.getByRole("button", { name: "Restore to draft" }),
+  ).toBeVisible();
+
+  // ===== Find it in the library =====
+
+  await page.getByRole("link", { name: "All lessons" }).click();
+  await expect(page).toHaveURL("/admin/lessons");
+
+  await page.getByRole("textbox", { name: "Find a lesson" }).fill(stamp);
+  await expect(page).toHaveURL(/q=/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 lesson" }),
+  ).toBeVisible();
+
+  const filter = page.getByRole("navigation", { name: "Filter by status" });
+  await filter.getByRole("link", { name: /^Archived/ }).click();
+  await expect(page).toHaveURL(/status=ARCHIVED/);
+  await expect(filter.getByRole("link", { name: /^Archived/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // A table on tablets and up, cards on phones: either way the title is a link.
+  await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+
+  // Drafts hold no archived lesson, so the search finds nothing there.
+  await filter.getByRole("link", { name: /^Draft/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Nothing here" }),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("an unknown lesson shows the not found page", async ({ page }) => {
+  await signIn(page);
+
+  await page.goto("/admin/lessons/00000000-0000-0000-0000-000000000000");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+
+  await page.goto("/admin/lessons/not-an-id");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+});

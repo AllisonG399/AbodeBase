@@ -1,4 +1,4 @@
-package com.abodebase.api.auth.exception;
+package com.abodebase.api.common.exception;
 
 public class BadRequestException extends RuntimeException {
     

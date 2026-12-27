@@ -1,0 +1,265 @@
+package com.abodebase.api.content.controller;
+
+import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.Area;
+import com.abodebase.api.content.dto.LessonStatus;
+import com.abodebase.api.content.service.LessonService;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Checks what visitors can read, signed out: published lessons only, filtered
+ * and sorted, and one lesson by its web address (ADR-0015). Every test is
+ * rolled back afterwards.
+ *
+ * Tests Include:
+ * Only Published Lessons
+ * Filters
+ * Sorting
+ * One Lesson
+ * Filter Choices
+ * Invalid Input
+ * Only Reading Is Public
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class LessonControllerTest {
+
+    private static final String LESSONS = "/api/lessons";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private LessonService lessonService;
+
+    // ============================================
+    // Only Published Lessons
+    // ============================================
+
+    @Test
+    void aSignedOutVisitorSeesOnlyPublishedLessons() throws Exception {
+        published("visible-lesson", "Visible lesson", Area.BACK_END, List.of());
+        draft("hidden-draft");
+        archived("hidden-archived");
+
+        mockMvc.perform(get(LESSONS).param("size", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].slug").value(hasItem("visible-lesson")))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("hidden-draft"))))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("hidden-archived"))));
+    }
+
+    @Test
+    void aPublishedLessonShowsWhatTheCardNeeds() throws Exception {
+        published("card-lesson", "Card lesson", Area.SECURITY, List.of("HTTP"));
+
+        mockMvc.perform(get(LESSONS).param("topic", "http"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].slug").value("card-lesson"))
+            .andExpect(jsonPath("$.items[0].title").value("Card lesson"))
+            .andExpect(jsonPath("$.items[0].summary").value("Ready to read."))
+            .andExpect(jsonPath("$.items[0].area").value("SECURITY"))
+            .andExpect(jsonPath("$.items[0].topics[0].name").value("HTTP"))
+            .andExpect(jsonPath("$.items[0].topics[0].slug").value("http"))
+            .andExpect(jsonPath("$.items[0].publishedAt").isNotEmpty())
+            .andExpect(jsonPath("$.items[0].id").doesNotExist())
+            .andExpect(jsonPath("$.items[0].status").doesNotExist());
+    }
+
+    // ============================================
+    // Filters
+    // ============================================
+
+    @Test
+    void lessonsCanBeFilteredByArea() throws Exception {
+        published("front-lesson", "Front lesson", Area.FRONT_END, List.of());
+        published("back-lesson", "Back lesson", Area.BACK_END, List.of());
+
+        mockMvc.perform(get(LESSONS).param("area", "FRONT_END").param("size", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].slug").value(hasItem("front-lesson")))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("back-lesson"))))
+            .andExpect(jsonPath("$.items[*].area").value(not(hasItem("BACK_END"))));
+    }
+
+    @Test
+    void lessonsCanBeFilteredByTopic() throws Exception {
+        published("java-lesson", "Java lesson", Area.BACK_END, List.of("Java", "Spring Boot"));
+        published("sql-lesson", "SQL lesson", Area.DATABASES, List.of("SQL"));
+
+        mockMvc.perform(get(LESSONS).param("topic", "spring-boot").param("size", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].slug").value(hasItem("java-lesson")))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("sql-lesson"))));
+    }
+
+    @Test
+    void areaAndTopicCanBeCombined() throws Exception {
+        published("both-match", "Both match", Area.BACK_END, List.of("MySQL"));
+        published("wrong-area", "Wrong area", Area.DATABASES, List.of("MySQL"));
+
+        mockMvc.perform(
+            get(LESSONS).param("area", "BACK_END").param("topic", "mysql").param("size", "50")
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[*].slug").value(hasItem("both-match")))
+        .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("wrong-area"))));
+    }
+
+    // ============================================
+    // Sorting
+    // ============================================
+
+    @Test
+    void lessonsCanBeSortedAToZ() throws Exception {
+        published("zebra-lesson", "Zebra crossing", Area.FRONT_END, List.of("Sorting Test"));
+        published("apple-lesson", "Apple pie", Area.FRONT_END, List.of("Sorting Test"));
+
+        mockMvc.perform(get(LESSONS).param("topic", "sorting-test").param("sort", "TITLE"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].slug").value("apple-lesson"))
+            .andExpect(jsonPath("$.items[1].slug").value("zebra-lesson"));
+    }
+
+    // ============================================
+    // One Lesson
+    // ============================================
+
+    @Test
+    void aPublishedLessonCanBeReadByItsWebAddress() throws Exception {
+        published("read-on-its-own", "Read on its own", Area.BACK_END, List.of());
+
+        mockMvc.perform(get(LESSONS + "/read-on-its-own"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Read on its own"))
+            .andExpect(jsonPath("$.area").value("BACK_END"));
+    }
+
+    @Test
+    void aDraftCannotBeReadByItsWebAddress() throws Exception {
+        draft("secret-draft");
+
+        mockMvc.perform(get(LESSONS + "/secret-draft"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Lesson not found."));
+    }
+
+    @Test
+    void anUnknownWebAddressIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS + "/no-such-lesson"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Lesson not found."));
+    }
+
+    // ============================================
+    // Filter Choices
+    // ============================================
+
+    @Test
+    void filterChoicesCoverOnlyPublishedLessons() throws Exception {
+        published("filters-published", "Filters published", Area.MOBILE, List.of("Published Topic"));
+
+        LessonRequest hidden = request("filters-draft", "Filters draft", Area.DEVOPS_TOOLS);
+        hidden.setTopics(List.of("Draft Only Topic"));
+        lessonService.createLesson(hidden);
+
+        mockMvc.perform(get(LESSONS + "/filters"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.areas").value(hasItem("MOBILE")))
+            .andExpect(jsonPath("$.areas").value(not(hasItem("DEVOPS_TOOLS"))))
+            .andExpect(jsonPath("$.topics[*].slug").value(hasItems("published-topic")))
+            .andExpect(jsonPath("$.topics[*].slug").value(not(hasItem("draft-only-topic"))));
+    }
+
+    // ============================================
+    // Invalid Input
+    // ============================================
+
+    @Test
+    void anUnknownAreaIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("area", "COOKING"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anUnknownSortIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("sort", "RANDOM"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aBadlyFormedTopicIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("topic", "<script>"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aPageLargerThanFiftyIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS).param("size", "51"))
+            .andExpect(status().isBadRequest());
+    }
+
+    // ============================================
+    // Only Reading Is Public
+    // ============================================
+
+    @Test
+    void writingToThePublicPathNeedsASession() throws Exception {
+        mockMvc.perform(
+            post(LESSONS)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+        .andExpect(status().isUnauthorized());
+    }
+
+    // ============================================
+    // Helpers
+    // ============================================
+
+    private LessonRequest request(String slug, String title, Area area) {
+        LessonRequest request = new LessonRequest();
+        request.setTitle(title);
+        request.setSlug(slug);
+        request.setSummary("Ready to read.");
+        request.setArea(area);
+        return request;
+    }
+
+    private void published(String slug, String title, Area area, List<String> topics) {
+        LessonRequest request = request(slug, title, area);
+        request.setTopics(topics);
+        UUID id = lessonService.createLesson(request).getId();
+        lessonService.changeStatus(id, LessonStatus.PUBLISHED);
+    }
+
+    private void draft(String slug) {
+        lessonService.createLesson(request(slug, "Draft", Area.BACK_END));
+    }
+
+    private void archived(String slug) {
+        UUID id = lessonService.createLesson(request(slug, "Archived", Area.BACK_END)).getId();
+        lessonService.changeStatus(id, LessonStatus.ARCHIVED);
+    }
+}

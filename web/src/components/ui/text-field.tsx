@@ -54,14 +54,16 @@ export function TextField({
         </p>
       )}
 
-      {/* text-base (16 px) stops iPhones zooming in on focus. */}
+      {/* text-base (16 px) stops iPhones zooming in on focus. A field that can't
+          be changed (readOnly or disabled) looks it: linen and muted text, with
+          the border kept at 3:1 so the box is still clear. */}
       <div className="relative">
         <input
           id={inputId}
           aria-describedby={describedBy}
           aria-invalid={hasError || undefined}
           className={cx(
-            "min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink",
+            "min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink read-only:cursor-default read-only:bg-linen read-only:text-ink-muted",
             hasError ? "border-terracotta" : "border-ink-muted",
             trailing ? "pr-12" : "",
           )}
