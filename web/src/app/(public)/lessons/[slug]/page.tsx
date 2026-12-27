@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
@@ -34,7 +35,15 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-gutter py-8 md:py-12">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-8 md:py-12">
+      <Link
+        href="/lessons"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start font-bold text-palm underline"
+      >
+        <span aria-hidden="true">←</span>
+        All lessons
+      </Link>
+
       <article className="flex max-w-3xl flex-col gap-6">
         <Card as="header" tone="palm" className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-ink-muted">
