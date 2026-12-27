@@ -146,8 +146,8 @@ dialog form{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-
     <li>"Find a lesson" narrows the list by title as you type, and the number of lessons shown is announced.</li>
     <li>The title opens the lesson's page in the admin; its web address shows under it. On phones each row becomes a small stacked card with labels.</li>
     <li>Paginated by the API from the start (20 a page).</li>
-    <li>Milestone 6 adds an "In courses" column and a "Not in a course" filter, once courses exist.</li>
-    <li>The admin menu reads Home and Lessons in milestone 4; Courses joins it in milestone 6.</li>
+    <li>Milestone 7 adds an "In courses" column and a "Not in a course" filter, once courses exist.</li>
+    <li>The admin menu reads Home and Lessons in milestone 4; Courses joins it in milestone 7.</li>
   </ul></section>
 </div>
 
@@ -186,7 +186,7 @@ dialog form{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-
     <li>Publishing makes the lesson readable at once at <code>/lessons/{slug}</code>, even in no course, so the Status box says so before you press Publish.</li>
     <li>The web address fills in from the title until you edit it, and is checked for clashes on save. Once published it is locked so links never break; unpublishing unlocks it.</li>
     <li>In milestone 4 a published lesson's details go live when saved. From milestone 5 they wait for "Publish changes" with the rest of the lesson (ADR-0006).</li>
-    <li>Published: Save changes, Unpublish and Archive, each confirmed first. Archived: Restore to draft. Deleting a lesson comes in milestone 6, where it is blocked while a course uses it.</li>
+    <li>Published: Save changes, Unpublish and Archive, each confirmed first. Archived: Restore to draft. Deleting a lesson comes in milestone 7, where it is blocked while a course uses it.</li>
   </ul></section>
 </div>
 </main>

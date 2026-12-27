@@ -26,7 +26,7 @@ const pageLinkClass =
 /**
  * The Learn page at /lessons: every published lesson as a card, whether or not
  * it is in a course (ADR-0015), filtered by area and by language or tool, newest
- * first or A to Z. Courses join this page in milestone 6.
+ * first or A to Z. Courses join this page in milestone 7.
  */
 export default async function LearnPage(props: PageProps<"/lessons">) {
   // Read the address before anything else. It makes the page depend on each

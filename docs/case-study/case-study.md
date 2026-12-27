@@ -200,7 +200,7 @@ The first release covers the admin login, courses, modules, lessons, the block e
 
 #### Development Direction
 
-The next stage is the lesson editor and reader (milestone 5), which gives lessons their sections and blocks, and after it courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the lesson editor and reader (milestone 5), which gives lessons their sections and blocks, then key words, images and quizzes, the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -719,15 +719,15 @@ The browser rows are Playwright tests at four screen sizes. The sign-in test use
 
 ## 5B. Courses & Lessons
 
-Courses give learners the order they are missing, and lessons are what they read. Lessons came first (decided 2026-12-25): each one stands on its own, so it can be read without a course (ADR-0015). Milestone 4 built lessons; their sections and blocks come with the editor in milestone 5, and courses and modules in milestone 6.
+Courses give learners the order they are missing, and lessons are what they read. Lessons came first (decided 2026-12-25): each one stands on its own, so it can be read without a course (ADR-0015). Milestone 4 built lessons; their sections and blocks come with the editor in milestone 5, key words, images and quizzes in milestone 6, and courses and modules in milestone 7.
 
 ### 5B.1. Data Model / Business Rules
 
 | Level | What it is | Example |
 |---|---|---|
 | Learning path (later) | Courses in a recommended order | Full Stack Developer |
-| Course (milestone 6) | One subject | Spring Boot Fundamentals |
-| Module (milestone 6) | A chapter, only inside a course | Security |
+| Course (milestone 7) | One subject | Spring Boot Fundamentals |
+| Module (milestone 7) | A chapter, only inside a course | Security |
 | Lesson (built) | One idea, read in one sitting | Hashing passwords |
 
 **Lesson rules (built):**
@@ -740,7 +740,7 @@ Courses give learners the order they are missing, and lessons are what they read
 - The first publish sets the publish date; publishing again later keeps it, so "Newest" stays honest.
 - Visitors see only published lessons. A draft's or archived lesson's address shows "Page not found", exactly like an address that never existed.
 
-**Planned with courses (milestone 6):** a lesson can appear in several courses with its own position in each; a lesson cannot be deleted while a module uses it; courses may be published while more lessons are being written.
+**Planned with courses (milestone 7):** a lesson can appear in several courses with its own position in each; a lesson cannot be deleted while a module uses it; courses may be published while more lessons are being written.
 
 **Lifecycle:** Draft → Published → Archived, and back: Unpublish returns a lesson to a draft, and Restore turns an archived lesson into a draft.
 
@@ -752,7 +752,7 @@ Courses give learners the order they are missing, and lessons are what they read
 
 **Later:** Visitor: browse courses → open one → see its modules and lessons → read, opening vocabulary words when needed → answer a short quiz → continue to the next lesson. Admin: create a course → add modules → add new or existing lessons → arrange them → publish.
 
-**Edge cases handled:** an unknown or malformed lesson ID in the admin area, a draft's public address, a duplicate web address (including two saved at once), a published lesson losing its summary, an old link with an area or language no lesson uses any more, and a search that matches nothing. **Still to handle (milestone 6):** a course with no published lessons, and removing a shared lesson from one course.
+**Edge cases handled:** an unknown or malformed lesson ID in the admin area, a draft's public address, a duplicate web address (including two saved at once), a published lesson losing its summary, an old link with an area or language no lesson uses any more, and a search that matches nothing. **Still to handle (milestone 7):** a course with no published lessons, and removing a shared lesson from one course.
 
 ### 5B.3. Admin Lesson Screens
 
@@ -867,7 +867,7 @@ There are 298 automated tests as of 2026-12-27: 210 for the API and 88 in the br
 | The admin logs in with a password only | A leaked password would be enough to get in | Two-factor login in milestone 9, before the first public release |
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 | An unpublished or archived lesson stays visible for up to 5 minutes | Something published by mistake cannot be taken down at once | Accepted for now: public pages keep answers for 5 minutes on purpose; the admin's messages say so |
-| Lessons cannot be deleted | Test lessons pile up as archived ones, including from each browser test run on a developer's machine | Deleting, blocked while a course uses the lesson, in milestone 6 |
+| Lessons cannot be deleted | Test lessons pile up as archived ones, including from each browser test run on a developer's machine | Deleting, blocked while a course uses the lesson, in milestone 7 |
 | Two lessons that add the same new language or tool at the same moment | The second save fails with a server error instead of reusing the name | Not planned; unlikely with one admin |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).

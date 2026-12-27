@@ -8,7 +8,7 @@ import {
 
 // The admin's lesson screens, through the real API (like admin-sign-in.spec.ts):
 // locally with the API running, in CI started by the workflow. Lessons cannot be
-// deleted yet (milestone 6), so each lesson made here ends archived, with a
+// deleted yet (milestone 7), so each lesson made here ends archived, with a
 // title starting "E2E" that names the screen size and the time.
 
 const apiUrl = process.env.API_URL ?? "http://localhost:8080";
