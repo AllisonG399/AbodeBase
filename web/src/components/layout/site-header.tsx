@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { SiteNav } from "@/components/layout/site-nav";
 import { SkipLink } from "@/components/layout/skip-link";
 import { Logo } from "@/components/ui/logo";
 
-/** The bar at the top of every public page: a skip link, the logo linking home, and later the top bar. */
+/**
+ * The bar at the top of every public page: a skip link, the logo linking home,
+ * and the main links (folded into a Menu button below 1280 px). Below 400 px
+ * only the house shows; "AbodeBase" stays for screen readers.
+ */
 export function SiteHeader() {
   return (
     <header className="border-b border-line bg-surface">
@@ -10,12 +15,12 @@ export function SiteHeader() {
         <SkipLink />
         <Link
           href="/"
-          className="mr-auto inline-flex min-h-11 items-center gap-2 font-heading text-2xl text-ink"
+          className="inline-flex min-h-11 items-center gap-2 font-heading text-2xl text-ink"
         >
           <Logo className="h-9 w-auto" />
-          AbodeBase
+          <span className="max-[25rem]:sr-only">AbodeBase</span>
         </Link>
-        {/* The top bar links come next. */}
+        <SiteNav />
       </div>
     </header>
   );
