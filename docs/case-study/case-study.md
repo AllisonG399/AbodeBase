@@ -178,7 +178,7 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 
 **Current capabilities (website)**
 
-- A home page, header, footer and skip link, with friendly error and not-found pages
+- A home page that points to the lessons, a header, footer and skip link, with friendly error and not-found pages
 - Shared components for buttons, fields, containers, tags, and loading, empty and error states
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
 - The admin log in page, a protected admin area that only the admin can open, and logging out
@@ -1004,7 +1004,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
 | Admin | Sign in and out in a browser; write, publish, unpublish, archive and restore lessons; view, disable and enable users through the API | No user management screens; cannot delete users or lessons |
 | Content | Lessons with an area, languages and tools, and "In short" | No sections or blocks until the editor (milestone 5); no courses or articles |
-| Website | Design system, page shell, home page, admin log in, the admin lesson screens, the Learn page and lesson pages | The home page does not link to Learn yet; an unpublished lesson stays visible for up to 5 minutes |
+| Website | Design system, page shell, home page, admin log in, the admin lesson screens, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
 | Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
 **Readiness vs. UI gap:** Signing in and out works in the browser. The other account features exist only in the API until learner accounts in milestone 11.
