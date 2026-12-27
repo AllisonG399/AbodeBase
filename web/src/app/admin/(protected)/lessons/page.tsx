@@ -9,6 +9,7 @@ import {
 } from "@/features/lessons/admin-lessons";
 import { readLibraryView } from "@/features/lessons/library-view";
 import { LessonTable } from "@/features/lessons/lesson-table";
+import { StatusFilter } from "@/features/lessons/status-filter";
 
 export const metadata: Metadata = {
   title: "Lessons",
@@ -50,7 +51,10 @@ export default async function AdminLessonsPage(
           </p>
         </EmptyState>
       ) : (
-        <LessonTable lessons={lessons} view={view} />
+        <>
+          <StatusFilter counts={counts} view={view} />
+          <LessonTable lessons={lessons} view={view} />
+        </>
       )}
     </div>
   );
