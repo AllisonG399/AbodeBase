@@ -34,3 +34,23 @@ export async function countAdminLessons() {
 
   return data;
 }
+
+/**
+ * One lesson for the edit form, or null when there is none with this ID. The
+ * API answers 400 for an unknown or malformed ID, so the page shows "not found".
+ */
+export async function getAdminLesson(id: string) {
+  const api = await serverApi();
+  const { data, response } = await api.GET("/api/admin/lessons/{id}", {
+    params: { path: { id } },
+  });
+
+  if (response.status === 400) {
+    return null;
+  }
+  if (!response.ok || !data) {
+    throw new Error(`Loading a lesson failed with status ${response.status}.`);
+  }
+
+  return data;
+}
