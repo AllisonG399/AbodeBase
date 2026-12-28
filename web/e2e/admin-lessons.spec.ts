@@ -140,8 +140,82 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     status.getByText("Fix 1 thing before publishing: add a section."),
   ).toBeVisible();
 
-  // The editor screen comes later, so the content is added through the API.
-  await addContent(page);
+  // ===== Lesson content =====
+
+  const editor = page.getByRole("region", { name: "Lesson content" });
+  await editor.getByRole("button", { name: "Add section" }).click();
+  const section = editor.getByRole("region", { name: "Section 1" });
+  // A new section puts the cursor in its title.
+  await expect(
+    section.getByRole("textbox", { name: "Section 1 title" }),
+  ).toBeFocused();
+  await page.keyboard.type("First steps");
+
+  await section
+    .getByRole("button", { name: "Add a heading block to section 1" })
+    .click();
+  await expect(section.getByRole("textbox", { name: "Heading" })).toBeFocused();
+  await page.keyboard.type("Why it matters");
+
+  await section
+    .getByRole("button", { name: "Add a text block to section 1" })
+    .click();
+  await section
+    .getByRole("textbox", { name: "Text" })
+    .fill(
+      [
+        "Use a **slow** hash such as `BCrypt`. Read [the guide](https://example.com/guide).",
+        "",
+        "[Not a link](javascript:alert(1)) and <b>not bold</b>.",
+        "",
+        "- first point",
+        "- second point",
+      ].join("\n"),
+    );
+
+  await section
+    .getByRole("button", { name: "Add a code block to section 1" })
+    .click();
+  await section
+    .getByRole("combobox", { name: "Language" })
+    .selectOption("JAVA");
+  await section
+    .getByRole("textbox", { name: "Code" })
+    .fill("String hash = encoder.encode(password);");
+
+  // An empty block is deleted without asking; one with content asks first.
+  const headings = section.getByRole("textbox", { name: "Heading" });
+  await section
+    .getByRole("button", { name: "Add a heading block to section 1" })
+    .click();
+  await expect(headings).toHaveCount(2);
+  await expect(headings.last()).toBeFocused();
+  await section
+    .getByRole("button", { name: "Delete heading block" })
+    .last()
+    .click();
+  await expect(headings).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await section.getByRole("button", { name: "Delete heading block" }).click();
+  const confirm = page.getByRole("dialog", {
+    name: "Delete this heading block?",
+  });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(headings).toHaveValue("Why it matters");
+
+  await expect(editor.getByText("All changes saved")).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // The typing was saved: it is all still there after a reload.
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Section 1 title" }),
+  ).toHaveValue("First steps");
+  await expect(page.getByRole("textbox", { name: "Heading" })).toHaveValue(
+    "Why it matters",
+  );
   await status.getByRole("button", { name: "Publish" }).click();
 
   await expect(page.getByText("Published. Anyone can read it")).toBeVisible();
@@ -274,47 +348,3 @@ test("an unknown lesson shows the not found page", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
 });
-
-/**
- * Gives the lesson open in the page one section with one heading, through the
- * API with the admin's session, as the editor will once it exists.
- */
-async function addContent(page: Page) {
-  const lessonId = new URL(page.url()).pathname.split("/").pop();
-  const { token } = await (await page.request.get("/api/auth/csrf")).json();
-  const headers = { "X-CSRF-TOKEN": token };
-
-  const section = await page.request.post(
-    `/api/admin/lessons/${lessonId}/sections`,
-    { headers, data: { title: "First steps" } },
-  );
-  expect(section.status()).toBe(201);
-  const { id: sectionId } = await section.json();
-
-  const blocks = [
-    { type: "HEADING", text: "Why it matters" },
-    {
-      type: "TEXT",
-      markdown: [
-        "Use a **slow** hash such as `BCrypt`. Read [the guide](https://example.com/guide).",
-        "",
-        "[Not a link](javascript:alert(1)) and <b>not bold</b>.",
-        "",
-        "- first point",
-        "- second point",
-      ].join("\n"),
-    },
-    {
-      type: "CODE",
-      language: "JAVA",
-      code: "String hash = encoder.encode(password);",
-    },
-  ];
-  for (const data of blocks) {
-    const block = await page.request.post(
-      `/api/admin/lessons/${lessonId}/sections/${sectionId}/blocks`,
-      { headers, data },
-    );
-    expect(block.status()).toBe(201);
-  }
-}

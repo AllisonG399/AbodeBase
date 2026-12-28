@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/auth/session";
-import { getAdminLesson } from "@/features/lessons/admin-lessons";
+import {
+  getAdminLesson,
+  getLessonContent,
+} from "@/features/lessons/admin-lessons";
 import { BackToLibrary } from "@/features/lessons/back-to-library";
 import { LessonForm, type LessonNotice } from "@/features/lessons/lesson-form";
 
@@ -28,6 +31,7 @@ export default async function EditLessonPage(
   if (!lesson) {
     notFound();
   }
+  const content = await getLessonContent(lesson.id);
 
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-8 md:py-12">
@@ -36,6 +40,7 @@ export default async function EditLessonPage(
       <LessonForm
         key={lesson.id}
         lesson={lesson}
+        content={content}
         notice={notices.find((notice) => notice === query.done)}
       />
     </div>

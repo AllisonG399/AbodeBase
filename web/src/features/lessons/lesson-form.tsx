@@ -10,11 +10,14 @@ import type { components } from "@/lib/api/schema";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type SubmitEvent } from "react";
 import { type Area, areaLabels, type LessonStatus as Status } from "./labels";
+import { ContentEditor } from "./editor/content-editor";
+import { saveContentNow } from "./editor/content-saves";
 import { LessonStatus } from "./lesson-status";
 import { MAX_SLUG_LENGTH, slugify } from "./slugify";
 import { TopicPicker } from "./topic-picker";
 
 type Lesson = components["schemas"]["AdminLessonResponse"];
+type LessonContent = components["schemas"]["LessonContentResponse"];
 
 type Field = "title" | "slug" | "summary" | "area" | "topics";
 type FieldErrors = Partial<Record<Field, string[]>>;
@@ -107,9 +110,12 @@ function savedAt(): string {
  */
 export function LessonForm({
   lesson: initial,
+  content,
   notice,
 }: {
   lesson?: Lesson;
+  /** The draft sections and blocks; only an existing lesson has them. */
+  content?: LessonContent;
   notice?: LessonNotice;
 }) {
   const router = useRouter();
@@ -267,6 +273,14 @@ export function LessonForm({
       // other actions only change the status.
       const wasPublished = current?.status === "PUBLISHED";
       if (action === "publish" && current) {
+        // The content editor's last typing goes first, so nothing is missed.
+        if (!(await saveContentNow())) {
+          setPending(null);
+          setFormError(
+            "Some lesson content isn't saved yet. Save it, then publish.",
+          );
+          return;
+        }
         current = await unwrap(
           api.POST("/api/admin/lessons/{id}/publish", {
             params: { path: { id: current.id } },
@@ -411,17 +425,19 @@ export function LessonForm({
             </div>
           </Card>
 
-          <Card as="section" tone="sand" aria-labelledby="lesson-content">
-            <h2 id="lesson-content" className="mb-2">
-              Lesson content
-            </h2>
-            <p>
-              Sections, text, code and the other blocks are written in the
-              lesson editor, which comes next. Publishing needs at least one
-              section with something in it, so lessons can be published once the
-              editor is here.
-            </p>
-          </Card>
+          {lesson && content ? (
+            <ContentEditor lessonId={lesson.id} initial={content} />
+          ) : (
+            <Card as="section" tone="sand" aria-labelledby="lesson-content">
+              <h2 id="lesson-content" className="mb-2">
+                Lesson content
+              </h2>
+              <p>
+                Save the lesson first, then add its sections, headings, text and
+                code here.
+              </p>
+            </Card>
+          )}
         </div>
 
         <Card as="aside" aria-labelledby="lesson-status">
