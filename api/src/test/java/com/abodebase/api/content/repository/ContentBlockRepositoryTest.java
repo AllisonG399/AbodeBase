@@ -99,14 +99,12 @@ class ContentBlockRepositoryTest {
 
         // Read the column itself, since Hibernate writes it without a field.
         // The names must match ck_content_blocks_type in V4__.
-        List<String> types = entityManager
+        List<?> rows = entityManager
             .createNativeQuery(
                 "SELECT block_type FROM content_blocks WHERE section_id = :sectionId ORDER BY display_order")
             .setParameter("sectionId", section.getId())
-            .getResultList()
-            .stream()
-            .map(Object::toString)
-            .toList();
+            .getResultList();
+        List<String> types = rows.stream().map(Object::toString).toList();
 
         assertThat(types).containsExactly("HEADING", "TEXT", "CODE");
     }
