@@ -20,5 +20,6 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0014](0014-free-monitoring-and-analytics.md) | Free error monitoring, uptime checks and visitor analytics | Accepted |
 | [0015](0015-lessons-readable-on-their-own.md) | Lessons can be read on their own | Accepted |
 | [0016](0016-shared-topics.md) | One shared list of topics for lessons, courses and articles | Accepted |
+| [0017](0017-typed-block-bodies.md) | A `type` field chooses the shape of a block's JSON | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.
