@@ -6,9 +6,7 @@ import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.SectionResponse;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.ContentSection;
-import com.abodebase.api.content.entity.Lesson;
 import com.abodebase.api.content.repository.ContentSectionRepository;
-import com.abodebase.api.content.repository.LessonRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,14 +34,14 @@ public class SectionService {
     private static final String ORDER_MISMATCH =
         "The sections have changed since this page loaded. Reload it and try again.";
 
-    private final LessonRepository lessonRepository;
+    private final LessonContentLookup lookup;
     private final ContentSectionRepository sectionRepository;
 
     public SectionService(
-        LessonRepository lessonRepository,
+        LessonContentLookup lookup,
         ContentSectionRepository sectionRepository
     ) {
-        this.lessonRepository = lessonRepository;
+        this.lookup = lookup;
         this.sectionRepository = sectionRepository;
     }
 
@@ -53,7 +51,7 @@ public class SectionService {
 
     @Transactional
     public SectionResponse addSection(UUID lessonId, SectionRequest request) {
-        ContentDocument document = findLesson(lessonId).getDocument();
+        ContentDocument document = lookup.findLesson(lessonId).getDocument();
 
         long count = sectionRepository.countByDocumentId(document.getId());
         if (count >= MAX_SECTIONS) {
@@ -78,7 +76,7 @@ public class SectionService {
         UUID sectionId,
         SectionRequest request
     ) {
-        ContentSection section = findSection(lessonId, sectionId);
+        ContentSection section = lookup.findSection(lessonId, sectionId);
         section.setTitle(cleanTitle(request.getTitle()));
         return toResponse(section);
     }
@@ -93,7 +91,7 @@ public class SectionService {
         UUID lessonId,
         SectionOrderRequest request
     ) {
-        UUID documentId = findLesson(lessonId).getDocument().getId();
+        UUID documentId = lookup.documentIdOf(lessonId);
         List<ContentSection> sections =
             sectionRepository.findByDocumentIdOrderByDisplayOrderAsc(documentId);
 
@@ -124,7 +122,7 @@ public class SectionService {
      */
     @Transactional
     public void deleteSection(UUID lessonId, UUID sectionId) {
-        ContentSection section = findSection(lessonId, sectionId);
+        ContentSection section = lookup.findSection(lessonId, sectionId);
         UUID documentId = section.getDocument().getId();
 
         sectionRepository.delete(section);
@@ -141,22 +139,6 @@ public class SectionService {
     // ============================================
     // Helpers
     // ============================================
-
-    private Lesson findLesson(UUID id) {
-        return lessonRepository.findById(id)
-            .orElseThrow(() -> new BadRequestException("Lesson not found."));
-    }
-
-    /**
-     * A section counts as found only inside the lesson named in the path, so
-     * an ID from another lesson gets the same answer as an unknown one.
-     */
-    private ContentSection findSection(UUID lessonId, UUID sectionId) {
-        UUID documentId = findLesson(lessonId).getDocument().getId();
-        return sectionRepository.findById(sectionId)
-            .filter(section -> section.getDocument().getId().equals(documentId))
-            .orElseThrow(() -> new BadRequestException("Section not found."));
-    }
 
     // A blank title counts as no title, so the publish check sees it as missing.
     private static String cleanTitle(String title) {

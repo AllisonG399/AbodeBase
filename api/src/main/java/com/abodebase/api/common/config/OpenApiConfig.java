@@ -1,0 +1,114 @@
+package com.abodebase.api.common.config;
+
+import io.swagger.v3.oas.models.media.Schema;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Tidies the OpenAPI document for types with subtypes chosen by a "type"
+ * field, such as BlockRequest (ADR-0017).
+ *
+ * springdoc describes the parent as "one of" its subtypes, and each subtype as
+ * "the parent plus its own fields". That loop makes openapi-typescript give up
+ * and accept any value. This turns each subtype into a complete shape of its
+ * own (the parent's fields, its own fields, and "type" fixed to its name), and
+ * leaves the parent as only the choice between them. The website then gets a
+ * union it can narrow by "type".
+ */
+@Configuration
+public class OpenApiConfig {
+
+    private static final String REF_PREFIX = "#/components/schemas/";
+
+    // swagger-models hands out its schema map with raw types.
+    @Bean
+    @SuppressWarnings("rawtypes")
+    public OpenApiCustomizer flattenSubtypes() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            Map<String, Schema> schemas = openApi.getComponents().getSchemas();
+
+            for (Schema<?> parent : new ArrayList<>(schemas.values())) {
+                if (parent.getDiscriminator() == null
+                    || parent.getDiscriminator().getMapping() == null
+                    || parent.getOneOf() == null) {
+                    continue;
+                }
+                flatten(parent, schemas);
+            }
+        };
+    }
+
+    // ============================================
+    // Helpers
+    // ============================================
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void flatten(Schema<?> parent, Map<String, Schema> schemas) {
+        String typeField = parent.getDiscriminator().getPropertyName();
+        Map<String, Schema> parentFields =
+            parent.getProperties() == null ? Map.of() : parent.getProperties();
+        List<String> parentRequired =
+            parent.getRequired() == null ? List.of() : parent.getRequired();
+
+        for (Map.Entry<String, String> entry : parent.getDiscriminator().getMapping().entrySet()) {
+            String typeName = entry.getKey();
+            String childName = entry.getValue().substring(REF_PREFIX.length());
+            Schema child = schemas.get(childName);
+            if (child == null || child.getAllOf() == null) {
+                continue;
+            }
+
+            // The subtype's own part is the allOf entry that is not the parent.
+            Schema own = null;
+            for (Object part : child.getAllOf()) {
+                if (((Schema) part).get$ref() == null) {
+                    own = (Schema) part;
+                }
+            }
+            if (own == null) {
+                continue;
+            }
+
+            Map<String, Schema> fields = new LinkedHashMap<>(parentFields);
+            if (own.getProperties() != null) {
+                fields.putAll(own.getProperties());
+            }
+            Schema fixedType = new Schema<>()
+                .specVersion(own.getSpecVersion())
+                .types(new LinkedHashSet<>(Set.of("string")));
+            fixedType.setEnum(List.of(typeName));
+            fields.put(typeField, fixedType);
+
+            Set<String> required = new LinkedHashSet<>(parentRequired);
+            if (child.getRequired() != null) {
+                required.addAll(child.getRequired());
+            }
+            if (own.getRequired() != null) {
+                required.addAll(own.getRequired());
+            }
+            required.add(typeField);
+
+            own.setProperties(fields);
+            own.setRequired(new ArrayList<>(required));
+            own.types(new LinkedHashSet<>(Set.of("object")));
+            schemas.put(childName, own);
+        }
+
+        // The parent is now only the choice between its subtypes.
+        parent.setProperties(null);
+        parent.setRequired(null);
+        parent.setTypes(null);
+        parent.setType(null);
+    }
+}

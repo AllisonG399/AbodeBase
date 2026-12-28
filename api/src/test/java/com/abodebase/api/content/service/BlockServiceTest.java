@@ -1,0 +1,363 @@
+package com.abodebase.api.content.service;
+
+import com.abodebase.api.common.exception.BadRequestException;
+import com.abodebase.api.content.dto.BlockRequest;
+import com.abodebase.api.content.dto.BlockResponse;
+import com.abodebase.api.content.dto.CodeBlockRequest;
+import com.abodebase.api.content.dto.CodeBlockResponse;
+import com.abodebase.api.content.dto.CodeLanguage;
+import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.HeadingBlockResponse;
+import com.abodebase.api.content.dto.LessonContentResponse;
+import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.SectionRequest;
+import com.abodebase.api.content.dto.TextBlockRequest;
+import com.abodebase.api.content.dto.TextBlockResponse;
+import com.abodebase.api.content.repository.ContentBlockRepository;
+import com.abodebase.api.content.service.block.CodeBlockHandler;
+import com.abodebase.api.content.service.block.HeadingBlockHandler;
+import com.abodebase.api.content.service.block.TextBlockHandler;
+
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Checks the admin's block rules against a real MySQL database. Each test
+ * runs in a transaction that is rolled back, so nothing is left behind.
+ *
+ * Tests Include:
+ * Add
+ * Edit
+ * Delete
+ * Load The Editor
+ * Handlers
+ */
+@SpringBootTest
+@Transactional
+class BlockServiceTest {
+
+    @Autowired
+    private BlockService blockService;
+
+    @Autowired
+    private SectionService sectionService;
+
+    @Autowired
+    private LessonService lessonService;
+
+    @Autowired
+    private ContentBlockRepository blockRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    // ============================================
+    // Add
+    // ============================================
+
+    @Test
+    void addsEachTypeAtTheEndOfTheSection() {
+        UUID lessonId = lesson("adds-each-type");
+        UUID sectionId = section(lessonId, "Hashing");
+
+        BlockResponse heading = blockService.addBlock(lessonId, sectionId, heading("  Why hash  "));
+        BlockResponse text = blockService.addBlock(lessonId, sectionId, text("Use a **slow** hash."));
+        BlockResponse code = blockService.addBlock(
+            lessonId,
+            sectionId,
+            code(CodeLanguage.JAVA, "    encoder.encode(password);\n")
+        );
+
+        assertThat(heading).isInstanceOf(HeadingBlockResponse.class);
+        assertThat(((HeadingBlockResponse) heading).getText()).isEqualTo("Why hash");
+        assertThat(heading.getDisplayOrder()).isZero();
+
+        assertThat(((TextBlockResponse) text).getMarkdown()).isEqualTo("Use a **slow** hash.");
+        assertThat(text.getDisplayOrder()).isEqualTo(1);
+
+        // Code keeps its indentation and line breaks exactly.
+        CodeBlockResponse codeBlock = (CodeBlockResponse) code;
+        assertThat(codeBlock.getLanguage()).isEqualTo(CodeLanguage.JAVA);
+        assertThat(codeBlock.getCode()).isEqualTo("    encoder.encode(password);\n");
+        assertThat(code.getDisplayOrder()).isEqualTo(2);
+    }
+
+    @Test
+    void blankFieldsAreStoredAsNothing() {
+        UUID lessonId = lesson("blank-blocks");
+        UUID sectionId = section(lessonId, "A");
+
+        HeadingBlockResponse heading =
+            (HeadingBlockResponse) blockService.addBlock(lessonId, sectionId, heading("   "));
+        TextBlockResponse text =
+            (TextBlockResponse) blockService.addBlock(lessonId, sectionId, text(null));
+        CodeBlockResponse code =
+            (CodeBlockResponse) blockService.addBlock(lessonId, sectionId, code(CodeLanguage.SQL, "  \n "));
+
+        assertThat(heading.getText()).isNull();
+        assertThat(text.getMarkdown()).isNull();
+        assertThat(code.getCode()).isNull();
+    }
+
+    @Test
+    void addRefusesASectionFromAnotherLesson() {
+        UUID lessonId = lesson("add-mine");
+        UUID otherLessonId = lesson("add-theirs");
+        UUID theirs = section(otherLessonId, "Theirs");
+
+        assertThatThrownBy(() -> blockService.addBlock(lessonId, theirs, heading("Mine")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Section not found.");
+    }
+
+    @Test
+    void addRefusesAnUnknownLesson() {
+        assertThatThrownBy(() -> blockService.addBlock(UUID.randomUUID(), UUID.randomUUID(), heading("Lost")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Lesson not found.");
+    }
+
+    @Test
+    void addRefusesMoreThan100BlocksInASection() {
+        UUID lessonId = lesson("too-many-blocks");
+        UUID sectionId = section(lessonId, "Full");
+        for (int i = 0; i < 100; i++) {
+            blockService.addBlock(lessonId, sectionId, text(null));
+        }
+
+        assertThatThrownBy(() -> blockService.addBlock(lessonId, sectionId, text("One more")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("A section can have at most 100 blocks.");
+    }
+
+    // ============================================
+    // Edit
+    // ============================================
+
+    @Test
+    void editsABlockOfTheSameType() {
+        UUID lessonId = lesson("edits-code");
+        UUID sectionId = section(lessonId, "A");
+        UUID blockId = blockService.addBlock(lessonId, sectionId, code(CodeLanguage.JAVA, "old")).getId();
+
+        blockService.editBlock(lessonId, blockId, code(CodeLanguage.PYTHON, "print('new')"));
+        entityManager.flush();
+        entityManager.clear();
+
+        CodeBlockResponse saved = (CodeBlockResponse) onlyBlock(lessonId);
+        assertThat(saved.getId()).isEqualTo(blockId);
+        assertThat(saved.getLanguage()).isEqualTo(CodeLanguage.PYTHON);
+        assertThat(saved.getCode()).isEqualTo("print('new')");
+    }
+
+    @Test
+    void editRefusesAnotherType() {
+        UUID lessonId = lesson("edit-other-type");
+        UUID sectionId = section(lessonId, "A");
+        UUID blockId = blockService.addBlock(lessonId, sectionId, heading("A heading")).getId();
+
+        assertThatThrownBy(() -> blockService.editBlock(lessonId, blockId, code(CodeLanguage.JAVA, "x")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("A block's type can't be changed. Delete it and add a new one.");
+    }
+
+    @Test
+    void editRefusesABlockFromAnotherLesson() {
+        UUID lessonId = lesson("edit-mine");
+        UUID otherLessonId = lesson("edit-theirs");
+        UUID theirs = blockService.addBlock(
+            otherLessonId,
+            section(otherLessonId, "Theirs"),
+            heading("Theirs")
+        ).getId();
+
+        assertThatThrownBy(() -> blockService.editBlock(lessonId, theirs, heading("Mine")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Block not found.");
+    }
+
+    @Test
+    void editRefusesAnUnknownBlock() {
+        UUID lessonId = lesson("edit-unknown");
+
+        assertThatThrownBy(() -> blockService.editBlock(lessonId, UUID.randomUUID(), heading("Lost")))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Block not found.");
+    }
+
+    // ============================================
+    // Delete
+    // ============================================
+
+    @Test
+    void deletingABlockClosesTheGap() {
+        UUID lessonId = lesson("delete-block-gap");
+        UUID sectionId = section(lessonId, "A");
+        blockService.addBlock(lessonId, sectionId, heading("First"));
+        UUID second = blockService.addBlock(lessonId, sectionId, text("Second")).getId();
+        blockService.addBlock(lessonId, sectionId, text("Third"));
+
+        blockService.deleteBlock(lessonId, second);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<BlockResponse> left = blocks(lessonId);
+        assertThat(left).extracting(BlockResponse::getDisplayOrder).containsExactly(0, 1);
+        assertThat(((TextBlockResponse) left.get(1)).getMarkdown()).isEqualTo("Third");
+        assertThat(blockRepository.findById(second)).isEmpty();
+
+        // The next block goes straight after the last one, with no gap.
+        assertThat(blockService.addBlock(lessonId, sectionId, text("Fourth")).getDisplayOrder())
+            .isEqualTo(2);
+    }
+
+    @Test
+    void deleteRefusesABlockFromAnotherLesson() {
+        UUID lessonId = lesson("delete-block-mine");
+        UUID otherLessonId = lesson("delete-block-theirs");
+        UUID theirs = blockService.addBlock(
+            otherLessonId,
+            section(otherLessonId, "Theirs"),
+            heading("Theirs")
+        ).getId();
+
+        assertThatThrownBy(() -> blockService.deleteBlock(lessonId, theirs))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Block not found.");
+        assertThat(blockRepository.findById(theirs)).isPresent();
+    }
+
+    // ============================================
+    // Load The Editor
+    // ============================================
+
+    @Test
+    void loadsSectionsAndBlocksInOrder() {
+        UUID lessonId = lesson("loads-content");
+        UUID first = section(lessonId, "First");
+        UUID empty = section(lessonId, "Empty");
+        UUID third = section(lessonId, "Third");
+
+        // Added out of section order, to show blocks are grouped by section.
+        blockService.addBlock(lessonId, third, code(CodeLanguage.BASH, "ls"));
+        blockService.addBlock(lessonId, first, heading("A"));
+        blockService.addBlock(lessonId, first, text("B"));
+        entityManager.flush();
+        entityManager.clear();
+
+        LessonContentResponse content = blockService.getContent(lessonId);
+
+        assertThat(content.getSections()).extracting(s -> s.getId())
+            .containsExactly(first, empty, third);
+        assertThat(content.getSections().get(0).getBlocks())
+            .hasExactlyElementsOfTypes(HeadingBlockResponse.class, TextBlockResponse.class);
+        assertThat(content.getSections().get(1).getBlocks()).isEmpty();
+        assertThat(content.getSections().get(2).getBlocks())
+            .hasExactlyElementsOfTypes(CodeBlockResponse.class);
+    }
+
+    @Test
+    void loadingShowsOnlyThisLessonsContent() {
+        UUID lessonId = lesson("loads-mine");
+        UUID otherLessonId = lesson("loads-theirs");
+        blockService.addBlock(otherLessonId, section(otherLessonId, "Theirs"), heading("Theirs"));
+
+        assertThat(blockService.getContent(lessonId).getSections()).isEmpty();
+    }
+
+    @Test
+    void loadingRefusesAnUnknownLesson() {
+        assertThatThrownBy(() -> blockService.getContent(UUID.randomUUID()))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Lesson not found.");
+    }
+
+    // ============================================
+    // Handlers
+    // ============================================
+
+    @Test
+    void aBlockTypeWithoutAHandlerStopsTheStart() {
+        assertThatThrownBy(() -> new BlockService(
+            null,
+            null,
+            null,
+            List.of(new HeadingBlockHandler(), new TextBlockHandler())
+        ))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("No handler for block type CODE");
+    }
+
+    @Test
+    void twoHandlersForOneTypeStopTheStart() {
+        assertThatThrownBy(() -> new BlockService(
+            null,
+            null,
+            null,
+            List.of(
+                new HeadingBlockHandler(),
+                new TextBlockHandler(),
+                new CodeBlockHandler(),
+                new TextBlockHandler()
+            )
+        ))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Two handlers for block type TEXT");
+    }
+
+    // ============================================
+    // Helpers
+    // ============================================
+
+    private UUID lesson(String slug) {
+        LessonRequest request = new LessonRequest();
+        request.setTitle("Blocks test");
+        request.setSlug("block-test-" + slug);
+        return lessonService.createLesson(request).getId();
+    }
+
+    private UUID section(UUID lessonId, String title) {
+        SectionRequest request = new SectionRequest();
+        request.setTitle(title);
+        return sectionService.addSection(lessonId, request).getId();
+    }
+
+    private BlockRequest heading(String text) {
+        HeadingBlockRequest request = new HeadingBlockRequest();
+        request.setText(text);
+        return request;
+    }
+
+    private BlockRequest text(String markdown) {
+        TextBlockRequest request = new TextBlockRequest();
+        request.setMarkdown(markdown);
+        return request;
+    }
+
+    private BlockRequest code(CodeLanguage language, String code) {
+        CodeBlockRequest request = new CodeBlockRequest();
+        request.setLanguage(language);
+        request.setCode(code);
+        return request;
+    }
+
+    // The blocks of the lesson's first section.
+    private List<BlockResponse> blocks(UUID lessonId) {
+        return blockService.getContent(lessonId).getSections().get(0).getBlocks();
+    }
+
+    private BlockResponse onlyBlock(UUID lessonId) {
+        List<BlockResponse> blocks = blocks(lessonId);
+        assertThat(blocks).hasSize(1);
+        return blocks.get(0);
+    }
+}
