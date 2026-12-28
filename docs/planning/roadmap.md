@@ -42,10 +42,12 @@ flashcard_sets --< flashcards
 | `content_documents` | id only; owned by one lesson or article |
 | `content_sections` | document_id, title, display_order |
 | `content_blocks` | section_id, block_type, display_order |
+| `heading_blocks`, `text_blocks`, `code_blocks` | block_id, then text; markdown; language and code |
 | `key_word_blocks` | block_id, term, definition |
 | `image_blocks` | block_id, Cloudinary ID, url, width, height, description, caption |
 | Quiz tables | question, answers, correct answer, explanation; settled in the milestone 6 ADR |
-| `published_content` | document_id, title, summary, content (JSON), format_version, published_at |
+| `published_content` | document_id, title, summary, area, content (JSON), format_version, published_at |
+| `published_topics` | document_id, topic_id; the published languages and tools, filled on publish so the Learn page filters by them |
 | `flashcard_sets` | title, owner_id (empty means official) |
 | `flashcards` | set_id, front, back, display_order |
 | `learning_path_courses` | path_id, course_id, display_order |
