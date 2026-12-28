@@ -3,6 +3,7 @@ import {
   expect,
   test,
   type APIRequestContext,
+  type Locator,
   type Page,
 } from "@playwright/test";
 
@@ -161,7 +162,7 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     .getByRole("button", { name: "Add a text block to section 1" })
     .click();
   await section
-    .getByRole("textbox", { name: "Text" })
+    .getByRole("textbox", { name: "Paragraphs and lists" })
     .fill(
       [
         "Use a **slow** hash such as `BCrypt`. Read [the guide](https://example.com/guide).",
@@ -205,6 +206,61 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(headings).toHaveValue("Why it matters");
 
+  // ===== Moving blocks =====
+
+  // A second section to move into.
+  await editor.getByRole("button", { name: "Add section" }).click();
+  const second = editor.getByRole("region", { name: "Section 2" });
+  await expect(
+    second.getByRole("textbox", { name: "Section 2 title" }),
+  ).toBeFocused();
+  await page.keyboard.type("Going further");
+
+  // ↓ on a section's last block crosses into the next section, and keeps focus.
+  await section.getByRole("button", { name: "Move code block down" }).click();
+  await expect(
+    second.getByRole("textbox", { name: "Lines of code" }),
+  ).toBeVisible();
+  await expect(
+    section.getByRole("textbox", { name: "Lines of code" }),
+  ).toHaveCount(0);
+  // It is now the lesson's last block, so its ↓ is off and ↑ has the focus.
+  await expect(
+    second.getByRole("button", { name: "Move code block down" }),
+  ).toBeDisabled();
+  await expect(
+    second.getByRole("button", { name: "Move code block up" }),
+  ).toBeFocused();
+
+  // ↑ brings it back to the end of the first section.
+  await second.getByRole("button", { name: "Move code block up" }).click();
+  await expect(
+    section.getByRole("textbox", { name: "Lines of code" }),
+  ).toBeVisible();
+
+  // Dragging by the grip: the text block onto the top half of the heading,
+  // so it goes first; then the heading back onto the top half of the text.
+  const blockOf = (name: string) =>
+    section.locator("li").filter({ has: page.getByRole("textbox", { name }) });
+  const gripOf = (name: string) =>
+    blockOf(name).locator('[title="Drag to move"]');
+
+  await dragOnto(page, gripOf("Paragraphs and lists"), blockOf("Heading text"));
+  await expect(section.locator("li").first()).toContainText(
+    "Paragraphs and lists",
+  );
+  await expect(section.locator("li").nth(1)).toContainText("Heading text");
+
+  await dragOnto(page, gripOf("Heading text"), blockOf("Paragraphs and lists"));
+  await expect(section.locator("li").first()).toContainText("Heading text");
+
+  // The empty second section goes again before publishing.
+  await second.getByRole("textbox", { name: "Section 2 title" }).fill("");
+  await second.getByRole("button", { name: "Delete section 2" }).click();
+  await expect(editor.getByRole("region", { name: "Section 2" })).toHaveCount(
+    0,
+  );
+
   await expect(editor.getByText("All changes saved")).toBeVisible();
   await expectNoAxeViolations(page);
 
@@ -213,6 +269,11 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(
     page.getByRole("textbox", { name: "Section 1 title" }),
   ).toHaveValue("First steps");
+  // The order was saved too: heading, text, then code.
+  const saved = page.getByRole("region", { name: "Section 1" }).locator("li");
+  await expect(saved.nth(0)).toContainText("Heading text");
+  await expect(saved.nth(1)).toContainText("Paragraphs and lists");
+  await expect(saved.nth(2)).toContainText("Lines of code");
   await expect(page.getByRole("textbox", { name: "Heading" })).toHaveValue(
     "Why it matters",
   );
@@ -348,3 +409,36 @@ test("an unknown lesson shows the not found page", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
 });
+
+/**
+ * Drags by a grip onto the top half of a block, moving the pointer in steps
+ * as a person would. Playwright's dragTo jumps straight to the target, which
+ * may be off the screen; a person's drag scrolls the page instead. So the
+ * page is scrolled first, until the grip and the drop point are both in view.
+ */
+async function dragOnto(page: Page, grip: Locator, target: Locator) {
+  const before = await grip.boundingBox();
+  const aim = await target.boundingBox();
+  if (!before || !aim) {
+    throw new Error("The grip or the block to drop on is not on the page.");
+  }
+  const top = Math.min(before.y, aim.y);
+  await page.evaluate((by) => window.scrollBy(0, by), top - 12);
+
+  const from = await grip.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) {
+    throw new Error("The grip or the block to drop on is not on the page.");
+  }
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    from.x + from.width / 2,
+    from.y + from.height / 2 + 20,
+    {
+      steps: 4,
+    },
+  );
+  await page.mouse.move(to.x + 40, to.y + 8, { steps: 10 });
+  await page.mouse.up();
+}

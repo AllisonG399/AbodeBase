@@ -16,7 +16,18 @@ import { TextField } from "@/components/ui/text-field";
 import { ApiError, api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { codeLanguageLabels, type CodeLanguage } from "../labels";
+import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
+import {
+  draggable,
+  dropTargetForElements,
+  monitorForElements,
+} from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
+import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
+import { autoScrollWindowForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
+import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge";
+import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
 import { registerContentSaver } from "./content-saves";
+import { dropPicture, liftPicture, movePicture } from "./drag-picture";
 
 type LessonContent = components["schemas"]["LessonContentResponse"];
 type Section = components["schemas"]["SectionContentResponse"];
@@ -59,6 +70,40 @@ function toRequest(block: Block): BlockRequest {
     case "CODE":
       return { type: "CODE", language: block.language, code: block.code ?? "" };
   }
+}
+
+/**
+ * The lesson with one block moved to a section and position. Positions are
+ * counted before the block leaves its old place, as drop targets report them.
+ */
+function moved(
+  sections: Section[],
+  blockId: string,
+  toSectionId: string,
+  toIndex: number,
+): Section[] {
+  const from = sections.find((s) => s.blocks.some((b) => b.id === blockId));
+  const block = from?.blocks.find((b) => b.id === blockId);
+  if (!from || !block) {
+    return sections;
+  }
+  const fromIndex = from.blocks.indexOf(block);
+  const index =
+    from.id === toSectionId && fromIndex < toIndex ? toIndex - 1 : toIndex;
+
+  const without = sections.map((s) =>
+    s.id === from.id
+      ? { ...s, blocks: s.blocks.filter((b) => b.id !== blockId) }
+      : s,
+  );
+  return without.map((s) => {
+    if (s.id !== toSectionId) {
+      return s;
+    }
+    const blocks = [...s.blocks];
+    blocks.splice(index, 0, block);
+    return { ...s, blocks: blocks.map((b, i) => ({ ...b, displayOrder: i })) };
+  });
 }
 
 function isEmpty(block: Block): boolean {
@@ -182,12 +227,124 @@ export function ContentEditor({
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
     if (focusNext.current) {
-      document.getElementById(focusNext.current)?.focus();
+      let target = document.getElementById(focusNext.current);
+      // An arrow that has just become disabled hands the focus to the other one.
+      if (target instanceof HTMLButtonElement && target.disabled) {
+        const other = focusNext.current.startsWith("move-up-")
+          ? focusNext.current.replace("move-up-", "move-down-")
+          : focusNext.current.replace("move-down-", "move-up-");
+        target = document.getElementById(other);
+      }
+      target?.focus();
       focusNext.current = null;
     }
   });
 
+  // The drag library calls back from outside React, so it reads the latest
+  // sections and move function from here.
+  const latest = useRef(sections);
+  const moveRef = useRef<
+    (blockId: string, toSectionId: string, toIndex: number) => void
+  >(() => {});
+  useEffect(() => {
+    latest.current = sections;
+  });
+
+  // One watcher for every drag in the editor, and scrolling near the edges.
+  useEffect(
+    () =>
+      combine(
+        monitorForElements({
+          canMonitor: ({ source }) => typeof source.data.blockId === "string",
+          onDrag: ({ location }) => movePicture(location.current.input),
+          onDrop: ({ source, location }) => {
+            dropPicture();
+            const target = location.current.dropTargets[0];
+            if (!target) {
+              return;
+            }
+            const blockId = source.data.blockId as string;
+            const sectionId = target.data.sectionId as string;
+            const section = latest.current.find((s) => s.id === sectionId);
+            if (!section) {
+              return;
+            }
+            // Dropped on a block: above or below it. On a section's space: at its end.
+            const onBlock = target.data.blockId as string | undefined;
+            if (!onBlock) {
+              moveRef.current(blockId, sectionId, section.blocks.length);
+              return;
+            }
+            const index = section.blocks.findIndex((b) => b.id === onBlock);
+            const edge = extractClosestEdge(target.data);
+            moveRef.current(
+              blockId,
+              sectionId,
+              edge === "bottom" ? index + 1 : index,
+            );
+          },
+        }),
+        autoScrollWindowForElements(),
+      ),
+    [],
+  );
+
   // ===== Changes =====
+
+  /**
+   * Moves a block, by dragging or the arrows (ADR-0018): shown at once, then
+   * the whole layout is saved in one request, so a block can never be lost
+   * between two sections. A failed save can be tried again.
+   */
+  function moveBlock(blockId: string, toSectionId: string, toIndex: number) {
+    const next = moved(latest.current, blockId, toSectionId, toIndex);
+    if (next === latest.current) {
+      return;
+    }
+    latest.current = next;
+    setSections(next);
+    waiting.current.set("layout", async () => {
+      await unwrap(
+        api.PUT("/api/admin/lessons/{lessonId}/blocks/order", {
+          params: { path: { lessonId } },
+          body: {
+            sections: latest.current.map((s) => ({
+              sectionId: s.id,
+              blockIds: s.blocks.map((b) => b.id),
+            })),
+          },
+        }),
+      );
+    });
+    send("layout");
+  }
+
+  useEffect(() => {
+    moveRef.current = moveBlock;
+  });
+
+  /**
+   * ↑ and ↓ move one place. At a section's edge they cross into the next or
+   * previous section, so the arrows can do everything dragging can.
+   */
+  function stepBlock(block: Block, direction: "up" | "down") {
+    const all = latest.current;
+    const si = all.findIndex((s) => s.blocks.some((b) => b.id === block.id));
+    const bi = all[si].blocks.findIndex((b) => b.id === block.id);
+    if (direction === "up") {
+      if (bi > 0) {
+        moveBlock(block.id, all[si].id, bi - 1);
+      } else if (si > 0) {
+        moveBlock(block.id, all[si - 1].id, all[si - 1].blocks.length);
+      }
+    } else if (bi < all[si].blocks.length - 1) {
+      moveBlock(block.id, all[si].id, bi + 2);
+    } else if (si < all.length - 1) {
+      moveBlock(block.id, all[si + 1].id, 0);
+    }
+    // The pressed arrow keeps the focus, or the other one at the very end.
+    focusNext.current = moveId(block.id, direction);
+  }
 
   function renameSection(section: Section, title: string) {
     setSections((all) =>
@@ -350,6 +507,9 @@ export function ContentEditor({
             key={section.id}
             section={section}
             number={index + 1}
+            isFirstSection={index === 0}
+            isLastSection={index === sections.length - 1}
+            onStep={stepBlock}
             onRename={(title) => renameSection(section, title)}
             onLeave={() => send(`section-${section.id}`)}
             onDelete={() => askToDeleteSection(section, index + 1)}
@@ -402,6 +562,8 @@ export function ContentEditor({
 
 const fieldId = (id: string) => `field-${id}`;
 const addId = (sectionId: string) => `add-${sectionId}`;
+const moveId = (blockId: string, direction: "up" | "down") =>
+  `move-${direction}-${blockId}`;
 
 function SaveStatus({
   save,
@@ -450,6 +612,9 @@ function SaveStatus({
 function SectionEditor({
   section,
   number,
+  isFirstSection,
+  isLastSection,
+  onStep,
   onRename,
   onLeave,
   onDelete,
@@ -460,6 +625,9 @@ function SectionEditor({
 }: {
   section: Section;
   number: number;
+  isFirstSection: boolean;
+  isLastSection: boolean;
+  onStep: (block: Block, direction: "up" | "down") => void;
   onRename: (title: string) => void;
   onLeave: () => void;
   onDelete: () => void;
@@ -468,6 +636,26 @@ function SectionEditor({
   onLeaveBlock: (block: Block) => void;
   onDeleteBlock: (block: Block) => void;
 }) {
+  // The section's own space takes drops too, so a block can go into an empty one.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+
+  useEffect(() => {
+    const element = listRef.current;
+    if (!element) {
+      return;
+    }
+    return dropTargetForElements({
+      element,
+      getData: () => ({ sectionId: section.id }),
+      // Lit only when the pointer is over empty space, not over a block in it.
+      onDrag: ({ location }) =>
+        setOver(location.current.dropTargets[0]?.element === element),
+      onDragLeave: () => setOver(false),
+      onDrop: () => setOver(false),
+    });
+  }, [section.id]);
+
   return (
     <Card
       as="section"
@@ -493,24 +681,35 @@ function SectionEditor({
         </Button>
       </div>
 
-      {section.blocks.length === 0 ? (
-        <p className="text-ink-muted">
-          This section is empty. Add its first block.
-        </p>
-      ) : (
-        <ol className="flex flex-col gap-3">
-          {section.blocks.map((block) => (
-            <li key={block.id}>
-              <BlockEditor
-                block={block}
-                onEdit={onEditBlock}
-                onLeave={() => onLeaveBlock(block)}
-                onDelete={() => onDeleteBlock(block)}
-              />
-            </li>
-          ))}
-        </ol>
-      )}
+      <div
+        ref={listRef}
+        className={`min-h-16 rounded-lg ${over ? "outline-2 outline-offset-4 outline-terracotta outline-dashed" : ""}`}
+      >
+        {section.blocks.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-sand-line p-4 text-center text-ink-muted">
+            This section is empty. Add its first block, or drag one here.
+          </p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {section.blocks.map((block, index) => (
+              <li key={block.id}>
+                {/* ↑ is off only at the very start of the lesson, and ↓ only at its
+                    very end: at a section's edge they cross into the next one. */}
+                <BlockEditor
+                  block={block}
+                  sectionId={section.id}
+                  isFirst={isFirstSection && index === 0}
+                  isLast={isLastSection && index === section.blocks.length - 1}
+                  onStep={(direction) => onStep(block, direction)}
+                  onEdit={onEditBlock}
+                  onLeave={() => onLeaveBlock(block)}
+                  onDelete={() => onDeleteBlock(block)}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-ink-muted">Add</span>
@@ -532,35 +731,135 @@ function SectionEditor({
 
 function BlockEditor({
   block,
+  sectionId,
+  isFirst,
+  isLast,
+  onStep,
   onEdit,
   onLeave,
   onDelete,
 }: {
   block: Block;
+  sectionId: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onStep: (direction: "up" | "down") => void;
   onEdit: (block: Block) => void;
   onLeave: () => void;
   onDelete: () => void;
 }) {
   const name = blockNames[block.type];
+  const rootRef = useRef<HTMLDivElement>(null);
+  const gripRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [edge, setEdge] = useState<"top" | "bottom" | null>(null);
+
+  // Dragged by its grip; other blocks show a line where it would land.
+  useEffect(() => {
+    const element = rootRef.current;
+    const grip = gripRef.current;
+    if (!element || !grip) {
+      return;
+    }
+    return combine(
+      draggable({
+        element,
+        dragHandle: grip,
+        getInitialData: () => ({ blockId: block.id }),
+        onGenerateDragPreview: ({ nativeSetDragImage }) =>
+          disableNativeDragPreview({ nativeSetDragImage }),
+        onDragStart: ({ location }) => {
+          setDragging(true);
+          liftPicture(element, location.current.input);
+        },
+        onDrop: () => {
+          setDragging(false);
+          dropPicture();
+        },
+      }),
+      dropTargetForElements({
+        element,
+        canDrop: ({ source }) => source.data.blockId !== block.id,
+        getData: ({ input }) =>
+          attachClosestEdge(
+            { sectionId, blockId: block.id },
+            { input, element, allowedEdges: ["top", "bottom"] },
+          ),
+        onDrag: ({ self }) => {
+          const closest = extractClosestEdge(self.data);
+          setEdge(closest === "top" || closest === "bottom" ? closest : null);
+        },
+        onDragLeave: () => setEdge(null),
+        onDrop: () => setEdge(null),
+      }),
+    );
+  }, [block.id, sectionId]);
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-l-[6px] border-line bg-white p-3 focus-within:border-l-palm-deep">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-bold">{name}</span>
-        <Button
-          variant="plain"
-          onClick={onDelete}
-          aria-label={`Delete ${name.toLowerCase()} block`}
+    <div
+      ref={rootRef}
+      className={`relative flex flex-col gap-3 rounded-lg border border-l-[6px] border-line bg-white p-3 focus-within:border-l-palm-deep ${dragging ? "opacity-40" : ""}`}
+    >
+      {/* Where the dragged block will land: a thick terracotta line. */}
+      {edge && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 h-1.5 rounded-full bg-terracotta ${edge === "top" ? "-top-2.5" : "-bottom-2.5"}`}
+        />
+      )}
+      {/* The grip stays at the top right however narrow the screen; the name
+          and buttons wrap beside it. */}
+      <div className="flex items-start gap-2">
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <span className="mr-auto font-bold">{name}</span>
+          <Button
+            id={moveId(block.id, "up")}
+            variant="plain"
+            disabled={isFirst}
+            onClick={() => onStep("up")}
+            aria-label={`Move ${name.toLowerCase()} block up`}
+          >
+            <span aria-hidden="true">↑</span>
+          </Button>
+          <Button
+            id={moveId(block.id, "down")}
+            variant="plain"
+            disabled={isLast}
+            onClick={() => onStep("down")}
+            aria-label={`Move ${name.toLowerCase()} block down`}
+          >
+            <span aria-hidden="true">↓</span>
+          </Button>
+          <Button
+            variant="plain"
+            onClick={onDelete}
+            aria-label={`Delete ${name.toLowerCase()} block`}
+          >
+            Delete
+          </Button>
+        </div>
+        {/* On the right, so a finger on a tablet doesn't cover the block (ADR-0018).
+            Mouse and touch only; the arrows are the other way to move. */}
+        <div
+          ref={gripRef}
+          aria-hidden="true"
+          title="Drag to move"
+          className="flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-muted hover:bg-palm-tint"
         >
-          Delete
-        </Button>
+          <svg width="16" height="24" viewBox="0 0 16 24" fill="currentColor">
+            {[4, 12, 20].flatMap((y) => [
+              <circle key={`a${y}`} cx="5" cy={y} r="2" />,
+              <circle key={`b${y}`} cx="11" cy={y} r="2" />,
+            ])}
+          </svg>
+        </div>
       </div>
 
       <div onBlur={onLeave} className="flex flex-col gap-3">
         {block.type === "HEADING" && (
           <TextField
             id={fieldId(block.id)}
-            label="Heading"
+            label="Heading text"
             maxLength={120}
             value={block.text ?? ""}
             onChange={(event) => onEdit({ ...block, text: event.target.value })}
@@ -569,7 +868,7 @@ function BlockEditor({
         {block.type === "TEXT" && (
           <TextAreaField
             id={fieldId(block.id)}
-            label="Text"
+            label="Paragraphs and lists"
             hint="**bold**, `code`, [a link](https://…), and lists with - at the start of a line."
             rows={Math.max(3, (block.markdown ?? "").split("\n").length + 1)}
             maxLength={10000}
@@ -601,7 +900,7 @@ function BlockEditor({
               )}
             </SelectField>
             <TextAreaField
-              label="Code"
+              label="Lines of code"
               className="font-mono text-sm"
               spellCheck={false}
               wrap="off"
