@@ -110,7 +110,10 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(page.getByText("Lesson created.")).toBeVisible();
 
   // A visitor, signed out, in a browser of their own.
-  const visitor = await (await browser.newContext()).newPage();
+  const visitorContext = await browser.newContext();
+  // So the copy button can be checked by reading the clipboard back.
+  await visitorContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const visitor = await visitorContext.newPage();
 
   // A draft is not readable. "Not found" is never kept in the cache, so
   // publishing below shows at once.
@@ -157,6 +160,56 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   ).toBeVisible();
   await expect(visitor.getByText("Made by a browser test.")).toBeVisible();
   await expect(visitor.getByText("Java", { exact: true })).toBeVisible();
+
+  // The body: the section, its heading, the text and the code.
+  await expect(
+    visitor.getByRole("heading", { level: 2, name: "First steps" }),
+  ).toBeVisible();
+  await expect(
+    visitor.getByRole("heading", { level: 3, name: "Why it matters" }),
+  ).toBeVisible();
+  await expect(visitor.locator("strong", { hasText: "slow" })).toBeVisible();
+  await expect(visitor.locator("code", { hasText: "BCrypt" })).toBeVisible();
+  await expect(
+    visitor.getByRole("link", { name: "the guide" }),
+  ).toHaveAttribute("href", "https://example.com/guide");
+  await expect(
+    visitor.getByRole("listitem").filter({ hasText: "second point" }),
+  ).toBeVisible();
+
+  // Never a javascript: link, and HTML shows as typed.
+  await expect(visitor.getByRole("link", { name: "Not a link" })).toHaveCount(
+    0,
+  );
+  await expect(visitor.getByText("Not a link")).toBeVisible();
+  await expect(
+    visitor.getByText("<b>not bold</b>", { exact: false }),
+  ).toBeVisible();
+  await expect(visitor.locator("b")).toHaveCount(0);
+
+  // The outline jumps to the section and the heading.
+  const outline = visitor.getByRole("navigation", { name: "On this page" });
+  await outline.getByRole("link", { name: "Why it matters" }).click();
+  await expect(visitor).toHaveURL(/#heading-[0-9a-f-]{36}$/);
+
+  // The copy button says what happened.
+  await visitor.getByRole("button", { name: "Copy code" }).click();
+  await expect(
+    visitor.getByRole("status").filter({ hasText: "Copied" }),
+  ).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(
+    "String hash = encoder.encode(password);",
+  );
+
+  // Code scrolls inside its own box; the page never scrolls sideways.
+  expect(
+    await visitor.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+
   await expectNoAxeViolations(visitor);
   await visitor.context().close();
 
@@ -238,9 +291,30 @@ async function addContent(page: Page) {
   expect(section.status()).toBe(201);
   const { id: sectionId } = await section.json();
 
-  const block = await page.request.post(
-    `/api/admin/lessons/${lessonId}/sections/${sectionId}/blocks`,
-    { headers, data: { type: "HEADING", text: "Why it matters" } },
-  );
-  expect(block.status()).toBe(201);
+  const blocks = [
+    { type: "HEADING", text: "Why it matters" },
+    {
+      type: "TEXT",
+      markdown: [
+        "Use a **slow** hash such as `BCrypt`. Read [the guide](https://example.com/guide).",
+        "",
+        "[Not a link](javascript:alert(1)) and <b>not bold</b>.",
+        "",
+        "- first point",
+        "- second point",
+      ].join("\n"),
+    },
+    {
+      type: "CODE",
+      language: "JAVA",
+      code: "String hash = encoder.encode(password);",
+    },
+  ];
+  for (const data of blocks) {
+    const block = await page.request.post(
+      `/api/admin/lessons/${lessonId}/sections/${sectionId}/blocks`,
+      { headers, data },
+    );
+    expect(block.status()).toBe(201);
+  }
 }

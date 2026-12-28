@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import { areaLabels, formatDate } from "@/features/lessons/labels";
 import { getPublishedLesson } from "@/features/lessons/public-lessons";
+import { LessonBody } from "@/features/lessons/reader/lesson-body";
+import { LessonOutline } from "@/features/lessons/reader/lesson-outline";
 
 // Kept for a few minutes, then asked for again (lib/api/public.ts).
 export const revalidate = 300;
@@ -23,8 +25,9 @@ export async function generateMetadata(
 
 /**
  * A published lesson on its own page (ADR-0015), readable without an account.
- * Drafts and archived lessons show "not found". Until the lesson editor, the
- * page shows the lesson's details and says its content is coming.
+ * Drafts and archived lessons show "not found". Everything here is the
+ * published copy (ADR-0006): the summary first, then "On this page" (beside
+ * the lesson on wide screens, above it on phones), then the sections.
  */
 export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   const { slug } = await props.params;
@@ -44,8 +47,8 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
         All lessons
       </Link>
 
-      <article className="flex max-w-3xl flex-col gap-6">
-        <Card as="header" tone="palm" className="flex flex-col gap-3">
+      <article className="flex flex-col gap-6">
+        <Card as="header" tone="palm" className="flex max-w-3xl flex-col gap-3">
           <p className="text-sm font-semibold text-ink-muted">
             {lesson.area && <>{areaLabels[lesson.area]} · </>}
             Updated {formatDate(lesson.updatedAt)}
@@ -73,15 +76,10 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
           )}
         </Card>
 
-        <Card as="section" tone="sand" aria-labelledby="lesson-coming">
-          <h2 id="lesson-coming" className="mb-2">
-            The full lesson is on its way
-          </h2>
-          <p>
-            This lesson is being written. Its sections, examples and questions
-            will appear here soon.
-          </p>
-        </Card>
+        <div className="grid items-start gap-6 xl:grid-cols-[16rem_minmax(0,48rem)]">
+          <LessonOutline content={lesson.content} />
+          <LessonBody content={lesson.content} />
+        </div>
       </article>
     </div>
   );

@@ -18,6 +18,20 @@ export const areaLabels: Record<Area, string> = {
   DEVOPS_TOOLS: "DevOps & Tools",
 };
 
+export type CodeLanguage =
+  components["schemas"]["PublishedCodeBlock"]["language"];
+
+export const codeLanguageLabels: Record<CodeLanguage, string> = {
+  JAVA: "Java",
+  JAVASCRIPT: "JavaScript",
+  TYPESCRIPT: "TypeScript",
+  SQL: "SQL",
+  HTML: "HTML",
+  CSS: "CSS",
+  PYTHON: "Python",
+  BASH: "Bash",
+};
+
 export const statusLabels: Record<LessonStatus, string> = {
   DRAFT: "Draft",
   PUBLISHED: "Published",
