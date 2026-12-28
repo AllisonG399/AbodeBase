@@ -259,6 +259,21 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   ).toBeFocused();
   await page.keyboard.type("Going further");
 
+  // A whole section moves with ↑ and ↓. At the top, its ↑ is off and ↓ has the focus.
+  await second.getByRole("button", { name: "Move section 2 up" }).click();
+  await expect(
+    editor
+      .getByRole("region", { name: "Section 1" })
+      .getByRole("textbox", { name: "Section 1 title" }),
+  ).toHaveValue("Going further");
+  await expect(
+    editor.getByRole("button", { name: "Move section 1 down" }),
+  ).toBeFocused();
+  await editor.getByRole("button", { name: "Move section 1 down" }).click();
+  await expect(
+    editor.getByRole("textbox", { name: "Section 1 title" }),
+  ).toHaveValue("First steps");
+
   // ↓ on a section's last block crosses into the next section, and keeps focus.
   await section.getByRole("button", { name: "Move code block down" }).click();
   await expect(

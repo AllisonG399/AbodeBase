@@ -223,9 +223,9 @@ export function ContentEditor({
       let target = document.getElementById(focusNext.current);
       // An arrow that has just become disabled hands the focus to the other one.
       if (target instanceof HTMLButtonElement && target.disabled) {
-        const other = focusNext.current.startsWith("move-up-")
-          ? focusNext.current.replace("move-up-", "move-down-")
-          : focusNext.current.replace("move-down-", "move-up-");
+        const other = focusNext.current.includes("-up-")
+          ? focusNext.current.replace("-up-", "-down-")
+          : focusNext.current.replace("-down-", "-up-");
         target = document.getElementById(other);
       }
       target?.focus();
@@ -456,6 +456,33 @@ export function ContentEditor({
     });
   }
 
+  /**
+   * ↑ and ↓ on a section move it one place, with all its blocks. Shown at once,
+   * then the new order is saved in one request (PUT .../sections/order).
+   */
+  function stepSection(section: Section, direction: "up" | "down") {
+    const all = latest.current;
+    const from = all.findIndex((s) => s.id === section.id);
+    const to = direction === "up" ? from - 1 : from + 1;
+    if (from === -1 || to < 0 || to >= all.length) {
+      return;
+    }
+    const next = [...all];
+    next.splice(to, 0, ...next.splice(from, 1));
+    latest.current = next.map((s, index) => ({ ...s, displayOrder: index }));
+    setSections(latest.current);
+    waiting.current.set("section-order", async () => {
+      await unwrap(
+        api.PUT("/api/admin/lessons/{lessonId}/sections/order", {
+          params: { path: { lessonId } },
+          body: { sectionIds: latest.current.map((s) => s.id) },
+        }),
+      );
+    });
+    send("section-order");
+    focusNext.current = sectionMoveId(section.id, direction);
+  }
+
   // Deleting written content is confirmed first; deleting something empty is not.
   function askToDeleteSection(section: Section, number: number) {
     if (section.blocks.length === 0 && !section.title?.trim()) {
@@ -503,6 +530,7 @@ export function ContentEditor({
             isFirstSection={index === 0}
             isLastSection={index === sections.length - 1}
             onStep={stepBlock}
+            onStepSection={(direction) => stepSection(section, direction)}
             onRename={(title) => renameSection(section, title)}
             onLeave={() => send(`section-${section.id}`)}
             onDelete={() => askToDeleteSection(section, index + 1)}
@@ -555,6 +583,8 @@ export function ContentEditor({
 
 const fieldId = (id: string) => `field-${id}`;
 const addId = (sectionId: string) => `add-${sectionId}`;
+const sectionMoveId = (sectionId: string, direction: "up" | "down") =>
+  `section-${direction}-${sectionId}`;
 const moveId = (blockId: string, direction: "up" | "down") =>
   `move-${direction}-${blockId}`;
 
@@ -608,6 +638,7 @@ function SectionEditor({
   isFirstSection,
   isLastSection,
   onStep,
+  onStepSection,
   onRename,
   onLeave,
   onDelete,
@@ -621,6 +652,7 @@ function SectionEditor({
   isFirstSection: boolean;
   isLastSection: boolean;
   onStep: (block: Block, direction: "up" | "down") => void;
+  onStepSection: (direction: "up" | "down") => void;
   onRename: (title: string) => void;
   onLeave: () => void;
   onDelete: () => void;
@@ -655,23 +687,44 @@ function SectionEditor({
       aria-label={`Section ${number}`}
       className="flex flex-col gap-4"
     >
-      <div className="flex items-end gap-2">
+      {/* On narrow screens the buttons wrap below the title field. */}
+      <div className="flex flex-wrap items-end gap-2">
         <TextField
           id={fieldId(section.id)}
           label={`Section ${number} title`}
-          className="flex-1"
+          className="min-w-48 flex-1"
           maxLength={120}
           value={section.title ?? ""}
           onChange={(event) => onRename(event.target.value)}
           onBlur={onLeave}
         />
-        <Button
-          variant="plain"
-          onClick={onDelete}
-          aria-label={`Delete section ${number}`}
-        >
-          Delete
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            id={sectionMoveId(section.id, "up")}
+            variant="plain"
+            disabled={isFirstSection}
+            onClick={() => onStepSection("up")}
+            aria-label={`Move section ${number} up`}
+          >
+            <span aria-hidden="true">↑</span>
+          </Button>
+          <Button
+            id={sectionMoveId(section.id, "down")}
+            variant="plain"
+            disabled={isLastSection}
+            onClick={() => onStepSection("down")}
+            aria-label={`Move section ${number} down`}
+          >
+            <span aria-hidden="true">↓</span>
+          </Button>
+          <Button
+            variant="plain"
+            onClick={onDelete}
+            aria-label={`Delete section ${number}`}
+          >
+            Delete
+          </Button>
+        </div>
       </div>
 
       <div
