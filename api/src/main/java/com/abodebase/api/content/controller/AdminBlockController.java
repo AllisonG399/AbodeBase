@@ -1,5 +1,6 @@
 package com.abodebase.api.content.controller;
 
+import com.abodebase.api.content.dto.BlockLayoutRequest;
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
 import com.abodebase.api.content.dto.LessonContentResponse;
@@ -73,6 +74,24 @@ public class AdminBlockController {
 
         return ResponseEntity.ok(
             blockService.editBlock(lessonId, blockId, request)
+        );
+    }
+
+    // ============================================
+    // Reorder
+    // ============================================
+
+    // Where every block sits after a drag, in one request, so a move between
+    // sections can never stop halfway. Answers with the whole new layout.
+    // A fixed path always wins over /blocks/{blockId}, so "order" is never read as an ID.
+    @PutMapping("/blocks/order")
+    public ResponseEntity<LessonContentResponse> reorderBlocks(
+        @PathVariable UUID lessonId,
+        @Valid @RequestBody BlockLayoutRequest request
+    ) {
+
+        return ResponseEntity.ok(
+            blockService.reorderBlocks(lessonId, request)
         );
     }
 

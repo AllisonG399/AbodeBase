@@ -3,9 +3,11 @@ package com.abodebase.api.content.service;
 import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
+import com.abodebase.api.content.dto.BlockLayoutRequest;
 import com.abodebase.api.content.dto.BlockType;
 import com.abodebase.api.content.dto.LessonContentResponse;
 import com.abodebase.api.content.dto.SectionContentResponse;
+import com.abodebase.api.content.dto.SectionLayoutRequest;
 import com.abodebase.api.content.entity.ContentBlock;
 import com.abodebase.api.content.entity.ContentSection;
 import com.abodebase.api.content.repository.ContentBlockRepository;
@@ -17,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,6 +39,9 @@ import java.util.UUID;
 public class BlockService {
 
     private static final int MAX_BLOCKS_PER_SECTION = 100;
+
+    private static final String LAYOUT_MISMATCH =
+        "The lesson has changed since this page loaded. Reload it and try again.";
 
     private final LessonContentLookup lookup;
     private final ContentSectionRepository sectionRepository;
@@ -70,38 +78,60 @@ public class BlockService {
     // Read
     // ============================================
 
-    // One query for the sections and one for every block, however many
-    // sections there are.
     @Transactional(readOnly = true)
     public LessonContentResponse getContent(UUID lessonId) {
-        UUID documentId = lookup.documentIdOf(lessonId);
-        List<ContentSection> sectionList =
-            sectionRepository.findByDocumentIdOrderByDisplayOrderAsc(documentId);
-
-        Map<UUID, List<BlockResponse>> blocksBySection = new LinkedHashMap<>();
-        for (ContentSection section : sectionList) {
-            blocksBySection.put(section.getId(), new ArrayList<>());
-        }
-        for (ContentBlock block :
-            blockRepository.findBySectionDocumentIdOrderByDisplayOrderAsc(documentId)) {
-            blocksBySection.get(block.getSection().getId()).add(toResponse(block));
-        }
-
-        List<SectionContentResponse> sections = new ArrayList<>();
-        for (ContentSection section : sectionList) {
-            sections.add(new SectionContentResponse(
-                section.getId(),
-                section.getTitle(),
-                section.getDisplayOrder(),
-                blocksBySection.get(section.getId())
-            ));
-        }
-        return new LessonContentResponse(sections);
+        return buildContent(lookup.documentIdOf(lessonId));
     }
 
     // ============================================
     // Write
     // ============================================
+
+    /**
+     * Saves where every block sits after a drag, within a section or into
+     * another. A moved block keeps its ID. The layout must name every section
+     * and every block of the lesson exactly once, so a stale editor (one that
+     * missed an added or deleted block) is refused rather than losing blocks.
+     */
+    @Transactional
+    public LessonContentResponse reorderBlocks(UUID lessonId, BlockLayoutRequest request) {
+        UUID documentId = lookup.documentIdOf(lessonId);
+
+        Map<UUID, ContentSection> sectionsById = new HashMap<>();
+        for (ContentSection section :
+            sectionRepository.findByDocumentIdOrderByDisplayOrderAsc(documentId)) {
+            sectionsById.put(section.getId(), section);
+        }
+        Map<UUID, ContentBlock> blocksById = new HashMap<>();
+        for (ContentBlock block :
+            blockRepository.findBySectionDocumentIdOrderByDisplayOrderAsc(documentId)) {
+            blocksById.put(block.getId(), block);
+        }
+
+        List<UUID> sentSections = new ArrayList<>();
+        List<UUID> sentBlocks = new ArrayList<>();
+        for (SectionLayoutRequest section : request.getSections()) {
+            sentSections.add(section.getSectionId());
+            sentBlocks.addAll(section.getBlockIds());
+        }
+        if (!sameItemsOnce(sentSections, sectionsById.keySet())
+            || !sameItemsOnce(sentBlocks, blocksById.keySet())) {
+            throw new BadRequestException(LAYOUT_MISMATCH);
+        }
+
+        for (SectionLayoutRequest layout : request.getSections()) {
+            ContentSection section = sectionsById.get(layout.getSectionId());
+            List<UUID> blockIds = layout.getBlockIds();
+            for (int position = 0; position < blockIds.size(); position++) {
+                ContentBlock block = blocksById.get(blockIds.get(position));
+                block.setSection(section);
+                block.setDisplayOrder(position);
+            }
+        }
+
+        // The query below saves these changes first, so it reads the new layout.
+        return buildContent(documentId);
+    }
 
     @Transactional
     public BlockResponse addBlock(UUID lessonId, UUID sectionId, BlockRequest request) {
@@ -156,6 +186,38 @@ public class BlockService {
     // ============================================
     // Helpers
     // ============================================
+
+    // One query for the sections and one for every block, however many
+    // sections there are.
+    private LessonContentResponse buildContent(UUID documentId) {
+        List<ContentSection> sectionList =
+            sectionRepository.findByDocumentIdOrderByDisplayOrderAsc(documentId);
+
+        Map<UUID, List<BlockResponse>> blocksBySection = new LinkedHashMap<>();
+        for (ContentSection section : sectionList) {
+            blocksBySection.put(section.getId(), new ArrayList<>());
+        }
+        for (ContentBlock block :
+            blockRepository.findBySectionDocumentIdOrderByDisplayOrderAsc(documentId)) {
+            blocksBySection.get(block.getSection().getId()).add(toResponse(block));
+        }
+
+        List<SectionContentResponse> sections = new ArrayList<>();
+        for (ContentSection section : sectionList) {
+            sections.add(new SectionContentResponse(
+                section.getId(),
+                section.getTitle(),
+                section.getDisplayOrder(),
+                blocksBySection.get(section.getId())
+            ));
+        }
+        return new LessonContentResponse(sections);
+    }
+
+    // True when the list holds exactly these IDs, each once.
+    private static boolean sameItemsOnce(List<UUID> sent, Set<UUID> expected) {
+        return sent.size() == expected.size() && new HashSet<>(sent).equals(expected);
+    }
 
     private BlockHandler handlerFor(BlockType type) {
         return handlers.get(type);

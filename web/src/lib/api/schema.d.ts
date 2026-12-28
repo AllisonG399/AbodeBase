@@ -68,6 +68,22 @@ export interface paths {
         patch: operations["changeStatus"];
         trace?: never;
     };
+    "/api/admin/lessons/{lessonId}/blocks/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorderBlocks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/lessons/{lessonId}/blocks/{blockId}": {
         parameters: {
             query?: never;
@@ -406,6 +422,9 @@ export interface components {
             updatedAt: string;
             username: string;
         };
+        BlockLayoutRequest: {
+            sections: components["schemas"]["SectionLayoutRequest"][];
+        };
         BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"];
         BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"];
         CodeBlockRequest: {
@@ -550,6 +569,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string | null;
+        };
+        SectionLayoutRequest: {
+            blockIds: string[];
+            /** Format: uuid */
+            sectionId: string;
         };
         SectionOrderRequest: {
             sectionIds: string[];
@@ -739,6 +763,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminLessonResponse"];
+                };
+            };
+        };
+    };
+    reorderBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonContentResponse"];
                 };
             };
         };

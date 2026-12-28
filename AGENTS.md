@@ -122,6 +122,7 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 | `POST /api/admin/lessons/{id}/sections/{sectionId}/blocks` | ADMIN | 201; body is a block with its `type` (ADR-0017): `HEADING` (`text`, up to 120), `TEXT` (`markdown`, up to 10,000) or `CODE` (`language` required, `code` up to 10,000); added at the end; at most 100 a section |
 | `PUT /api/admin/lessons/{id}/blocks/{blockId}` | ADMIN | 200; same body; the `type` must match the block's, else 400 |
 | `DELETE /api/admin/lessons/{id}/blocks/{blockId}` | ADMIN | 204; the blocks after it move up |
+| `PUT /api/admin/lessons/{id}/blocks/order` | ADMIN | 200, the whole new layout (as `/content`); body is `sections`, each `sectionId` with its `blockIds` in order, naming every section and block of the lesson exactly once, else 400. Moves blocks between sections, keeping their IDs; the order of the sections in the body is not used |
 | `GET /api/lessons` | Public | 200; one page of published lessons; optional `area`, `topic` (a topic slug), `sort` (`NEWEST` default, or `TITLE`), `page`, `size` (1-50) |
 | `GET /api/lessons/filters` | Public | 200; the areas and topics that published lessons use |
 | `GET /api/lessons/{slug}` | Public | 200; a published lesson; 400 "Lesson not found." for drafts, archived and unknown slugs |

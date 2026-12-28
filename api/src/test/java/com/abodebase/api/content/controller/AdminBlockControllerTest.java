@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.not;
@@ -40,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Invalid Input
  * Edit
  * Delete
+ * Reorder
  * Load The Editor
  * Unknown ID
  */
@@ -296,6 +298,115 @@ class AdminBlockControllerTest {
     }
 
     // ============================================
+    // Reorder
+    // ============================================
+
+    @Test
+    void theAdminCanMoveABlockToAnotherSection() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-moves-block");
+        String from = addSection(admin, lessonId);
+        String to = addSection(admin, lessonId);
+        String heading = addBlock(admin, lessonId, from, HEADING);
+        String code = addBlock(admin, lessonId, from, CODE);
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(layoutJson(from, List.of(code), to, List.of(heading)))
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sections[0].blocks[0].id").value(code))
+        .andExpect(jsonPath("$.sections[0].blocks[0].displayOrder").value(0))
+        .andExpect(jsonPath("$.sections[1].blocks[0].id").value(heading))
+        .andExpect(jsonPath("$.sections[1].blocks[0].type").value("HEADING"));
+    }
+
+    @Test
+    void aLayoutThatDoesNotMatchTheLessonIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "layout-mismatch");
+        String sectionId = addSection(admin, lessonId);
+        addBlock(admin, lessonId, sectionId, HEADING);
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(layoutJson(sectionId, List.of()))
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail")
+            .value("The lesson has changed since this page loaded. Reload it and try again."));
+    }
+
+    @Test
+    void aMissingLayoutIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "layout-missing");
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.sections[0]").value("The layout is required"));
+    }
+
+    @Test
+    void aSectionWithoutItsBlockListIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "layout-no-block-list");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\": [{\"sectionId\": \"" + sectionId + "\"}]}")
+        )
+        .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reorderingWithoutACsrfTokenIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "layout-no-token");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(layoutJson(sectionId, List.of()))
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aRegularUserCannotReorderBlocks() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "layout-user");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            put(LESSONS + "/" + lessonId + "/blocks/order")
+                .with(csrf())
+                .session(loginAsNewUser())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(layoutJson(sectionId, List.of()))
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    // ============================================
     // Load The Editor
     // ============================================
 
@@ -366,6 +477,21 @@ class AdminBlockControllerTest {
 
     private String block(String lessonId, String blockId) {
         return LESSONS + "/" + lessonId + "/blocks/" + blockId;
+    }
+
+    // Pairs of arguments: a section ID, then the list of its block IDs.
+    private String layoutJson(Object... sectionsAndBlocks) {
+        var node = objectMapper.createObjectNode();
+        var sections = node.putArray("sections");
+        for (int i = 0; i < sectionsAndBlocks.length; i += 2) {
+            var section = sections.addObject();
+            section.put("sectionId", (String) sectionsAndBlocks[i]);
+            var blockIds = section.putArray("blockIds");
+            for (Object id : (List<?>) sectionsAndBlocks[i + 1]) {
+                blockIds.add((String) id);
+            }
+        }
+        return node.toString();
     }
 
     private void assertAddRefused(String slug, String body, String field, String message) throws Exception {

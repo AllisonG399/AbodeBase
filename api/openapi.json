@@ -209,6 +209,43 @@
         "tags" : [ "admin-lesson-controller" ]
       }
     },
+    "/api/admin/lessons/{lessonId}/blocks/order" : {
+      "put" : {
+        "operationId" : "reorderBlocks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockLayoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonContentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-block-controller" ]
+      }
+    },
     "/api/admin/lessons/{lessonId}/blocks/{blockId}" : {
       "delete" : {
         "operationId" : "deleteBlock",
@@ -920,6 +957,20 @@
         },
         "required" : [ "createdAt", "email", "enabled", "id", "roles", "updatedAt", "username" ]
       },
+      "BlockLayoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionLayoutRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "sections" ]
+      },
       "BlockRequest" : {
         "discriminator" : {
           "mapping" : {
@@ -1336,6 +1387,25 @@
           }
         },
         "required" : [ "blocks", "displayOrder", "id", "title" ]
+      },
+      "SectionLayoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "blockIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "sectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "blockIds", "sectionId" ]
       },
       "SectionOrderRequest" : {
         "type" : "object",

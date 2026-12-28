@@ -1,6 +1,7 @@
 package com.abodebase.api.content.service;
 
 import com.abodebase.api.common.exception.BadRequestException;
+import com.abodebase.api.content.dto.BlockLayoutRequest;
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
 import com.abodebase.api.content.dto.CodeBlockRequest;
@@ -10,6 +11,8 @@ import com.abodebase.api.content.dto.HeadingBlockRequest;
 import com.abodebase.api.content.dto.HeadingBlockResponse;
 import com.abodebase.api.content.dto.LessonContentResponse;
 import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.SectionContentResponse;
+import com.abodebase.api.content.dto.SectionLayoutRequest;
 import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.TextBlockRequest;
 import com.abodebase.api.content.dto.TextBlockResponse;
@@ -24,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Add
  * Edit
  * Delete
+ * Reorder
  * Load The Editor
  * Handlers
  */
@@ -237,6 +242,139 @@ class BlockServiceTest {
     }
 
     // ============================================
+    // Reorder
+    // ============================================
+
+    @Test
+    void reordersBlocksInsideASection() {
+        UUID lessonId = lesson("reorder-inside");
+        UUID sectionId = section(lessonId, "A");
+        UUID first = addText(lessonId, sectionId, "First");
+        UUID second = addText(lessonId, sectionId, "Second");
+        UUID third = addText(lessonId, sectionId, "Third");
+
+        LessonContentResponse result =
+            blockService.reorderBlocks(lessonId, layout(sectionId, third, first, second));
+
+        assertThat(blockIds(result.getSections().get(0))).containsExactly(third, first, second);
+        assertThat(result.getSections().get(0).getBlocks())
+            .extracting(BlockResponse::getDisplayOrder).containsExactly(0, 1, 2);
+    }
+
+    @Test
+    void movesABlockToAnotherSectionKeepingItsId() {
+        UUID lessonId = lesson("reorder-move");
+        UUID from = section(lessonId, "From");
+        UUID to = section(lessonId, "To");
+        UUID stays = addText(lessonId, from, "Stays");
+        UUID moves = addText(lessonId, from, "Moves");
+        UUID already = addText(lessonId, to, "Already there");
+
+        blockService.reorderBlocks(
+            lessonId,
+            layout(List.of(from), List.of(stays), List.of(to), List.of(moves, already))
+        );
+        entityManager.flush();
+        entityManager.clear();
+
+        LessonContentResponse content = blockService.getContent(lessonId);
+        assertThat(blockIds(content.getSections().get(0))).containsExactly(stays);
+        assertThat(blockIds(content.getSections().get(1))).containsExactly(moves, already);
+        assertThat(blockRepository.findById(moves).orElseThrow().getSection().getId()).isEqualTo(to);
+    }
+
+    @Test
+    void aSectionCanBeLeftEmpty() {
+        UUID lessonId = lesson("reorder-empty");
+        UUID from = section(lessonId, "From");
+        UUID to = section(lessonId, "To");
+        UUID only = addText(lessonId, from, "Only");
+
+        LessonContentResponse result = blockService.reorderBlocks(
+            lessonId,
+            layout(List.of(from), List.of(), List.of(to), List.of(only))
+        );
+
+        assertThat(result.getSections().get(0).getBlocks()).isEmpty();
+        assertThat(blockIds(result.getSections().get(1))).containsExactly(only);
+    }
+
+    @Test
+    void reorderRefusesAMissingBlock() {
+        UUID lessonId = lesson("layout-missing-block");
+        UUID sectionId = section(lessonId, "A");
+        UUID first = addText(lessonId, sectionId, "First");
+        addText(lessonId, sectionId, "Second");
+
+        assertLayoutRefused(lessonId, layout(sectionId, first));
+    }
+
+    @Test
+    void reorderRefusesARepeatedBlock() {
+        UUID lessonId = lesson("layout-repeated-block");
+        UUID from = section(lessonId, "From");
+        UUID to = section(lessonId, "To");
+        UUID first = addText(lessonId, from, "First");
+        UUID second = addText(lessonId, from, "Second");
+
+        // The same block in two sections: every ID is there, but one twice.
+        assertLayoutRefused(
+            lessonId,
+            layout(List.of(from), List.of(first, second), List.of(to), List.of(first))
+        );
+    }
+
+    @Test
+    void reorderRefusesABlockFromAnotherLesson() {
+        UUID lessonId = lesson("layout-mine");
+        UUID otherLessonId = lesson("layout-theirs");
+        UUID sectionId = section(lessonId, "A");
+        UUID mine = addText(lessonId, sectionId, "Mine");
+        UUID theirs = addText(otherLessonId, section(otherLessonId, "Theirs"), "Theirs");
+
+        assertLayoutRefused(lessonId, layout(sectionId, mine, theirs));
+    }
+
+    @Test
+    void reorderRefusesAMissingSection() {
+        UUID lessonId = lesson("layout-missing-section");
+        UUID from = section(lessonId, "From");
+        section(lessonId, "Left out");
+        UUID only = addText(lessonId, from, "Only");
+
+        assertLayoutRefused(lessonId, layout(from, only));
+    }
+
+    @Test
+    void reorderRefusesASectionFromAnotherLesson() {
+        UUID lessonId = lesson("layout-section-mine");
+        UUID otherLessonId = lesson("layout-section-theirs");
+        UUID sectionId = section(lessonId, "A");
+        UUID only = addText(lessonId, sectionId, "Only");
+        UUID theirs = section(otherLessonId, "Theirs");
+
+        assertLayoutRefused(
+            lessonId,
+            layout(List.of(sectionId), List.of(only), List.of(theirs), List.of())
+        );
+    }
+
+    @Test
+    void aRefusedLayoutChangesNothing() {
+        UUID lessonId = lesson("layout-unchanged");
+        UUID sectionId = section(lessonId, "A");
+        UUID first = addText(lessonId, sectionId, "First");
+        UUID second = addText(lessonId, sectionId, "Second");
+
+        assertLayoutRefused(lessonId, layout(sectionId, second, first, first));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(blockIds(blockService.getContent(lessonId).getSections().get(0)))
+            .containsExactly(first, second);
+    }
+
+    // ============================================
     // Load The Editor
     // ============================================
 
@@ -348,6 +486,43 @@ class BlockServiceTest {
         request.setLanguage(language);
         request.setCode(code);
         return request;
+    }
+
+    private UUID addText(UUID lessonId, UUID sectionId, String markdown) {
+        return blockService.addBlock(lessonId, sectionId, text(markdown)).getId();
+    }
+
+    // One section and its blocks.
+    private BlockLayoutRequest layout(UUID sectionId, UUID... blockIds) {
+        return layout(List.of(sectionId), List.of(blockIds));
+    }
+
+    // Pairs of arguments: a one-item list with a section ID, then its block IDs.
+    private BlockLayoutRequest layout(List<?>... sectionsAndBlocks) {
+        List<SectionLayoutRequest> sections = new ArrayList<>();
+        for (int i = 0; i < sectionsAndBlocks.length; i += 2) {
+            SectionLayoutRequest section = new SectionLayoutRequest();
+            section.setSectionId((UUID) sectionsAndBlocks[i].get(0));
+            List<UUID> blockIds = new ArrayList<>();
+            for (Object id : sectionsAndBlocks[i + 1]) {
+                blockIds.add((UUID) id);
+            }
+            section.setBlockIds(blockIds);
+            sections.add(section);
+        }
+        BlockLayoutRequest request = new BlockLayoutRequest();
+        request.setSections(sections);
+        return request;
+    }
+
+    private static List<UUID> blockIds(SectionContentResponse section) {
+        return section.getBlocks().stream().map(BlockResponse::getId).toList();
+    }
+
+    private void assertLayoutRefused(UUID lessonId, BlockLayoutRequest request) {
+        assertThatThrownBy(() -> blockService.reorderBlocks(lessonId, request))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("The lesson has changed since this page loaded. Reload it and try again.");
     }
 
     // The blocks of the lesson's first section.
