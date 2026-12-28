@@ -29,8 +29,9 @@ const MAX_SUMMARY_LENGTH = 160;
 const UNREACHABLE = "We couldn't reach AbodeBase. Please try again.";
 
 /** What the admin can do: save the details, or save and change the status. */
-type Action = "save" | "publish" | "unpublish" | "archive" | "restore";
-type StatusAction = Exclude<Action, "save">;
+type Action =
+  "save" | "publish" | "unpublish" | "archive" | "restore" | "preview";
+type StatusAction = Exclude<Action, "save" | "preview">;
 
 /**
  * Set right after a new lesson's first save, so its edit page can say so.
@@ -57,6 +58,7 @@ const doneText: Record<StatusAction | LessonNotice, string> = {
 const busyText: Record<Action, string> = {
   save: "Saving…",
   publish: "Publishing…",
+  preview: "Opening preview…",
   unpublish: "Unpublishing…",
   archive: "Archiving…",
   restore: "Restoring…",
@@ -234,7 +236,8 @@ export function LessonForm({
     setFormError("");
     setSaved("");
 
-    const saving = action === "save" || action === "publish";
+    const saving =
+      action === "save" || action === "publish" || action === "preview";
     if (saving) {
       const missing = missingFields(action === "publish");
       const count = Object.keys(missing).length;
@@ -275,6 +278,19 @@ export function LessonForm({
           setLesson(current);
           setSlug(current.slug);
         }
+      }
+
+      // The preview shows the saved draft, so everything is saved first.
+      if (action === "preview") {
+        if (!current || !(await saveContentNow())) {
+          setPending(null);
+          setFormError(
+            "Some lesson content isn't saved yet. Save it, then preview.",
+          );
+          return;
+        }
+        router.push(`/admin/lessons/${current.id}/preview`);
+        return;
       }
 
       // Publishing checks the content and saves the copy readers see; the
@@ -342,7 +358,7 @@ export function LessonForm({
         </p>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
           <Card as="section" aria-labelledby="lesson-basics">
             <h2 id="lesson-basics" className="mb-4">
@@ -452,8 +468,10 @@ export function LessonForm({
           )}
         </div>
 
-        {/* Status, then the outline, kept in view while scrolling on wider screens. */}
-        <div className="flex flex-col gap-6 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] md:self-start">
+        {/* Status, then the outline. From 768 px this column stays in view and
+            scrolls on its own, so the outline can sit beside the content while
+            the page scrolls through it. */}
+        <div className="flex flex-col gap-6 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:self-start md:overflow-y-auto md:overscroll-contain">
           <Card
             as="aside"
             aria-labelledby="lesson-status"
@@ -593,15 +611,21 @@ export function LessonForm({
                     </ActionButton>
                   </>
                 )}
+                {/* The saved draft as readers will see it, before anyone can. */}
+                {lesson && (
+                  <ActionButton
+                    action="preview"
+                    variant="plain"
+                    pending={pending}
+                    onRun={run}
+                  >
+                    Preview
+                  </ActionButton>
+                )}
               </div>
             </div>
           </Card>
-          {lesson && content && (
-            <LessonOutline
-              sections={sections}
-              className="md:min-h-0 md:overflow-y-auto"
-            />
-          )}
+          {lesson && content && <LessonOutline sections={sections} />}
         </div>
       </div>
 

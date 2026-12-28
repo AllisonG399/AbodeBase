@@ -29,6 +29,9 @@ async function apiIsRunning(request: APIRequestContext): Promise<boolean> {
 }
 
 async function expectNoAxeViolations(page: Page) {
+  // After moving to another page, Next.js fills in the title a moment later;
+  // axe would otherwise sometimes find it empty.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -224,6 +227,27 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     status.getByText("Every section has a title and a block"),
   ).toBeVisible();
   await expect(status.getByText("No empty blocks, done")).toBeAttached();
+
+  // ===== Preview =====
+
+  // The saved draft, as readers will see it, before anyone can.
+  await status.getByRole("button", { name: "Preview" }).click();
+  await expect(page).toHaveURL(/\/admin\/lessons\/[0-9a-f-]{36}\/preview$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: title }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Readers can't see it until you publish it."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "First steps" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Why it matters" }),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "Back to editing" }).click();
+  await expect(editor).toBeVisible();
 
   // ===== Moving blocks =====
 

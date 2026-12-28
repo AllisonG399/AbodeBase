@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card } from "@/components/ui/card";
-import { Tag } from "@/components/ui/tag";
-import { areaLabels, formatDate } from "@/features/lessons/labels";
+import { formatDate } from "@/features/lessons/labels";
 import { getPublishedLesson } from "@/features/lessons/public-lessons";
-import { LessonBody } from "@/features/lessons/reader/lesson-body";
-import { LessonOutline } from "@/features/lessons/reader/lesson-outline";
+import { LessonArticle } from "@/features/lessons/reader/lesson-article";
 
 // Kept for a few minutes, then asked for again (lib/api/public.ts).
 export const revalidate = 300;
@@ -47,40 +44,14 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
         All lessons
       </Link>
 
-      <article className="flex flex-col gap-6">
-        <Card as="header" tone="palm" className="flex max-w-3xl flex-col gap-3">
-          <p className="text-sm font-semibold text-ink-muted">
-            {lesson.area && <>{areaLabels[lesson.area]} · </>}
-            Updated {formatDate(lesson.updatedAt)}
-          </p>
-          <h1>{lesson.title}</h1>
-          {lesson.summary && (
-            <p className="text-lg">
-              <strong>In short:</strong> {lesson.summary}
-            </p>
-          )}
-          {lesson.topics.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <h2 className="text-sm font-bold text-ink-muted">
-                Languages and tools
-              </h2>
-              <ul className="flex flex-wrap gap-1.5">
-                {lesson.topics.map((topic) => (
-                  <li key={topic.slug}>
-                    {/* Sand, not palm: a tag on its own tint would disappear. */}
-                    <Tag tone="sand">{topic.name}</Tag>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Card>
-
-        <div className="grid items-start gap-6 xl:grid-cols-[16rem_minmax(0,48rem)]">
-          <LessonOutline content={lesson.content} />
-          <LessonBody content={lesson.content} />
-        </div>
-      </article>
+      <LessonArticle
+        title={lesson.title}
+        summary={lesson.summary}
+        area={lesson.area}
+        topics={lesson.topics.map((topic) => topic.name)}
+        dateLine={<>Updated {formatDate(lesson.updatedAt)}</>}
+        content={lesson.content}
+      />
     </div>
   );
 }
