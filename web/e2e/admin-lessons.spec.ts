@@ -206,6 +206,25 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(headings).toHaveValue("Why it matters");
 
+  // ===== Outline and checks =====
+
+  // The outline follows the content: the section (H2) and its heading (H3).
+  const editorOutline = page.getByRole("navigation", { name: "Outline" });
+  await expect(
+    editorOutline.getByRole("button", { name: "H2 First steps" }),
+  ).toBeVisible();
+  await editorOutline
+    .getByRole("button", { name: "H3 Why it matters" })
+    .click();
+  await expect(
+    section.getByRole("textbox", { name: "Heading text" }),
+  ).toBeFocused();
+  // The content is ready, so its checks are ticked.
+  await expect(
+    status.getByText("Every section has a title and a block"),
+  ).toBeVisible();
+  await expect(status.getByText("No empty blocks, done")).toBeAttached();
+
   // ===== Moving blocks =====
 
   // A second section to move into.

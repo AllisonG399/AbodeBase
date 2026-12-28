@@ -11,7 +11,9 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type SubmitEvent } from "react";
 import { type Area, areaLabels, type LessonStatus as Status } from "./labels";
 import { ContentEditor } from "./editor/content-editor";
+import { contentChecks } from "./editor/content-checks";
 import { saveContentNow } from "./editor/content-saves";
+import { LessonOutline } from "./editor/lesson-outline";
 import { LessonStatus } from "./lesson-status";
 import { MAX_SLUG_LENGTH, slugify } from "./slugify";
 import { TopicPicker } from "./topic-picker";
@@ -147,10 +149,16 @@ export function LessonForm({
   // Locked once published, so links to the lesson keep working.
   const slugLocked = status === "PUBLISHED";
 
+  // The draft sections and blocks, written in the content editor and read by
+  // the outline and the checks beside it.
+  const [sections, setSections] = useState(content?.sections ?? []);
+
   const ready = [
     { label: "A title", done: Boolean(title.trim()) },
     { label: 'An "In short" sentence', done: Boolean(summary.trim()) },
     { label: "An area", done: Boolean(area) },
+    // A new lesson has no content yet; it is added after the first save.
+    ...(lesson ? contentChecks(sections) : []),
   ];
 
   // Typing in a field clears its error, so a fixed field stops saying it is wrong.
@@ -426,7 +434,11 @@ export function LessonForm({
           </Card>
 
           {lesson && content ? (
-            <ContentEditor lessonId={lesson.id} initial={content} />
+            <ContentEditor
+              lessonId={lesson.id}
+              sections={sections}
+              setSections={setSections}
+            />
           ) : (
             <Card as="section" tone="sand" aria-labelledby="lesson-content">
               <h2 id="lesson-content" className="mb-2">
@@ -440,134 +452,157 @@ export function LessonForm({
           )}
         </div>
 
-        <Card as="aside" aria-labelledby="lesson-status">
-          <h2
-            id="lesson-status"
-            ref={statusRef}
-            tabIndex={-1}
-            className="mb-3 text-h3"
+        {/* Status, then the outline, kept in view while scrolling on wider screens. */}
+        <div className="flex flex-col gap-6 md:sticky md:top-6 md:max-h-[calc(100vh-3rem)] md:self-start">
+          <Card
+            as="aside"
+            aria-labelledby="lesson-status"
+            className="md:shrink-0"
           >
-            Status
-          </h2>
-          <div className="flex flex-col gap-4">
-            <p>
-              <LessonStatus status={status} />
-            </p>
-            <p className="text-sm text-ink-muted">{statusText[status]}</p>
-
-            {status === "DRAFT" && (
-              <div>
-                <h3 className="mb-2 font-sans text-base font-bold">
-                  Ready to publish?
-                </h3>
-                <ul className="flex flex-col gap-1">
-                  {ready.map((item) => (
-                    <li key={item.label} className="flex gap-2">
-                      {/* A tick or a cross as well as the words, never color alone. */}
-                      <span
-                        aria-hidden="true"
-                        className={item.done ? "text-palm" : "text-terracotta"}
-                      >
-                        {item.done ? "✓" : "✗"}
-                      </span>
-                      <span>
-                        {item.label}
-                        <span className="sr-only">
-                          {item.done ? ", done" : ", missing"}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Always on the page, so screen readers announce it when the text changes. */}
-            <p
-              role="alert"
-              className="flex gap-1.5 text-sm text-terracotta empty:hidden"
+            <h2
+              id="lesson-status"
+              ref={statusRef}
+              tabIndex={-1}
+              className="mb-3 text-h3"
             >
-              {formError && (
-                <>
-                  <span aria-hidden="true" className="font-bold">
-                    !
-                  </span>
-                  <span>{formError}</span>
-                </>
-              )}
-            </p>
+              Status
+            </h2>
+            <div className="flex flex-col gap-4">
+              <p>
+                <LessonStatus status={status} />
+              </p>
+              <p className="text-sm text-ink-muted">{statusText[status]}</p>
 
-            <div className="flex flex-col gap-3">
               {status === "DRAFT" && (
-                <>
-                  {lesson && (
+                <div>
+                  <h3 className="mb-2 font-sans text-base font-bold">
+                    Ready to publish?
+                  </h3>
+                  <ul className="flex flex-col gap-1">
+                    {ready.map((item) => (
+                      <li key={item.label} className="flex gap-2">
+                        {/* A tick or a cross as well as the words, never color alone. */}
+                        <span
+                          aria-hidden="true"
+                          className={
+                            item.done ? "text-palm" : "text-terracotta"
+                          }
+                        >
+                          {item.done ? "✓" : "✗"}
+                        </span>
+                        <span>
+                          {item.label}
+                          <span className="sr-only">
+                            {item.done ? ", done" : ", missing"}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Always on the page, so screen readers announce it when the text changes. */}
+              <p
+                role="alert"
+                className="flex gap-1.5 text-sm text-terracotta empty:hidden"
+              >
+                {formError && (
+                  <>
+                    <span aria-hidden="true" className="font-bold">
+                      !
+                    </span>
+                    <span>{formError}</span>
+                  </>
+                )}
+              </p>
+
+              <div className="flex flex-col gap-3">
+                {status === "DRAFT" && (
+                  <>
+                    {lesson && (
+                      <ActionButton
+                        action="publish"
+                        pending={pending}
+                        onRun={run}
+                      >
+                        Publish
+                      </ActionButton>
+                    )}
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save draft
+                    </ActionButton>
+                  </>
+                )}
+                {status === "PUBLISHED" && (
+                  <>
                     <ActionButton
                       action="publish"
                       pending={pending}
                       onRun={run}
                     >
-                      Publish
+                      Publish changes
                     </ActionButton>
-                  )}
-                  <ActionButton
-                    action="save"
-                    variant="plain"
-                    pending={pending}
-                    submit
-                  >
-                    Save draft
-                  </ActionButton>
-                </>
-              )}
-              {status === "PUBLISHED" && (
-                <>
-                  <ActionButton action="publish" pending={pending} onRun={run}>
-                    Publish changes
-                  </ActionButton>
-                  <ActionButton
-                    action="save"
-                    variant="plain"
-                    pending={pending}
-                    submit
-                  >
-                    Save changes
-                  </ActionButton>
-                  <ActionButton
-                    action="unpublish"
-                    variant="plain"
-                    pending={pending}
-                    onRun={() => setAsking("unpublish")}
-                  >
-                    Unpublish
-                  </ActionButton>
-                  <ActionButton
-                    action="archive"
-                    variant="plain"
-                    pending={pending}
-                    onRun={() => setAsking("archive")}
-                  >
-                    Archive
-                  </ActionButton>
-                </>
-              )}
-              {status === "ARCHIVED" && (
-                <>
-                  <ActionButton action="restore" pending={pending} onRun={run}>
-                    Restore to draft
-                  </ActionButton>
-                  <ActionButton
-                    action="save"
-                    variant="plain"
-                    pending={pending}
-                    submit
-                  >
-                    Save changes
-                  </ActionButton>
-                </>
-              )}
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save changes
+                    </ActionButton>
+                    <ActionButton
+                      action="unpublish"
+                      variant="plain"
+                      pending={pending}
+                      onRun={() => setAsking("unpublish")}
+                    >
+                      Unpublish
+                    </ActionButton>
+                    <ActionButton
+                      action="archive"
+                      variant="plain"
+                      pending={pending}
+                      onRun={() => setAsking("archive")}
+                    >
+                      Archive
+                    </ActionButton>
+                  </>
+                )}
+                {status === "ARCHIVED" && (
+                  <>
+                    <ActionButton
+                      action="restore"
+                      pending={pending}
+                      onRun={run}
+                    >
+                      Restore to draft
+                    </ActionButton>
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save changes
+                    </ActionButton>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+          {lesson && content && (
+            <LessonOutline
+              sections={sections}
+              className="md:min-h-0 md:overflow-y-auto"
+            />
+          )}
+        </div>
       </div>
 
       {asking && (

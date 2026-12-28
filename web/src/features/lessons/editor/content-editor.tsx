@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  type Dispatch,
   type KeyboardEvent,
+  type SetStateAction,
   useCallback,
   useEffect,
   useRef,
@@ -26,10 +28,10 @@ import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/util
 import { autoScrollWindowForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
+import { isEmptyBlock } from "./content-checks";
 import { registerContentSaver } from "./content-saves";
 import { dropPicture, liftPicture, movePicture } from "./drag-picture";
 
-type LessonContent = components["schemas"]["LessonContentResponse"];
 type Section = components["schemas"]["SectionContentResponse"];
 type Block = components["schemas"]["BlockResponse"];
 type BlockType = Block["type"];
@@ -106,17 +108,6 @@ function moved(
   });
 }
 
-function isEmpty(block: Block): boolean {
-  switch (block.type) {
-    case "HEADING":
-      return !block.text?.trim();
-    case "TEXT":
-      return !block.markdown?.trim();
-    case "CODE":
-      return !block.code?.trim();
-  }
-}
-
 /**
  * The lesson's draft sections and blocks (ADR-0004). Every change is saved as
  * it is made: typing after a short pause or when leaving the field, adding and
@@ -125,12 +116,14 @@ function isEmpty(block: Block): boolean {
  */
 export function ContentEditor({
   lessonId,
-  initial,
+  sections,
+  setSections,
 }: {
   lessonId: string;
-  initial: LessonContent;
+  /** Kept by the lesson form, which shows the outline and the checks too. */
+  sections: Section[];
+  setSections: Dispatch<SetStateAction<Section[]>>;
 }) {
-  const [sections, setSections] = useState(initial.sections);
   const [save, setSave] = useState<SaveState>({ kind: "saved" });
   const [asking, setAsking] = useState<Asking | null>(null);
 
@@ -473,7 +466,7 @@ export function ContentEditor({
   }
 
   function askToDeleteBlock(section: Section, block: Block) {
-    if (isEmpty(block)) {
+    if (isEmptyBlock(block)) {
       deleteBlock(section, block);
     } else {
       setAsking({ kind: "block", section, block });
