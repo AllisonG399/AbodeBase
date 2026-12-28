@@ -194,7 +194,7 @@ Course > Module > Lesson > Section > Content Block
 - **Three heading levels only:** H1 is the lesson or article title, H2 a section title, H3 a heading block. No H4.
 - The editor shows a live lesson outline under the course outline: section titles (H2) and the heading blocks inside them (H3). It updates on every edit, move and delete, and clicking an entry jumps to it.
 - Blocks have stable IDs. Never identify one by its position.
-- Reordering is drag and drop from the first version, with a library and a keyboard alternative. The API validates and saves the new order.
+- Reordering is drag and drop from the first version, with a library, by mouse and touch, and ↑ and ↓ buttons on each block as a backup (decided 2026-12-28). The arrows also cross section edges: ↓ on a section's last block moves it to the top of the next section. Both send the same layout request (`PUT .../blocks/order`), and the API validates and saves the new order. The editor has one user, the owner, so it has no keyboard drag mode and no screen reader announcements of moves; its controls are still buttons with names, 44 px, and its pages still pass axe. Every public page keeps the full accessibility rules.
 - The frontend maps `block_type` to a React component.
 - Quizzes are short multiple-choice checks shown **inside the lesson**, never on their own page, with instant feedback and an explanation. Follow the editor preview; the separate quiz page in `style-options.html` is out of date. No account is needed and no score is saved yet.
 - Larger tests for modules, courses and learning paths come later. ADR-0003 attaches tests only to modules, so course and path tests need a new ADR then.
