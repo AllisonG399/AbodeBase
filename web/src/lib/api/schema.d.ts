@@ -68,6 +68,38 @@ export interface paths {
         patch: operations["changeStatus"];
         trace?: never;
     };
+    "/api/admin/lessons/{lessonId}/blocks/{blockId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["editBlock"];
+        post?: never;
+        delete: operations["deleteBlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lessons/{lessonId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/lessons/{lessonId}/sections": {
         parameters: {
             query?: never;
@@ -111,6 +143,22 @@ export interface paths {
         put: operations["renameSection"];
         post?: never;
         delete: operations["deleteSection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lessons/{lessonId}/sections/{sectionId}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addBlock"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -358,6 +406,32 @@ export interface components {
             updatedAt: string;
             username: string;
         };
+        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"];
+        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"];
+        CodeBlockRequest: {
+            code?: string;
+            /** @enum {string} */
+            language: "JAVA" | "JAVASCRIPT" | "TYPESCRIPT" | "SQL" | "HTML" | "CSS" | "PYTHON" | "BASH";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CODE";
+        };
+        CodeBlockResponse: {
+            code: string | null;
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            language: "JAVA" | "JAVASCRIPT" | "TYPESCRIPT" | "SQL" | "HTML" | "CSS" | "PYTHON" | "BASH";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CODE";
+        };
         CsrfToken: {
             headerName?: string;
             parameterName?: string;
@@ -375,6 +449,29 @@ export interface components {
         };
         DeleteAccountRequest: {
             password: string;
+        };
+        HeadingBlockRequest: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "HEADING";
+        };
+        HeadingBlockResponse: {
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            text: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "HEADING";
+        };
+        LessonContentResponse: {
+            sections: components["schemas"]["SectionContentResponse"][];
         };
         LessonCountsResponse: {
             /** Format: int64 */
@@ -446,6 +543,14 @@ export interface components {
             password: string;
             username: string;
         };
+        SectionContentResponse: {
+            blocks: components["schemas"]["BlockResponse"][];
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            title: string | null;
+        };
         SectionOrderRequest: {
             sectionIds: string[];
         };
@@ -458,6 +563,26 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string | null;
+        };
+        TextBlockRequest: {
+            markdown?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TEXT";
+        };
+        TextBlockResponse: {
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            markdown: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TEXT";
         };
         TopicResponse: {
             name: string;
@@ -618,6 +743,76 @@ export interface operations {
             };
         };
     };
+    editBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResponse"];
+                };
+            };
+        };
+    };
+    deleteBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonContentResponse"];
+                };
+            };
+        };
+    };
     addSection: {
         parameters: {
             query?: never;
@@ -715,6 +910,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResponse"];
+                };
             };
         };
     };

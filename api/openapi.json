@@ -209,6 +209,104 @@
         "tags" : [ "admin-lesson-controller" ]
       }
     },
+    "/api/admin/lessons/{lessonId}/blocks/{blockId}" : {
+      "delete" : {
+        "operationId" : "deleteBlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "blockId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-block-controller" ]
+      },
+      "put" : {
+        "operationId" : "editBlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "blockId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlockResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-block-controller" ]
+      }
+    },
+    "/api/admin/lessons/{lessonId}/content" : {
+      "get" : {
+        "operationId" : "getContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonContentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-block-controller" ]
+      }
+    },
     "/api/admin/lessons/{lessonId}/sections" : {
       "post" : {
         "operationId" : "addSection",
@@ -355,6 +453,51 @@
           }
         },
         "tags" : [ "admin-section-controller" ]
+      }
+    },
+    "/api/admin/lessons/{lessonId}/sections/{sectionId}/blocks" : {
+      "post" : {
+        "operationId" : "addBlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlockResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-block-controller" ]
       }
     },
     "/api/admin/users" : {
@@ -777,6 +920,84 @@
         },
         "required" : [ "createdAt", "email", "enabled", "id", "roles", "updatedAt", "username" ]
       },
+      "BlockRequest" : {
+        "discriminator" : {
+          "mapping" : {
+            "CODE" : "#/components/schemas/CodeBlockRequest",
+            "HEADING" : "#/components/schemas/HeadingBlockRequest",
+            "TEXT" : "#/components/schemas/TextBlockRequest"
+          },
+          "propertyName" : "type"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/HeadingBlockRequest"
+        }, {
+          "$ref" : "#/components/schemas/TextBlockRequest"
+        }, {
+          "$ref" : "#/components/schemas/CodeBlockRequest"
+        } ]
+      },
+      "BlockResponse" : {
+        "discriminator" : {
+          "mapping" : {
+            "CODE" : "#/components/schemas/CodeBlockResponse",
+            "HEADING" : "#/components/schemas/HeadingBlockResponse",
+            "TEXT" : "#/components/schemas/TextBlockResponse"
+          },
+          "propertyName" : "type"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/HeadingBlockResponse"
+        }, {
+          "$ref" : "#/components/schemas/TextBlockResponse"
+        }, {
+          "$ref" : "#/components/schemas/CodeBlockResponse"
+        } ]
+      },
+      "CodeBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 10000,
+            "minLength" : 0
+          },
+          "language" : {
+            "type" : "string",
+            "enum" : [ "JAVA", "JAVASCRIPT", "TYPESCRIPT", "SQL", "HTML", "CSS", "PYTHON", "BASH" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CODE" ]
+          }
+        },
+        "required" : [ "language", "type" ]
+      },
+      "CodeBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "language" : {
+            "type" : "string",
+            "enum" : [ "JAVA", "JAVASCRIPT", "TYPESCRIPT", "SQL", "HTML", "CSS", "PYTHON", "BASH" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CODE" ]
+          }
+        },
+        "required" : [ "code", "displayOrder", "id", "language", "type" ]
+      },
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
@@ -832,6 +1053,54 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "HeadingBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "HEADING" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "HeadingBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "HEADING" ]
+          }
+        },
+        "required" : [ "displayOrder", "id", "text", "type" ]
+      },
+      "LessonContentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionContentResponse"
+            }
+          }
+        },
+        "required" : [ "sections" ]
       },
       "LessonCountsResponse" : {
         "type" : "object",
@@ -1045,6 +1314,29 @@
         },
         "required" : [ "email", "password", "username" ]
       },
+      "SectionContentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BlockResponse"
+            }
+          },
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "blocks", "displayOrder", "id", "title" ]
+      },
       "SectionOrderRequest" : {
         "type" : "object",
         "properties" : {
@@ -1086,6 +1378,42 @@
           }
         },
         "required" : [ "displayOrder", "id", "title" ]
+      },
+      "TextBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "markdown" : {
+            "type" : "string",
+            "maxLength" : 10000,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TEXT" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "TextBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "markdown" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TEXT" ]
+          }
+        },
+        "required" : [ "displayOrder", "id", "markdown", "type" ]
       },
       "TopicResponse" : {
         "type" : "object",

@@ -1,0 +1,506 @@
+package com.abodebase.api.content.controller;
+
+import com.abodebase.api.auth.service.RegistrationRateLimitService;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Checks the block endpoints over HTTP: who may use them, the JSON shape with
+ * its "type" field (ADR-0017), and what they send back. The rules themselves
+ * are in BlockServiceTest. Each test is rolled back afterwards.
+ *
+ * Tests Include:
+ * Who Can Use It
+ * Missing CSRF
+ * Add
+ * Invalid Input
+ * Edit
+ * Delete
+ * Load The Editor
+ * Unknown ID
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class AdminBlockControllerTest {
+
+    private static final String LESSONS = "/api/admin/lessons";
+
+    private static final String HEADING = "{\"type\": \"HEADING\", \"text\": \"Why hash\"}";
+    private static final String CODE =
+        "{\"type\": \"CODE\", \"language\": \"JAVA\", \"code\": \"encoder.encode(password);\"}";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private RegistrationRateLimitService registrationRateLimitService;
+
+    @BeforeEach
+    void resetRegistrationRateLimiter() {
+        registrationRateLimitService.resetAllAttempts();
+    }
+
+    // ============================================
+    // Who Can Use It
+    // ============================================
+
+    @Test
+    void aSignedOutVisitorCannotLoadTheContent() throws Exception {
+        mockMvc.perform(get(LESSONS + "/" + UUID.randomUUID() + "/content"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aRegularUserCannotLoadTheContent() throws Exception {
+        String lessonId = createLesson(loginAsAdmin(), "user-cannot-load");
+
+        mockMvc.perform(get(LESSONS + "/" + lessonId + "/content").session(loginAsNewUser()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aRegularUserCannotAddABlock() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "user-cannot-add-block");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(loginAsNewUser())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(HEADING)
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    // ============================================
+    // Missing CSRF
+    // ============================================
+
+    @Test
+    void addingWithoutACsrfTokenIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "add-block-no-token");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(HEADING)
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void editingWithoutACsrfTokenIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "edit-block-no-token");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), HEADING);
+
+        mockMvc.perform(
+            put(block(lessonId, blockId))
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(HEADING)
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deletingWithoutACsrfTokenIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "delete-block-no-token");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), HEADING);
+
+        mockMvc.perform(delete(block(lessonId, blockId)).session(admin))
+            .andExpect(status().isForbidden());
+    }
+
+    // ============================================
+    // Add
+    // ============================================
+
+    @Test
+    void theAdminCanAddAHeading() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-adds-heading");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(HEADING)
+        )
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.id").isNotEmpty())
+        .andExpect(jsonPath("$.type").value("HEADING"))
+        .andExpect(jsonPath("$.text").value("Why hash"))
+        .andExpect(jsonPath("$.displayOrder").value(0));
+    }
+
+    @Test
+    void theAdminCanAddCode() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-adds-code");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(CODE)
+        )
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.type").value("CODE"))
+        .andExpect(jsonPath("$.language").value("JAVA"))
+        .andExpect(jsonPath("$.code").value("encoder.encode(password);"));
+    }
+
+    // ============================================
+    // Invalid Input
+    // ============================================
+
+    @Test
+    void codeWithoutALanguageIsRefused() throws Exception {
+        assertAddRefused(
+            "code-no-language",
+            "{\"type\": \"CODE\", \"code\": \"x\"}",
+            "$.errors.language[0]",
+            "Choose a language"
+        );
+    }
+
+    @Test
+    void aHeadingLongerThan120CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "heading-too-long",
+            "{\"type\": \"HEADING\", \"text\": \"" + "a".repeat(121) + "\"}",
+            "$.errors.text[0]",
+            "Heading must be at most 120 characters"
+        );
+    }
+
+    @Test
+    void textLongerThan10000CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "text-too-long",
+            "{\"type\": \"TEXT\", \"markdown\": \"" + "a".repeat(10001) + "\"}",
+            "$.errors.markdown[0]",
+            "Text must be at most 10,000 characters"
+        );
+    }
+
+    // An unknown or missing type is refused while the JSON is read, before
+    // validation. It must be a 400, and must not name any Java class.
+    @Test
+    void anUnknownTypeIsRefused() throws Exception {
+        assertUnreadable("unknown-type", "{\"type\": \"IMAGE\", \"text\": \"x\"}");
+    }
+
+    @Test
+    void aMissingTypeIsRefused() throws Exception {
+        assertUnreadable("missing-type", "{\"text\": \"x\"}");
+    }
+
+    // ============================================
+    // Edit
+    // ============================================
+
+    @Test
+    void theAdminCanEditABlock() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-edits-block");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), CODE);
+
+        mockMvc.perform(
+            put(block(lessonId, blockId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\": \"CODE\", \"language\": \"SQL\", \"code\": \"SELECT 1;\"}")
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(blockId))
+        .andExpect(jsonPath("$.language").value("SQL"))
+        .andExpect(jsonPath("$.code").value("SELECT 1;"));
+    }
+
+    @Test
+    void changingABlocksTypeIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "edit-changes-type");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), HEADING);
+
+        mockMvc.perform(
+            put(block(lessonId, blockId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(CODE)
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail")
+            .value("A block's type can't be changed. Delete it and add a new one."));
+    }
+
+    // ============================================
+    // Delete
+    // ============================================
+
+    @Test
+    void theAdminCanDeleteABlock() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-deletes-block");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), HEADING);
+
+        mockMvc.perform(delete(block(lessonId, blockId)).with(csrf()).session(admin))
+            .andExpect(status().isNoContent());
+
+        // Deleting it again finds nothing.
+        mockMvc.perform(delete(block(lessonId, blockId)).with(csrf()).session(admin))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Block not found."));
+    }
+
+    // ============================================
+    // Load The Editor
+    // ============================================
+
+    @Test
+    void theAdminCanLoadTheContent() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-loads-content");
+        String sectionId = addSection(admin, lessonId);
+        addBlock(admin, lessonId, sectionId, HEADING);
+        addBlock(admin, lessonId, sectionId, CODE);
+        addSection(admin, lessonId);
+
+        mockMvc.perform(get(LESSONS + "/" + lessonId + "/content").session(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.sections.length()").value(2))
+            .andExpect(jsonPath("$.sections[0].id").value(sectionId))
+            .andExpect(jsonPath("$.sections[0].blocks[0].type").value("HEADING"))
+            .andExpect(jsonPath("$.sections[0].blocks[1].type").value("CODE"))
+            .andExpect(jsonPath("$.sections[0].blocks[1].language").value("JAVA"))
+            .andExpect(jsonPath("$.sections[1].blocks.length()").value(0));
+    }
+
+    // ============================================
+    // Unknown ID
+    // ============================================
+
+    @Test
+    void anUnknownLessonIsRefused() throws Exception {
+        mockMvc.perform(get(LESSONS + "/" + UUID.randomUUID() + "/content").session(loginAsAdmin()))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Lesson not found."));
+    }
+
+    @Test
+    void aBlockFromAnotherLessonIsNotFound() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "block-mine");
+        String otherLessonId = createLesson(admin, "block-theirs");
+        String theirs = addBlock(admin, otherLessonId, addSection(admin, otherLessonId), HEADING);
+
+        mockMvc.perform(
+            put(block(lessonId, theirs))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(HEADING)
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Block not found."));
+    }
+
+    @Test
+    void aBlockIdThatIsNotAUuidIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "block-bad-id");
+
+        mockMvc.perform(delete(block(lessonId, "not-an-id")).with(csrf()).session(admin))
+            .andExpect(status().isBadRequest());
+    }
+
+    // ============================================
+    // Helpers
+    // ============================================
+
+    private String blocksIn(String lessonId, String sectionId) {
+        return LESSONS + "/" + lessonId + "/sections/" + sectionId + "/blocks";
+    }
+
+    private String block(String lessonId, String blockId) {
+        return LESSONS + "/" + lessonId + "/blocks/" + blockId;
+    }
+
+    private void assertAddRefused(String slug, String body, String field, String message) throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, slug);
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath(field).value(message));
+    }
+
+    private void assertUnreadable(String slug, String body) throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, slug);
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string(not(containsString("com.abodebase"))));
+    }
+
+    private String createLesson(MockHttpSession admin, String slug) throws Exception {
+        String response = mockMvc.perform(
+            post(LESSONS)
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "title": "Blocks test",
+                        "slug": "block-api-%s"
+                    }
+                    """.formatted(slug))
+        )
+        .andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
+
+        return idOf(response);
+    }
+
+    private String addSection(MockHttpSession admin, String lessonId) throws Exception {
+        String response = mockMvc.perform(
+            post(LESSONS + "/" + lessonId + "/sections")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+        .andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
+
+        return idOf(response);
+    }
+
+    private String addBlock(MockHttpSession admin, String lessonId, String sectionId, String body) throws Exception {
+        String response = mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+        .andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
+
+        return idOf(response);
+    }
+
+    private String idOf(String json) {
+        JsonNode node = objectMapper.readTree(json);
+        return node.get("id").asString();
+    }
+
+    // The admin's details come from the environment, never from this file.
+    private MockHttpSession loginAsAdmin() throws Exception {
+        return login(
+            System.getenv("ABODEBASE_ADMIN_EMAIL"),
+            System.getenv("ABODEBASE_ADMIN_PASSWORD")
+        );
+    }
+
+    // Registers a fresh USER with a unique name, then signs in.
+    private MockHttpSession loginAsNewUser() throws Exception {
+        String unique = String.valueOf(System.nanoTime());
+        String username = "blockuser" + unique;
+        String email = username + "@example.com";
+        String password = "Password123!";
+
+        mockMvc.perform(
+            post("/api/auth/register")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "username": "%s",
+                        "email": "%s",
+                        "password": "%s"
+                    }
+                    """.formatted(username, email, password))
+        )
+        .andExpect(status().isCreated());
+
+        return login(email, password);
+    }
+
+    private MockHttpSession login(String identifier, String password) throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .with(csrf())
+                .session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "identifier": "%s",
+                        "password": "%s"
+                    }
+                    """.formatted(identifier, password))
+        )
+        .andExpect(status().isOk());
+
+        return session;
+    }
+}
