@@ -1,6 +1,6 @@
 # ADR-0018: Pragmatic drag and drop for reordering blocks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Decision Owners:** Project Maintainers
 - **Related Decisions:** ADR-0004, ADR-0017
