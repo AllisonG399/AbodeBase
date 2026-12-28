@@ -519,6 +519,29 @@ Each layer has one job, so a rule can change without rewriting a screen, and can
 - Entities are never returned directly; response objects leave out private fields such as the password hash.
 - Permissions are always enforced by the API.
 
+**Worked example: the admin saves a lesson.** One request passes through every layer, and each layer hands the next one only what it needs. The entity never leaves the service: the controller receives a response object made from it.
+
+```mermaid
+flowchart LR
+    B["Browser<br/>lesson form"] -->|"PUT /api/admin/lessons/{id}<br/>JSON + CSRF token"| P["Website<br/>/api passthrough"]
+    P --> C["AdminLessonController<br/>checks the input"]
+    C -->|"LessonRequest"| S["LessonService<br/>applies the rules"]
+    S -->|"Lesson entity"| R["LessonRepository<br/>reads and writes"]
+    R -->|"SQL through Hibernate"| D[("MySQL<br/>lessons table")]
+    S -.->|"AdminLessonResponse"| C
+    C -.->|"200 + JSON"| B
+```
+
+| Layer | Its one job | In this example |
+|---|---|---|
+| Controller | HTTP only: the address, the input checks, the status code | `AdminLessonController` turns the JSON into a `LessonRequest` and answers 200, or 400 with the field errors |
+| Service | The rules, inside one transaction | `LessonService` refuses a taken web address, keeps a published lesson's address locked, and finds or creates its topics |
+| Repository | Queries, and nothing else | `LessonRepository` loads the lesson and saves it |
+| Entity | One table row as a Java object | `Lesson` matches the `lessons` table column for column; Hibernate checks this when the API starts |
+| Response object | What leaves the API | `AdminLessonResponse` holds only the fields the admin screen shows |
+
+An architecture test fails the build if a controller ever uses an entity or a repository, so these boundaries cannot slip.
+
 ### 4.4. Database / Data Design
 
 | Table | Purpose | Key fields | Relationships | State |
@@ -533,10 +556,12 @@ Each layer has one job, so a rule can change without rewriting a screen, and can
 | `lesson_topics` | Links a lesson to up to five topics | lesson_id, topic_id | One lesson, one topic | Built |
 | `module_lessons` | Places a lesson in a module | module_id, lesson_id, display_order | One module, one lesson | Planned |
 | `articles` | News and commentary | document_id, slug, status, published_at | One document | Planned |
-| `content_documents` | Holds editable content | id | Many sections (milestone 5) | Built |
-| `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Planned |
-| `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Planned |
-| `published_content` | The copy readers see | document_id, content, published_at | One document | Planned |
+| `content_documents` | Holds editable content | id | Many sections | Built |
+| `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Built (milestone 5) |
+| `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Table built (milestone 5) |
+| `heading_blocks`, `text_blocks`, `code_blocks` | Each block type's own data | block_id, then text; markdown; language and code | One block | Table built (milestone 5) |
+| `published_content` | The copy readers see | document_id, title, summary, area, content (JSON), format_version, published_at | One document | Table built (milestone 5) |
+| `published_topics` | The published languages and tools, for filtering | document_id, topic_id | One published copy, one topic | Table built (milestone 5) |
 
 ```mermaid
 erDiagram
@@ -808,6 +833,26 @@ The editor lets the author build a page from pieces instead of writing code. Thi
 - A page has three heading levels: its title, section titles and headings inside sections.
 - Text uses simple symbols for bold, code, links and lists. HTML typed into a block is shown as plain text, never run.
 - Editing a published page does not change what readers see until it is published again.
+
+**How drafts and published pages flow.** The editor works on the draft, kept as rows in the block tables. Pressing "Publish changes" turns the whole page, with its title, summary, area and topics, into one saved copy, and readers are only ever served that copy (ADR-0006). Unfinished edits therefore cannot reach a reader, and publishing is all or nothing.
+
+```mermaid
+flowchart LR
+    E["Admin editor"] -->|"every save"| DR
+    subgraph DR ["Draft: block tables"]
+        direction TB
+        SEC["content_sections"] --> BLK["content_blocks"]
+        BLK --> T["heading_blocks<br/>text_blocks<br/>code_blocks"]
+    end
+    DR -->|"Publish changes<br/>builds one JSON copy"| PC
+    subgraph PC ["Published copy"]
+        direction TB
+        PUB["published_content"] --> PT["published_topics"]
+    end
+    PC -->|"one query"| R["Reader and Learn page"]
+```
+
+If the shape of a block changes later, a database migration converts the saved copies. They are never rebuilt from the block tables, because those hold the drafts.
 - Key words appear beside the lesson as a vocabulary list. Choosing one opens its definition in an overlay.
 - An image needs a description for screen readers before the page can be published.
 - Quizzes are multiple choice and appear inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved yet.
