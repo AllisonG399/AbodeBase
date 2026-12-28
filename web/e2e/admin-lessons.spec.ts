@@ -130,9 +130,21 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     .getByRole("textbox", { name: "In short" })
     .fill("Made by a browser test.");
   await page.getByRole("combobox", { name: "Area" }).selectOption("BACK_END");
+
+  // The details are saved, but the API also needs content to publish.
+  await status.getByRole("button", { name: "Publish" }).click();
+  await expect(
+    status.getByText("Fix 1 thing before publishing: add a section."),
+  ).toBeVisible();
+
+  // The editor screen comes later, so the content is added through the API.
+  await addContent(page);
   await status.getByRole("button", { name: "Publish" }).click();
 
   await expect(page.getByText("Published. Anyone can read it")).toBeVisible();
+  await expect(
+    status.getByRole("button", { name: "Publish changes" }),
+  ).toBeVisible();
   await expect(status.getByRole("button", { name: "Unpublish" })).toBeVisible();
   // Locked, so links to it keep working.
   await expect(slugBox).not.toBeEditable();
@@ -209,3 +221,26 @@ test("an unknown lesson shows the not found page", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
 });
+
+/**
+ * Gives the lesson open in the page one section with one heading, through the
+ * API with the admin's session, as the editor will once it exists.
+ */
+async function addContent(page: Page) {
+  const lessonId = new URL(page.url()).pathname.split("/").pop();
+  const { token } = await (await page.request.get("/api/auth/csrf")).json();
+  const headers = { "X-CSRF-TOKEN": token };
+
+  const section = await page.request.post(
+    `/api/admin/lessons/${lessonId}/sections`,
+    { headers, data: { title: "First steps" } },
+  );
+  expect(section.status()).toBe(201);
+  const { id: sectionId } = await section.json();
+
+  const block = await page.request.post(
+    `/api/admin/lessons/${lessonId}/sections/${sectionId}/blocks`,
+    { headers, data: { type: "HEADING", text: "Why it matters" } },
+  );
+  expect(block.status()).toBe(201);
+}

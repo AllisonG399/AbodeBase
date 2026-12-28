@@ -27,8 +27,11 @@ const UNREACHABLE = "We couldn't reach AbodeBase. Please try again.";
 type Action = "save" | "publish" | "unpublish" | "archive" | "restore";
 type StatusAction = Exclude<Action, "save">;
 
-/** Set right after a new lesson's first save, so its edit page can say so. */
-export type LessonNotice = "created" | "published";
+/**
+ * Set right after a new lesson's first save, so its edit page can say so.
+ * A new lesson can't be published yet: it has no sections until it is saved.
+ */
+export type LessonNotice = "created";
 
 const newStatus: Record<StatusAction, Status> = {
   publish: "PUBLISHED",
@@ -39,8 +42,6 @@ const newStatus: Record<StatusAction, Status> = {
 
 const doneText: Record<StatusAction | LessonNotice, string> = {
   created: "Lesson created. It is a draft, hidden from visitors.",
-  published:
-    "Lesson created and published. Anyone can read it within a few minutes.",
   publish: "Published. Anyone can read it within a few minutes.",
   unpublish:
     "Unpublished. It is a draft again; visitors stop seeing it within a few minutes.",
@@ -76,7 +77,8 @@ const confirmText: Record<
 const statusText: Record<Status, string> = {
   DRAFT:
     "Hidden from visitors. Publishing makes it readable at once on its own page, even before it is in a course.",
-  PUBLISHED: "Anyone can read it. Saved changes show within a few minutes.",
+  PUBLISHED:
+    "Anyone can read it. Saved changes stay hidden from visitors until you publish them.",
   ARCHIVED: "Hidden from visitors. Restore it as a draft to publish it again.",
 };
 
@@ -100,7 +102,8 @@ function savedAt(): string {
 /**
  * One form for a new lesson and for editing one (admin-lessons.html). A draft
  * can be saved with only a title; the "Ready to publish?" list shows what
- * publishing will need. In milestone 4 saved details go live at once.
+ * publishing will need. Saved details of a published lesson reach visitors
+ * only when the admin presses "Publish changes" (ADR-0006).
  */
 export function LessonForm({
   lesson: initial,
@@ -260,7 +263,16 @@ export function LessonForm({
         }
       }
 
-      if (action !== "save" && current) {
+      // Publishing checks the content and saves the copy readers see; the
+      // other actions only change the status.
+      const wasPublished = current?.status === "PUBLISHED";
+      if (action === "publish" && current) {
+        current = await unwrap(
+          api.POST("/api/admin/lessons/{id}/publish", {
+            params: { path: { id: current.id } },
+          }),
+        );
+      } else if (action !== "save" && current) {
         current = await unwrap(
           api.PATCH("/api/admin/lessons/{id}/status", {
             params: { path: { id: current.id } },
@@ -271,8 +283,7 @@ export function LessonForm({
 
       if (!lesson && current) {
         // replace, not push: Back should return to the library, not an empty form.
-        const done: LessonNotice =
-          action === "publish" ? "published" : "created";
+        const done: LessonNotice = "created";
         router.replace(`/admin/lessons/${current.id}?done=${done}`);
         return;
       }
@@ -282,7 +293,11 @@ export function LessonForm({
       if (action === "save") {
         setSaved(`Saved at ${savedAt()}.`);
       } else {
-        setSaved(doneText[action]);
+        setSaved(
+          action === "publish" && wasPublished
+            ? "Changes published. Visitors see them within a few minutes."
+            : doneText[action],
+        );
         statusRef.current?.focus();
       }
     } catch (error) {
@@ -402,9 +417,9 @@ export function LessonForm({
             </h2>
             <p>
               Sections, text, code and the other blocks are written in the
-              lesson editor, which comes next. Until then the public page shows
-              the title, the &ldquo;In short&rdquo; sentence, the area and the
-              languages, with a note that the full lesson is coming.
+              lesson editor, which comes next. Publishing needs at least one
+              section with something in it, so lessons can be published once the
+              editor is here.
             </p>
           </Card>
         </div>
@@ -469,9 +484,15 @@ export function LessonForm({
             <div className="flex flex-col gap-3">
               {status === "DRAFT" && (
                 <>
-                  <ActionButton action="publish" pending={pending} onRun={run}>
-                    Publish
-                  </ActionButton>
+                  {lesson && (
+                    <ActionButton
+                      action="publish"
+                      pending={pending}
+                      onRun={run}
+                    >
+                      Publish
+                    </ActionButton>
+                  )}
                   <ActionButton
                     action="save"
                     variant="plain"
@@ -484,7 +505,15 @@ export function LessonForm({
               )}
               {status === "PUBLISHED" && (
                 <>
-                  <ActionButton action="save" pending={pending} submit>
+                  <ActionButton action="publish" pending={pending} onRun={run}>
+                    Publish changes
+                  </ActionButton>
+                  <ActionButton
+                    action="save"
+                    variant="plain"
+                    pending={pending}
+                    submit
+                  >
                     Save changes
                   </ActionButton>
                   <ActionButton

@@ -5,16 +5,15 @@ import { getAdminLesson } from "@/features/lessons/admin-lessons";
 import { BackToLibrary } from "@/features/lessons/back-to-library";
 import { LessonForm, type LessonNotice } from "@/features/lessons/lesson-form";
 
-const notices: LessonNotice[] = ["created", "published"];
+const notices: LessonNotice[] = ["created"];
 
 export const metadata: Metadata = {
   title: "Edit lesson",
 };
 
 /**
- * /admin/lessons/{id}: the lesson form, filled in. ?done=created or
- * ?done=published is added right after a new lesson is first saved, so the
- * form can say so.
+ * /admin/lessons/{id}: the lesson form, filled in. ?done=created is added
+ * right after a new lesson is first saved, so the form can say so.
  */
 export default async function EditLessonPage(
   props: PageProps<"/admin/lessons/[id]">,
