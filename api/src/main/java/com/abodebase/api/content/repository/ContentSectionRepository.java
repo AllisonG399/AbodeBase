@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ContentSectionRepository extends JpaRepository<ContentSection, UUID> {
     List<ContentSection> findByDocumentIdOrderByDisplayOrderAsc(UUID documentId);
+
+    long countByDocumentId(UUID documentId);
 }
