@@ -2,6 +2,8 @@ package com.abodebase.api.content.dto;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.UUID;
 
@@ -24,17 +26,34 @@ import java.util.UUID;
     @JsonSubTypes.Type(value = PublishedBlock.Text.class, name = "TEXT"),
     @JsonSubTypes.Type(value = PublishedBlock.Code.class, name = "CODE")
 })
+@Schema(
+    oneOf = {
+        PublishedBlock.Heading.class,
+        PublishedBlock.Text.class,
+        PublishedBlock.Code.class
+    },
+    discriminatorProperty = "type",
+    discriminatorMapping = {
+        @DiscriminatorMapping(value = "HEADING", schema = PublishedBlock.Heading.class),
+        @DiscriminatorMapping(value = "TEXT", schema = PublishedBlock.Text.class),
+        @DiscriminatorMapping(value = "CODE", schema = PublishedBlock.Code.class)
+    }
+)
 public sealed interface PublishedBlock {
 
     // Kept, because learners' flashcards will point to the block they came from.
     UUID id();
 
+    // Publishing refuses empty blocks, so every field is always present.
+    @Schema(name = "PublishedHeadingBlock", requiredProperties = {"id", "text"})
     record Heading(UUID id, String text) implements PublishedBlock {
     }
 
+    @Schema(name = "PublishedTextBlock", requiredProperties = {"id", "markdown"})
     record Text(UUID id, String markdown) implements PublishedBlock {
     }
 
+    @Schema(name = "PublishedCodeBlock", requiredProperties = {"id", "language", "code"})
     record Code(UUID id, CodeLanguage language, String code) implements PublishedBlock {
     }
 }

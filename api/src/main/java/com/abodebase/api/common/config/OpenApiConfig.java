@@ -21,7 +21,8 @@ import java.util.Set;
  * and accept any value. This turns each subtype into a complete shape of its
  * own (the parent's fields, its own fields, and "type" fixed to its name), and
  * leaves the parent as only the choice between them. The website then gets a
- * union it can narrow by "type".
+ * union it can narrow by "type". Records that implement an interface (such as
+ * PublishedBlock) have no "type" field of their own, so it is added the same way.
  */
 @Configuration
 public class OpenApiConfig {
@@ -65,19 +66,23 @@ public class OpenApiConfig {
             String typeName = entry.getKey();
             String childName = entry.getValue().substring(REF_PREFIX.length());
             Schema child = schemas.get(childName);
-            if (child == null || child.getAllOf() == null) {
+            if (child == null) {
                 continue;
             }
 
-            // The subtype's own part is the allOf entry that is not the parent.
-            Schema own = null;
-            for (Object part : child.getAllOf()) {
-                if (((Schema) part).get$ref() == null) {
-                    own = (Schema) part;
+            // A subtype of a class is "the parent plus its own part" (allOf); a
+            // record implementing an interface is already a shape of its own.
+            Schema own = child;
+            if (child.getAllOf() != null) {
+                own = null;
+                for (Object part : child.getAllOf()) {
+                    if (((Schema) part).get$ref() == null) {
+                        own = (Schema) part;
+                    }
                 }
-            }
-            if (own == null) {
-                continue;
+                if (own == null) {
+                    continue;
+                }
             }
 
             Map<String, Schema> fields = new LinkedHashMap<>(parentFields);

@@ -11,6 +11,7 @@ import com.abodebase.api.content.service.LessonService;
 import com.abodebase.api.content.service.PublishService;
 import com.abodebase.api.content.service.SectionService;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,6 +19,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * Tests Include:
  * Only Published Lessons
+ * Only What Was Published
  * Filters
  * Sorting
  * One Lesson
@@ -57,6 +61,12 @@ class LessonControllerTest {
 
     @Autowired
     private LessonService lessonService;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private SectionService sectionService;
@@ -99,6 +109,79 @@ class LessonControllerTest {
             .andExpect(jsonPath("$.items[0].publishedAt").isNotEmpty())
             .andExpect(jsonPath("$.items[0].id").doesNotExist())
             .andExpect(jsonPath("$.items[0].status").doesNotExist());
+    }
+
+    // ============================================
+    // Only What Was Published (ADR-0006)
+    // ============================================
+
+    @Test
+    void theLessonPageCarriesTheBody() throws Exception {
+        published("body-lesson", "Body lesson", Area.BACK_END, List.of());
+
+        mockMvc.perform(get(LESSONS + "/body-lesson"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.sections[0].title").value("Section"))
+            .andExpect(jsonPath("$.content.sections[0].id").isNotEmpty())
+            .andExpect(jsonPath("$.content.sections[0].blocks[0].type").value("HEADING"))
+            .andExpect(jsonPath("$.content.sections[0].blocks[0].text").value("Heading"))
+            .andExpect(jsonPath("$.content.sections[0].blocks[0].id").isNotEmpty());
+    }
+
+    @Test
+    void theListLeavesTheBodyOut() throws Exception {
+        published("list-no-body", "List no body", Area.BACK_END, List.of("Kotlin"));
+
+        mockMvc.perform(get(LESSONS).param("topic", "kotlin"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].slug").value("list-no-body"))
+            .andExpect(jsonPath("$.items[0].content").doesNotExist());
+    }
+
+    @Test
+    void draftEditsStayHiddenUntilPublished() throws Exception {
+        UUID id = published("hidden-edits", "Published title", Area.BACK_END, List.of("Go"));
+        String updatedBefore = updatedAtOf("hidden-edits");
+
+        editDraft(id, "hidden-edits", "Draft title", Area.SECURITY, List.of("Rust"));
+        entityManager.flush();
+
+        // The page, the list and the filters all still show what was published.
+        mockMvc.perform(get(LESSONS + "/hidden-edits"))
+            .andExpect(jsonPath("$.title").value("Published title"))
+            .andExpect(jsonPath("$.summary").value("Ready to read."))
+            .andExpect(jsonPath("$.area").value("BACK_END"))
+            .andExpect(jsonPath("$.topics[*].name").value(hasItem("Go")))
+            .andExpect(jsonPath("$.updatedAt").value(updatedBefore));
+        mockMvc.perform(get(LESSONS).param("topic", "go"))
+            .andExpect(jsonPath("$.items[0].title").value("Published title"));
+        mockMvc.perform(get(LESSONS).param("topic", "rust").param("size", "50"))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("hidden-edits"))));
+        mockMvc.perform(get(LESSONS).param("area", "SECURITY").param("size", "50"))
+            .andExpect(jsonPath("$.items[*].slug").value(not(hasItem("hidden-edits"))));
+
+        // "Publish changes" brings them in.
+        publishService.publish(id);
+        entityManager.flush();
+
+        mockMvc.perform(get(LESSONS + "/hidden-edits"))
+            .andExpect(jsonPath("$.title").value("Draft title"))
+            .andExpect(jsonPath("$.summary").value("An unpublished summary."))
+            .andExpect(jsonPath("$.area").value("SECURITY"))
+            .andExpect(jsonPath("$.topics[*].name").value(hasItem("Rust")))
+            .andExpect(jsonPath("$.topics[*].name").value(not(hasItem("Go"))));
+    }
+
+    @Test
+    void anUnpublishedLessonLeavesTheSite() throws Exception {
+        UUID id = published("unpublished-lesson", "Unpublished lesson", Area.BACK_END, List.of());
+
+        lessonService.changeStatus(id, LessonStatus.DRAFT);
+        entityManager.flush();
+
+        mockMvc.perform(get(LESSONS + "/unpublished-lesson"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Lesson not found."));
     }
 
     // ============================================
@@ -262,11 +345,20 @@ class LessonControllerTest {
         return request;
     }
 
-    private void published(String slug, String title, Area area, List<String> topics) {
+    private UUID published(String slug, String title, Area area, List<String> topics) {
         LessonRequest request = request(slug, title, area);
         request.setTopics(topics);
         UUID id = lessonService.createLesson(request).getId();
         publish(id);
+        return id;
+    }
+
+    // A draft edit of a published lesson: new details, saved but not published.
+    private void editDraft(UUID id, String slug, String title, Area area, List<String> topics) {
+        LessonRequest request = request(slug, title, area);
+        request.setSummary("An unpublished summary.");
+        request.setTopics(topics);
+        lessonService.updateLesson(id, request);
     }
 
     // Gives the lesson the content publishing needs, then publishes it.
@@ -278,6 +370,12 @@ class LessonControllerTest {
         heading.setText("Heading");
         blockService.addBlock(lessonId, sectionId, heading);
         return publishService.publish(lessonId);
+    }
+
+    private String updatedAtOf(String slug) throws Exception {
+        String json = mockMvc.perform(get(LESSONS + "/" + slug))
+            .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(json).get("updatedAt").asString();
     }
 
     private void draft(String slug) {

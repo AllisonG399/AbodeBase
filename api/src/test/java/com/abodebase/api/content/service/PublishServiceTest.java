@@ -133,13 +133,17 @@ class PublishServiceTest {
     void publishingChangesKeepsTheFirstPublishDate() {
         UUID lessonId = lessonWithContent("publish-dates");
 
-        LocalDateTime first = publishService.publish(lessonId).getPublishedAt();
+        publishService.publish(lessonId);
+        // Read back from the database, which keeps whole seconds, so both sides compare alike.
+        flushAndClear();
+        LocalDateTime first = lessonService.getLesson(lessonId).getPublishedAt();
         LocalDateTime firstCopy = copyOf(lessonId).orElseThrow().getPublishedAt();
-        AdminLessonResponse again = publishService.publish(lessonId);
+
+        publishService.publish(lessonId);
         flushAndClear();
 
         // The lesson keeps its first date ("Newest"); the copy shows the latest ("Updated").
-        assertThat(again.getPublishedAt()).isEqualTo(first);
+        assertThat(lessonService.getLesson(lessonId).getPublishedAt()).isEqualTo(first);
         assertThat(copyOf(lessonId).orElseThrow().getPublishedAt()).isAfterOrEqualTo(firstCopy);
     }
 

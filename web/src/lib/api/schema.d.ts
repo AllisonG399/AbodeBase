@@ -560,6 +560,19 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PublicLessonDetailResponse: {
+            /** @enum {string} */
+            area: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
+            content: components["schemas"]["PublishedDocument"];
+            /** Format: date-time */
+            publishedAt: string;
+            slug: string;
+            summary: string;
+            title: string;
+            topics: components["schemas"]["TopicResponse"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
         PublicLessonResponse: {
             /** @enum {string} */
             area: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
@@ -571,6 +584,48 @@ export interface components {
             topics: components["schemas"]["TopicResponse"][];
             /** Format: date-time */
             updatedAt: string;
+        };
+        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"];
+        PublishedCodeBlock: {
+            code: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            language: "JAVA" | "JAVASCRIPT" | "TYPESCRIPT" | "SQL" | "HTML" | "CSS" | "PYTHON" | "BASH";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CODE";
+        };
+        PublishedDocument: {
+            sections: components["schemas"]["PublishedSection"][];
+        };
+        PublishedHeadingBlock: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "HEADING";
+        };
+        PublishedSection: {
+            blocks: components["schemas"]["PublishedBlock"][];
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        PublishedTextBlock: {
+            /** Format: uuid */
+            id: string;
+            markdown: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TEXT";
         };
         RegisterRequest: {
             /** Format: email */
@@ -1245,7 +1300,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicLessonResponse"];
+                    "application/json": components["schemas"]["PublicLessonDetailResponse"];
                 };
             };
         };
