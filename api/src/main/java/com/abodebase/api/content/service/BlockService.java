@@ -13,12 +13,12 @@ import com.abodebase.api.content.entity.ContentSection;
 import com.abodebase.api.content.repository.ContentBlockRepository;
 import com.abodebase.api.content.repository.ContentSectionRepository;
 import com.abodebase.api.content.service.block.BlockHandler;
+import com.abodebase.api.content.service.block.BlockHandlers;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,32 +46,18 @@ public class BlockService {
     private final LessonContentLookup lookup;
     private final ContentSectionRepository sectionRepository;
     private final ContentBlockRepository blockRepository;
-    private final Map<BlockType, BlockHandler> handlers = new EnumMap<>(BlockType.class);
+    private final BlockHandlers handlers;
 
-    /**
-     * Spring passes in every BlockHandler bean. A block type without one stops
-     * the API from starting, so a new type can never be half added.
-     */
     public BlockService(
         LessonContentLookup lookup,
         ContentSectionRepository sectionRepository,
         ContentBlockRepository blockRepository,
-        List<BlockHandler> handlerList
+        BlockHandlers handlers
     ) {
         this.lookup = lookup;
         this.sectionRepository = sectionRepository;
         this.blockRepository = blockRepository;
-
-        for (BlockHandler handler : handlerList) {
-            if (handlers.put(handler.type(), handler) != null) {
-                throw new IllegalStateException("Two handlers for block type " + handler.type());
-            }
-        }
-        for (BlockType type : BlockType.values()) {
-            if (!handlers.containsKey(type)) {
-                throw new IllegalStateException("No handler for block type " + type);
-            }
-        }
+        this.handlers = handlers;
     }
 
     // ============================================
@@ -220,7 +206,7 @@ public class BlockService {
     }
 
     private BlockHandler handlerFor(BlockType type) {
-        return handlers.get(type);
+        return handlers.forType(type);
     }
 
     private BlockResponse toResponse(ContentBlock block) {

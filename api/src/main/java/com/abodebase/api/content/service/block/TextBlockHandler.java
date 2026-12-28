@@ -2,6 +2,7 @@ package com.abodebase.api.content.service.block;
 
 import com.abodebase.api.content.dto.BlockResponse;
 import com.abodebase.api.content.dto.BlockType;
+import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.dto.TextBlockRequest;
 import com.abodebase.api.content.dto.TextBlockResponse;
 import com.abodebase.api.content.entity.TextBlock;
@@ -34,5 +35,15 @@ public class TextBlockHandler extends TypedBlockHandler<TextBlock, TextBlockRequ
     @Override
     protected BlockResponse describe(TextBlock block) {
         return new TextBlockResponse(block.getId(), block.getDisplayOrder(), block.getMarkdown());
+    }
+
+    @Override
+    protected PublishedBlock publish(TextBlock block) {
+        return new PublishedBlock.Text(block.getId(), block.getMarkdown());
+    }
+
+    @Override
+    protected String problem(TextBlock block) {
+        return block.getMarkdown() == null ? "an empty text block" : null;
     }
 }

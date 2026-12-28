@@ -172,6 +172,33 @@
         "tags" : [ "admin-lesson-controller" ]
       }
     },
+    "/api/admin/lessons/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-lesson-controller" ]
+      }
+    },
     "/api/admin/lessons/{id}/status" : {
       "patch" : {
         "operationId" : "changeStatus",

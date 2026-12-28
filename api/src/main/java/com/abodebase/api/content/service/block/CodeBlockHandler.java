@@ -2,6 +2,7 @@ package com.abodebase.api.content.service.block;
 
 import com.abodebase.api.content.dto.BlockResponse;
 import com.abodebase.api.content.dto.BlockType;
+import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.dto.CodeBlockRequest;
 import com.abodebase.api.content.dto.CodeBlockResponse;
 import com.abodebase.api.content.entity.CodeBlock;
@@ -40,5 +41,15 @@ public class CodeBlockHandler extends TypedBlockHandler<CodeBlock, CodeBlockRequ
             block.getLanguage(),
             block.getCode()
         );
+    }
+
+    @Override
+    protected PublishedBlock publish(CodeBlock block) {
+        return new PublishedBlock.Code(block.getId(), block.getLanguage(), block.getCode());
+    }
+
+    @Override
+    protected String problem(CodeBlock block) {
+        return block.getCode() == null ? "an empty code block" : null;
     }
 }

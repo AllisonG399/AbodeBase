@@ -2,6 +2,7 @@ package com.abodebase.api.content.service.block;
 
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
+import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.entity.ContentBlock;
 
 /**
@@ -25,6 +26,11 @@ public abstract class TypedBlockHandler<B extends ContentBlock, R extends BlockR
 
     protected abstract BlockResponse describe(B block);
 
+    protected abstract PublishedBlock publish(B block);
+
+    // Null when the block is ready to publish.
+    protected abstract String problem(B block);
+
     @Override
     public ContentBlock create(BlockRequest request) {
         B block = newBlock();
@@ -40,6 +46,16 @@ public abstract class TypedBlockHandler<B extends ContentBlock, R extends BlockR
     @Override
     public BlockResponse toResponse(ContentBlock block) {
         return describe(blockClass.cast(block));
+    }
+
+    @Override
+    public PublishedBlock toPublished(ContentBlock block) {
+        return publish(blockClass.cast(block));
+    }
+
+    @Override
+    public String problemBeforePublishing(ContentBlock block) {
+        return problem(blockClass.cast(block));
     }
 
     // ============================================

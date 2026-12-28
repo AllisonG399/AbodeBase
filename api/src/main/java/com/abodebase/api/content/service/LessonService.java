@@ -11,6 +11,7 @@ import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.entity.Topic;
 import com.abodebase.api.content.repository.ContentDocumentRepository;
 import com.abodebase.api.content.repository.LessonRepository;
+import com.abodebase.api.content.repository.PublishedContentRepository;
 import com.abodebase.api.content.repository.TopicRepository;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -22,7 +23,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -53,15 +53,18 @@ public class LessonService {
     private final LessonRepository lessonRepository;
     private final ContentDocumentRepository documentRepository;
     private final TopicRepository topicRepository;
+    private final PublishedContentRepository publishedRepository;
 
     public LessonService(
         LessonRepository lessonRepository,
         ContentDocumentRepository documentRepository,
-        TopicRepository topicRepository
+        TopicRepository topicRepository,
+        PublishedContentRepository publishedRepository
     ) {
         this.lessonRepository = lessonRepository;
         this.documentRepository = documentRepository;
         this.topicRepository = topicRepository;
+        this.publishedRepository = publishedRepository;
     }
 
     // ============================================
@@ -154,18 +157,22 @@ public class LessonService {
     // Status
     // ============================================
 
+    /**
+     * Unpublishes, archives or restores a lesson. Publishing goes through
+     * PublishService, which checks the content and writes the copy readers see.
+     * Taking a lesson off the site deletes that copy, so nothing stale is kept;
+     * publishing again builds a fresh one from the draft.
+     */
     @Transactional
     public AdminLessonResponse changeStatus(UUID id, LessonStatus status) {
         Lesson lesson = findLesson(id);
 
         if (status == LessonStatus.PUBLISHED) {
-            checkReadyToPublish(lesson);
-
-            // Only the first publish sets the date, so "Newest" stays honest.
-            if (lesson.getPublishedAt() == null) {
-                lesson.setPublishedAt(LocalDateTime.now());
-            }
+            throw new BadRequestException("Use Publish to publish a lesson.");
         }
+
+        publishedRepository.findById(lesson.getDocument().getId())
+            .ifPresent(publishedRepository::delete);
 
         lesson.setStatus(status);
         log.info("Lesson {} status changed to {}", id, status);

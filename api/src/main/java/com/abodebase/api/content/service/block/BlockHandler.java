@@ -3,6 +3,7 @@ package com.abodebase.api.content.service.block;
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
 import com.abodebase.api.content.dto.BlockType;
+import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.entity.ContentBlock;
 
 /**
@@ -22,4 +23,10 @@ public interface BlockHandler {
     void update(ContentBlock block, BlockRequest request);
 
     BlockResponse toResponse(ContentBlock block);
+
+    // The block as stored in the published copy.
+    PublishedBlock toPublished(ContentBlock block);
+
+    // What stops it being published, such as "an empty heading", or null.
+    String problemBeforePublishing(ContentBlock block);
 }

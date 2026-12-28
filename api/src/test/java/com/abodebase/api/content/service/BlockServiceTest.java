@@ -17,6 +17,7 @@ import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.TextBlockRequest;
 import com.abodebase.api.content.dto.TextBlockResponse;
 import com.abodebase.api.content.repository.ContentBlockRepository;
+import com.abodebase.api.content.service.block.BlockHandlers;
 import com.abodebase.api.content.service.block.CodeBlockHandler;
 import com.abodebase.api.content.service.block.HeadingBlockHandler;
 import com.abodebase.api.content.service.block.TextBlockHandler;
@@ -425,10 +426,7 @@ class BlockServiceTest {
 
     @Test
     void aBlockTypeWithoutAHandlerStopsTheStart() {
-        assertThatThrownBy(() -> new BlockService(
-            null,
-            null,
-            null,
+        assertThatThrownBy(() -> new BlockHandlers(
             List.of(new HeadingBlockHandler(), new TextBlockHandler())
         ))
             .isInstanceOf(IllegalStateException.class)
@@ -437,10 +435,7 @@ class BlockServiceTest {
 
     @Test
     void twoHandlersForOneTypeStopTheStart() {
-        assertThatThrownBy(() -> new BlockService(
-            null,
-            null,
-            null,
+        assertThatThrownBy(() -> new BlockHandlers(
             List.of(
                 new HeadingBlockHandler(),
                 new TextBlockHandler(),

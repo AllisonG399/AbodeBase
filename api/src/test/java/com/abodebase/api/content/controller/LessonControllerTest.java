@@ -3,7 +3,13 @@ package com.abodebase.api.content.controller;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.Area;
 import com.abodebase.api.content.dto.LessonStatus;
+import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.SectionRequest;
+import com.abodebase.api.content.service.BlockService;
 import com.abodebase.api.content.service.LessonService;
+import com.abodebase.api.content.service.PublishService;
+import com.abodebase.api.content.service.SectionService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +57,15 @@ class LessonControllerTest {
 
     @Autowired
     private LessonService lessonService;
+
+    @Autowired
+    private SectionService sectionService;
+
+    @Autowired
+    private BlockService blockService;
+
+    @Autowired
+    private PublishService publishService;
 
     // ============================================
     // Only Published Lessons
@@ -251,7 +266,18 @@ class LessonControllerTest {
         LessonRequest request = request(slug, title, area);
         request.setTopics(topics);
         UUID id = lessonService.createLesson(request).getId();
-        lessonService.changeStatus(id, LessonStatus.PUBLISHED);
+        publish(id);
+    }
+
+    // Gives the lesson the content publishing needs, then publishes it.
+    private AdminLessonResponse publish(UUID lessonId) {
+        SectionRequest section = new SectionRequest();
+        section.setTitle("Section");
+        UUID sectionId = sectionService.addSection(lessonId, section).getId();
+        HeadingBlockRequest heading = new HeadingBlockRequest();
+        heading.setText("Heading");
+        blockService.addBlock(lessonId, sectionId, heading);
+        return publishService.publish(lessonId);
     }
 
     private void draft(String slug) {
