@@ -55,6 +55,8 @@ class AdminBlockControllerTest {
     private static final String HEADING = "{\"type\": \"HEADING\", \"text\": \"Why hash\"}";
     private static final String CODE =
         "{\"type\": \"CODE\", \"language\": \"JAVA\", \"code\": \"encoder.encode(password);\"}";
+    private static final String KEY_WORD =
+        "{\"type\": \"KEY_WORD\", \"term\": \"Salt\", \"definition\": \"Random data added before hashing.\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -191,6 +193,25 @@ class AdminBlockControllerTest {
         .andExpect(jsonPath("$.code").value("encoder.encode(password);"));
     }
 
+    @Test
+    void theAdminCanAddAKeyWord() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-adds-key-word");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(KEY_WORD)
+        )
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.type").value("KEY_WORD"))
+        .andExpect(jsonPath("$.term").value("Salt"))
+        .andExpect(jsonPath("$.definition").value("Random data added before hashing."));
+    }
+
     // ============================================
     // Invalid Input
     // ============================================
@@ -222,6 +243,26 @@ class AdminBlockControllerTest {
             "{\"type\": \"TEXT\", \"markdown\": \"" + "a".repeat(10001) + "\"}",
             "$.errors.markdown[0]",
             "Text must be at most 10,000 characters"
+        );
+    }
+
+    @Test
+    void aTermLongerThan80CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "term-too-long",
+            "{\"type\": \"KEY_WORD\", \"term\": \"" + "a".repeat(81) + "\"}",
+            "$.errors.term[0]",
+            "Term must be at most 80 characters"
+        );
+    }
+
+    @Test
+    void aDefinitionLongerThan500CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "definition-too-long",
+            "{\"type\": \"KEY_WORD\", \"definition\": \"" + "a".repeat(501) + "\"}",
+            "$.errors.definition[0]",
+            "Definition must be at most 500 characters"
         );
     }
 
