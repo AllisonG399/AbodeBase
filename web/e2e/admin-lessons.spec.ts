@@ -391,6 +391,32 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     visitor.getByText("Random data added to a password before hashing."),
   ).toHaveCount(0);
 
+  // ...they are in the vocabulary list, and a word opens its definition.
+  const vocabulary = visitor.getByRole("region", { name: "Vocabulary" });
+  const word = vocabulary.getByRole("button", { name: "Salt" });
+  const definition = visitor.getByRole("dialog", { name: "Salt" });
+  await word.click();
+  await expect(definition).toBeVisible();
+  await expect(
+    definition.getByText("Random data added to a password before hashing."),
+  ).toBeVisible();
+  await expect(definition.getByRole("button", { name: "Close" })).toBeFocused();
+  await expectNoAxeViolations(visitor);
+  // Escape, the Close button and a click outside each close it, and focus
+  // goes back to the word.
+  await visitor.keyboard.press("Escape");
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+  await word.click();
+  await definition.getByRole("button", { name: "Close" }).click();
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+  await word.click();
+  await expect(definition).toBeVisible();
+  await visitor.mouse.click(4, 4);
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+
   // Never a javascript: link, and HTML shows as typed.
   await expect(visitor.getByRole("link", { name: "Not a link" })).toHaveCount(
     0,
