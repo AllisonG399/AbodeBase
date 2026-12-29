@@ -603,7 +603,9 @@ function SaveStatus({
   }[save.kind];
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // Its own line on phones: beside the heading, a shorter text ("Saving…")
+    // could unwrap the row and move every button below it mid-tap.
+    <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
       <p
         role="status"
         className={
