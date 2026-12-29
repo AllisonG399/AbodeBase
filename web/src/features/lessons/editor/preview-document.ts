@@ -30,6 +30,13 @@ export function toPreview(sections: Section[]): PublishedDocument {
               language: block.language,
               code: block.code ?? "",
             };
+          case "KEY_WORD":
+            return {
+              type: "KEY_WORD",
+              id: block.id,
+              term: block.term?.trim() ?? "",
+              definition: block.definition ?? "",
+            };
         }
       }),
     })),

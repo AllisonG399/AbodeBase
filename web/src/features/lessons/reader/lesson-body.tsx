@@ -57,6 +57,10 @@ function Block({ block }: { block: PublishedBlock }) {
           code={block.code}
         />
       );
+    // Key words never appear in the lesson text: readers find them in the
+    // vocabulary list beside it.
+    case "KEY_WORD":
+      return null;
     default:
       return unknownBlock(block);
   }

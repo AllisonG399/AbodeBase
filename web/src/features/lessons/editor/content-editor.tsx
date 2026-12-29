@@ -44,12 +44,14 @@ const blockNames: Record<BlockType, string> = {
   HEADING: "Heading",
   TEXT: "Text",
   CODE: "Code",
+  KEY_WORD: "Key word",
 };
 
 const newBlocks: Record<BlockType, BlockRequest> = {
   HEADING: { type: "HEADING", text: "" },
   TEXT: { type: "TEXT", markdown: "" },
   CODE: { type: "CODE", language: "JAVA", code: "" },
+  KEY_WORD: { type: "KEY_WORD", term: "", definition: "" },
 };
 
 type SaveState =
@@ -71,6 +73,12 @@ function toRequest(block: Block): BlockRequest {
       return { type: "TEXT", markdown: block.markdown ?? "" };
     case "CODE":
       return { type: "CODE", language: block.language, code: block.code ?? "" };
+    case "KEY_WORD":
+      return {
+        type: "KEY_WORD",
+        term: block.term ?? "",
+        definition: block.definition ?? "",
+      };
   }
 }
 
@@ -957,6 +965,29 @@ function BlockEditor({
               value={block.code ?? ""}
               onChange={(event) =>
                 onEdit({ ...block, code: event.target.value })
+              }
+            />
+          </>
+        )}
+        {block.type === "KEY_WORD" && (
+          <>
+            <TextField
+              id={fieldId(block.id)}
+              label="Term"
+              maxLength={80}
+              value={block.term ?? ""}
+              onChange={(event) =>
+                onEdit({ ...block, term: event.target.value })
+              }
+            />
+            <TextAreaField
+              label="Definition"
+              hint="Plain text. Shown when a reader opens the word."
+              rows={3}
+              maxLength={500}
+              value={block.definition ?? ""}
+              onChange={(event) =>
+                onEdit({ ...block, definition: event.target.value })
               }
             />
           </>

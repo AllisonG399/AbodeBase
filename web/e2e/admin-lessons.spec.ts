@@ -187,6 +187,19 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     .getByRole("textbox", { name: "Code" })
     .fill("String hash = encoder.encode(password);");
 
+  // A key word needs its term and its definition before it can be published.
+  await section
+    .getByRole("button", { name: "Add a key word block to section 1" })
+    .click();
+  await expect(section.getByRole("textbox", { name: "Term" })).toBeFocused();
+  await page.keyboard.type("Salt");
+  await expect(status.getByText("No empty blocks, missing")).toBeAttached();
+  await section
+    .getByRole("textbox", { name: "Definition" })
+    .fill("Random data added to a password before hashing.");
+  // Above the code, so the code stays the lesson's last block for the moves below.
+  await section.getByRole("button", { name: "Move key word block up" }).click();
+
   // An empty block is deleted without asking; one with content asks first.
   const headings = section.getByRole("textbox", { name: "Heading" });
   await section
@@ -327,11 +340,15 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(
     page.getByRole("textbox", { name: "Section 1 title" }),
   ).toHaveValue("First steps");
-  // The order was saved too: heading, text, then code.
+  // The order was saved too: heading, text, key word, then code.
   const saved = page.getByRole("region", { name: "Section 1" }).locator("li");
   await expect(saved.nth(0)).toContainText("Heading text");
   await expect(saved.nth(1)).toContainText("Paragraphs and lists");
-  await expect(saved.nth(2)).toContainText("Lines of code");
+  await expect(saved.nth(2)).toContainText("Term");
+  await expect(saved.nth(3)).toContainText("Lines of code");
+  await expect(page.getByRole("textbox", { name: "Definition" })).toHaveValue(
+    "Random data added to a password before hashing.",
+  );
   await expect(page.getByRole("textbox", { name: "Heading" })).toHaveValue(
     "Why it matters",
   );
@@ -369,6 +386,10 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(
     visitor.getByRole("listitem").filter({ hasText: "second point" }),
   ).toBeVisible();
+  // Key words stay out of the lesson text.
+  await expect(
+    visitor.getByText("Random data added to a password before hashing."),
+  ).toHaveCount(0);
 
   // Never a javascript: link, and HTML shows as typed.
   await expect(visitor.getByRole("link", { name: "Not a link" })).toHaveCount(
