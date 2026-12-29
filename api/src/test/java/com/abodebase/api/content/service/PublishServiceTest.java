@@ -1,0 +1,403 @@
+package com.abodebase.api.content.service;
+
+import com.abodebase.api.common.exception.BadRequestException;
+import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.Area;
+import com.abodebase.api.content.dto.BlockRequest;
+import com.abodebase.api.content.dto.CodeBlockRequest;
+import com.abodebase.api.content.dto.CodeLanguage;
+import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.LessonStatus;
+import com.abodebase.api.content.dto.PublishedBlock;
+import com.abodebase.api.content.dto.PublishedDocument;
+import com.abodebase.api.content.dto.SectionRequest;
+import com.abodebase.api.content.dto.TextBlockRequest;
+import com.abodebase.api.content.entity.PublishedContent;
+import com.abodebase.api.content.entity.Topic;
+import com.abodebase.api.content.repository.LessonRepository;
+import com.abodebase.api.content.repository.PublishedContentRepository;
+
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Checks publishing against a real MySQL database: the checks before
+ * publishing, the copy readers see, and that draft edits stay hidden until
+ * "Publish changes" (ADR-0006). Each test is rolled back afterwards.
+ *
+ * Tests Include:
+ * Publish
+ * Checks Before Publishing
+ * Unpublished Edits Stay Hidden
+ * Taking A Lesson Off The Site
+ */
+@SpringBootTest
+@Transactional
+class PublishServiceTest {
+
+    @Autowired
+    private PublishService publishService;
+
+    @Autowired
+    private LessonService lessonService;
+
+    @Autowired
+    private SectionService sectionService;
+
+    @Autowired
+    private BlockService blockService;
+
+    @Autowired
+    private LessonRepository lessonRepository;
+
+    @Autowired
+    private PublishedContentRepository publishedRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    // ============================================
+    // Publish
+    // ============================================
+
+    @Test
+    void publishingADraftSavesTheCopyReadersSee() {
+        UUID lessonId = readyLesson("publish-copy", List.of("Java", "BCrypt"));
+        UUID first = section(lessonId, "Why hash");
+        UUID heading = block(lessonId, first, heading("Slow on purpose"));
+        UUID text = block(lessonId, first, text("Use a **slow** hash."));
+        UUID second = section(lessonId, "In code");
+        UUID code = block(lessonId, second, code(CodeLanguage.JAVA, "encoder.encode(password);"));
+
+        AdminLessonResponse published = publishService.publish(lessonId);
+        flushAndClear();
+
+        assertThat(published.getStatus()).isEqualTo(LessonStatus.PUBLISHED);
+        assertThat(published.getPublishedAt()).isNotNull();
+
+        PublishedContent copy = copyOf(lessonId).orElseThrow();
+        assertThat(copy.getTitle()).isEqualTo("Hashing passwords");
+        assertThat(copy.getSummary()).isEqualTo("Store a hash, never the password.");
+        assertThat(copy.getArea()).isEqualTo(Area.SECURITY);
+        assertThat(copy.getFormatVersion()).isEqualTo(1);
+        assertThat(copy.getTopics()).extracting(Topic::getName).containsExactlyInAnyOrder("Java", "BCrypt");
+
+        // The body reads back as the same sections and blocks, IDs included.
+        PublishedDocument document = documentOf(copy);
+        assertThat(document.sections()).extracting(PublishedDocument.Section::id)
+            .containsExactly(first, second);
+        assertThat(document.sections().get(0).title()).isEqualTo("Why hash");
+        assertThat(document.sections().get(0).blocks()).containsExactly(
+            new PublishedBlock.Heading(heading, "Slow on purpose"),
+            new PublishedBlock.Text(text, "Use a **slow** hash.")
+        );
+        assertThat(document.sections().get(1).blocks()).containsExactly(
+            new PublishedBlock.Code(code, CodeLanguage.JAVA, "encoder.encode(password);")
+        );
+    }
+
+    @Test
+    void eachBlockIsStoredWithItsType() {
+        UUID lessonId = readyLesson("publish-types", List.of());
+        UUID sectionId = section(lessonId, "A");
+        block(lessonId, sectionId, heading("H"));
+        block(lessonId, sectionId, code(CodeLanguage.SQL, "SELECT 1;"));
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        // The stored JSON uses the same "type" names as the API (ADR-0017).
+        String json = copyOf(lessonId).orElseThrow().getContent().replace(" ", "");
+        assertThat(json).contains("\"type\":\"HEADING\"").contains("\"type\":\"CODE\"");
+        assertThat(json).doesNotContain("displayOrder");
+    }
+
+    @Test
+    void publishingChangesKeepsTheFirstPublishDate() {
+        UUID lessonId = lessonWithContent("publish-dates");
+
+        publishService.publish(lessonId);
+        // Read back from the database, which keeps whole seconds, so both sides compare alike.
+        flushAndClear();
+        LocalDateTime first = lessonService.getLesson(lessonId).getPublishedAt();
+        LocalDateTime firstCopy = copyOf(lessonId).orElseThrow().getPublishedAt();
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        // The lesson keeps its first date ("Newest"); the copy shows the latest ("Updated").
+        assertThat(lessonService.getLesson(lessonId).getPublishedAt()).isEqualTo(first);
+        assertThat(copyOf(lessonId).orElseThrow().getPublishedAt()).isAfterOrEqualTo(firstCopy);
+    }
+
+    @Test
+    void publishingAgainReplacesTheCopy() {
+        UUID lessonId = lessonWithContent("publish-replaces");
+        publishService.publish(lessonId);
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        assertThat(publishedRepository.findAll())
+            .filteredOn(copy -> copy.getDocumentId().equals(documentIdOf(lessonId)))
+            .hasSize(1);
+    }
+
+    // ============================================
+    // Checks Before Publishing
+    // ============================================
+
+    @Test
+    void publishingListsMissingDetails() {
+        UUID lessonId = lessonService.createLesson(lessonRequest("bare-lesson", null, null, List.of())).getId();
+
+        assertNotPublished(
+            lessonId,
+            "Fix 3 things before publishing: add an \"In short\" sentence; choose an area; add a section."
+        );
+    }
+
+    @Test
+    void publishingNamesEachSectionsProblems() {
+        UUID lessonId = readyLesson("publish-section-problems", List.of());
+        UUID first = section(lessonId, null);
+        block(lessonId, first, heading("Fine"));
+        section(lessonId, "Empty");
+        UUID third = section(lessonId, "Unfinished");
+        block(lessonId, third, heading(null));
+        block(lessonId, third, text(null));
+        block(lessonId, third, code(CodeLanguage.JAVA, null));
+
+        assertNotPublished(
+            lessonId,
+            "Fix 5 things before publishing: section 1 needs a title; section 2 has no blocks; "
+                + "section 3 has an empty heading; section 3 has an empty text block; "
+                + "section 3 has an empty code block."
+        );
+    }
+
+    @Test
+    void oneProblemIsOneThing() {
+        UUID lessonId = readyLesson("publish-one-problem", List.of());
+        section(lessonId, "Empty");
+
+        assertNotPublished(lessonId, "Fix 1 thing before publishing: section 1 has no blocks.");
+    }
+
+    @Test
+    void aLongListStopsAtTen() {
+        UUID lessonId = readyLesson("publish-many-problems", List.of());
+        for (int i = 0; i < 12; i++) {
+            section(lessonId, "Empty " + i);
+        }
+
+        assertThatThrownBy(() -> publishService.publish(lessonId))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessageStartingWith("Fix 12 things before publishing: section 1 has no blocks;")
+            .hasMessageEndingWith("section 10 has no blocks; and 2 more.");
+    }
+
+    @Test
+    void aRefusedPublishSavesNothing() {
+        UUID lessonId = readyLesson("publish-refused", List.of());
+        section(lessonId, "Empty");
+
+        assertThatThrownBy(() -> publishService.publish(lessonId)).isInstanceOf(BadRequestException.class);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId)).isEmpty();
+        assertThat(lessonService.getLesson(lessonId).getStatus()).isEqualTo(LessonStatus.DRAFT);
+    }
+
+    @Test
+    void anArchivedLessonMustBeRestoredFirst() {
+        UUID lessonId = lessonWithContent("publish-archived");
+        lessonService.changeStatus(lessonId, LessonStatus.ARCHIVED);
+
+        assertNotPublished(lessonId, "Restore this lesson to a draft before publishing it.");
+    }
+
+    @Test
+    void anUnknownLessonIsRefused() {
+        assertNotPublished(UUID.randomUUID(), "Lesson not found.");
+    }
+
+    // ============================================
+    // Unpublished Edits Stay Hidden
+    // ============================================
+
+    @Test
+    void draftEditsStayOutOfTheCopyUntilPublished() {
+        UUID lessonId = readyLesson("publish-hidden-edits", List.of("Java"));
+        UUID sectionId = section(lessonId, "Original section");
+        UUID blockId = block(lessonId, sectionId, heading("Original heading"));
+        publishService.publish(lessonId);
+        flushAndClear();
+        String before = copyOf(lessonId).orElseThrow().getContent();
+
+        // Edit every part readers see: details, a section, a block, and a new block.
+        lessonService.updateLesson(lessonId, lessonRequest("publish-hidden-edits", "A new summary.", Area.BACK_END, List.of()));
+        SectionRequest rename = new SectionRequest();
+        rename.setTitle("Renamed section");
+        sectionService.renameSection(lessonId, sectionId, rename);
+        blockService.editBlock(lessonId, blockId, heading("Edited heading"));
+        block(lessonId, sectionId, text("A new paragraph."));
+        flushAndClear();
+
+        PublishedContent unchanged = copyOf(lessonId).orElseThrow();
+        assertThat(unchanged.getContent()).isEqualTo(before);
+        assertThat(unchanged.getSummary()).isEqualTo("Store a hash, never the password.");
+        assertThat(unchanged.getArea()).isEqualTo(Area.SECURITY);
+        assertThat(unchanged.getTopics()).extracting(Topic::getName).containsExactly("Java");
+
+        // "Publish changes" brings them all in.
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        PublishedContent updated = copyOf(lessonId).orElseThrow();
+        assertThat(updated.getSummary()).isEqualTo("A new summary.");
+        assertThat(updated.getArea()).isEqualTo(Area.BACK_END);
+        assertThat(updated.getTopics()).isEmpty();
+        PublishedDocument document = documentOf(updated);
+        assertThat(document.sections().get(0).title()).isEqualTo("Renamed section");
+        assertThat(document.sections().get(0).blocks()).hasSize(2);
+        assertThat(document.sections().get(0).blocks().get(0))
+            .isEqualTo(new PublishedBlock.Heading(blockId, "Edited heading"));
+    }
+
+    // ============================================
+    // Taking A Lesson Off The Site
+    // ============================================
+
+    @Test
+    void unpublishingDeletesTheCopy() {
+        UUID lessonId = lessonWithContent("unpublish-copy");
+        publishService.publish(lessonId);
+
+        lessonService.changeStatus(lessonId, LessonStatus.DRAFT);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId)).isEmpty();
+    }
+
+    @Test
+    void archivingDeletesTheCopy() {
+        UUID lessonId = lessonWithContent("archive-copy");
+        publishService.publish(lessonId);
+
+        lessonService.changeStatus(lessonId, LessonStatus.ARCHIVED);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId)).isEmpty();
+    }
+
+    @Test
+    void publishingAgainAfterUnpublishingBuildsAFreshCopy() {
+        UUID lessonId = lessonWithContent("republish-copy");
+        publishService.publish(lessonId);
+        lessonService.changeStatus(lessonId, LessonStatus.DRAFT);
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId)).isPresent();
+        assertThat(lessonService.getLesson(lessonId).getStatus()).isEqualTo(LessonStatus.PUBLISHED);
+    }
+
+    // ============================================
+    // Helpers
+    // ============================================
+
+    private LessonRequest lessonRequest(String slug, String summary, Area area, List<String> topics) {
+        LessonRequest request = new LessonRequest();
+        request.setTitle("Hashing passwords");
+        request.setSlug("publish-test-" + slug);
+        request.setSummary(summary);
+        request.setArea(area);
+        request.setTopics(topics);
+        return request;
+    }
+
+    // A draft with every detail publishing needs, but no content yet.
+    private UUID readyLesson(String slug, List<String> topics) {
+        return lessonService.createLesson(
+            lessonRequest(slug, "Store a hash, never the password.", Area.SECURITY, topics)
+        ).getId();
+    }
+
+    // A draft ready to publish: details, one section and one heading.
+    private UUID lessonWithContent(String slug) {
+        UUID lessonId = readyLesson(slug, List.of());
+        block(lessonId, section(lessonId, "Section"), heading("Heading"));
+        return lessonId;
+    }
+
+    private UUID section(UUID lessonId, String title) {
+        SectionRequest request = new SectionRequest();
+        request.setTitle(title);
+        return sectionService.addSection(lessonId, request).getId();
+    }
+
+    private UUID block(UUID lessonId, UUID sectionId, BlockRequest request) {
+        return blockService.addBlock(lessonId, sectionId, request).getId();
+    }
+
+    private BlockRequest heading(String text) {
+        HeadingBlockRequest request = new HeadingBlockRequest();
+        request.setText(text);
+        return request;
+    }
+
+    private BlockRequest text(String markdown) {
+        TextBlockRequest request = new TextBlockRequest();
+        request.setMarkdown(markdown);
+        return request;
+    }
+
+    private BlockRequest code(CodeLanguage language, String code) {
+        CodeBlockRequest request = new CodeBlockRequest();
+        request.setLanguage(language);
+        request.setCode(code);
+        return request;
+    }
+
+    private UUID documentIdOf(UUID lessonId) {
+        return lessonRepository.findById(lessonId).orElseThrow().getDocument().getId();
+    }
+
+    private Optional<PublishedContent> copyOf(UUID lessonId) {
+        return publishedRepository.findById(documentIdOf(lessonId));
+    }
+
+    private PublishedDocument documentOf(PublishedContent copy) {
+        return objectMapper.readValue(copy.getContent(), PublishedDocument.class);
+    }
+
+    private void assertNotPublished(UUID lessonId, String message) {
+        assertThatThrownBy(() -> publishService.publish(lessonId))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage(message);
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+}

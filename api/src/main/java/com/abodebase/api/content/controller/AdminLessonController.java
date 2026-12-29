@@ -7,6 +7,7 @@ import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.LessonStatusRequest;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.service.LessonService;
+import com.abodebase.api.content.service.PublishService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -28,11 +29,14 @@ import java.util.UUID;
 public class AdminLessonController {
 
     private final LessonService lessonService;
+    private final PublishService publishService;
 
     public AdminLessonController(
-        LessonService lessonService
+        LessonService lessonService,
+        PublishService publishService
     ) {
         this.lessonService = lessonService;
+        this.publishService = publishService;
     }
 
     // ============================================
@@ -101,6 +105,19 @@ public class AdminLessonController {
     // Status
     // ============================================
 
+    // Publish a draft, or "Publish changes" on a published lesson: checks the
+    // content, then replaces the copy readers see (ADR-0006).
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<AdminLessonResponse> publish(
+        @PathVariable UUID id
+    ) {
+
+        return ResponseEntity.ok(
+            publishService.publish(id)
+        );
+    }
+
+    // Unpublish, archive or restore. Publishing uses /publish instead.
     @PatchMapping("/{id}/status")
     public ResponseEntity<AdminLessonResponse> changeStatus(
         @PathVariable UUID id,

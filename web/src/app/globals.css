@@ -31,6 +31,10 @@
   --color-terracotta: #97523a; /* flashcard buttons; text only at large sizes on the wall */
   --color-seaglass-deep: #3c5f58; /* quiz buttons */
 
+  /* Code examples */
+  --color-code: #33312b; /* code block background */
+  --color-code-text: #f2efe8; /* code block text (12:1 on code) */
+
   /* Corner radius */
   --radius-*: initial;
   --radius-sm: 6px; /* inline code and tags */

@@ -54,3 +54,25 @@ export async function getAdminLesson(id: string) {
 
   return data;
 }
+
+/**
+ * A lesson's draft sections and blocks, for the editor. Asked for only after
+ * getAdminLesson found the lesson, so anything but success is a real fault.
+ */
+export async function getLessonContent(id: string) {
+  const api = await serverApi();
+  const { data, response } = await api.GET(
+    "/api/admin/lessons/{lessonId}/content",
+    {
+      params: { path: { lessonId: id } },
+    },
+  );
+
+  if (!response.ok || !data) {
+    throw new Error(
+      `Loading a lesson's content failed with status ${response.status}.`,
+    );
+  }
+
+  return data;
+}
