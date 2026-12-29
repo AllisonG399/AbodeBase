@@ -42,10 +42,12 @@ flashcard_sets --< flashcards
 | `content_documents` | id only; owned by one lesson or article |
 | `content_sections` | document_id, title, display_order |
 | `content_blocks` | section_id, block_type, display_order |
+| `heading_blocks`, `text_blocks`, `code_blocks` | block_id, then text; markdown; language and code |
 | `key_word_blocks` | block_id, term, definition |
 | `image_blocks` | block_id, Cloudinary ID, url, width, height, description, caption |
 | Quiz tables | question, answers, correct answer, explanation; settled in the milestone 6 ADR |
-| `published_content` | document_id, title, summary, content (JSON), format_version, published_at |
+| `published_content` | document_id, title, summary, area, content (JSON), format_version, published_at |
+| `published_topics` | document_id, topic_id; the published languages and tools, filled on publish so the Learn page filters by them |
 | `flashcard_sets` | title, owner_id (empty means official) |
 | `flashcards` | set_id, front, back, display_order |
 | `learning_path_courses` | path_id, course_id, display_order |
@@ -70,7 +72,7 @@ Visitors need no account, so the admin is the only person who must log in before
 | 2 | **Design basics:** colors, fonts, buttons, inputs, page shell (header, skip link, footer, home page), and designs for the screens still missing (log in, article, search, account) | The home page and page shell use them, and Playwright with axe passes at phone, tablet and desktop sizes |
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
 | 4 | **Lessons** *(finished 2026-12-27)*: lessons on their own ([ADR-0015](../decisions/0015-lessons-readable-on-their-own.md)), each with its own area and languages and tools; the admin lesson library and form; the public lesson page and the Learn page's Lessons list; and the top bar with its dropdown menu for smaller screens, which wait until Learn has a page to link to | A published lesson is readable at `/lessons/{slug}` while logged out, and a draft is not |
-| 5 | **Lesson editor and reader:** sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing, and the reader that shows them | The published order matches what a visitor sees, and unpublished edits stay hidden |
+| 5 | **Lesson editor and reader** *(finished 2026-12-28)*: sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing, and the reader that shows them. The "Used in N courses" panel moved to milestone 7, where courses exist | The published order matches what a visitor sees, and unpublished edits stay hidden |
 | 6 | **Learning blocks,** in this order: key words, images, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
 | 7 | **Courses and modules:** courses with difficulty, prerequisites and objectives; modules, which exist only inside a course; placing and reordering lessons in modules; the admin course screens, the course page and the Learn page's Courses list | A published course is readable while logged out and a draft is not, and one lesson appears in two courses |
 | 8 | **Articles:** same editor as lessons | A visitor can read a published article |

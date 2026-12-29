@@ -3,6 +3,7 @@ package com.abodebase.api.content.controller;
 import com.abodebase.api.content.dto.LessonFiltersResponse;
 import com.abodebase.api.content.dto.LessonSort;
 import com.abodebase.api.content.dto.PageResponse;
+import com.abodebase.api.content.dto.PublicLessonDetailResponse;
 import com.abodebase.api.content.dto.PublicLessonResponse;
 import com.abodebase.api.content.dto.Area;
 import com.abodebase.api.content.service.PublicLessonService;
@@ -69,7 +70,7 @@ public class LessonController {
     // ============================================
 
     @GetMapping("/{slug}")
-    public ResponseEntity<PublicLessonResponse> getLesson(
+    public ResponseEntity<PublicLessonDetailResponse> getLesson(
         @PathVariable
         @Size(max = 80)
         @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$")

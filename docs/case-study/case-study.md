@@ -162,7 +162,7 @@ Docker (for the local and test databases), GitHub Actions, OpenAPI and Playwrigh
 
 ### 1.5. Current Project Status
 
-AbodeBase is in development. The account API is largely built, and lessons are the first content: I can write, publish and archive them in the admin area, and anyone can read a published lesson's details on its own page and find it on the Learn page. The lesson's sections and blocks arrive with the editor in milestone 5. A security baseline is in place: security headers, logging, error monitoring and uptime checks. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
+AbodeBase is in development. The account API is largely built, and lessons are the first content, complete from database to screen: I write a lesson's sections, headings, text and code in a block editor, preview it, and publish it, and anyone can find it on the Learn page and read it on its own page. Edits to a published lesson stay hidden from readers until I publish them. A security baseline is in place: security headers, logging, error monitoring and uptime checks. A trial copy runs on the free hosts: the website on Vercel, the API on Render and the database on TiDB Cloud. There are no outside stakeholders yet.
 
 **Current capabilities (API)**
 
@@ -175,6 +175,8 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 - Create, edit, publish, unpublish, archive and restore lessons as the admin, with a status filter, a title search and a count for each status
 - Give each lesson an area and up to five languages and tools from one shared list
 - Let anyone read published lessons, filtered by area and by language or tool, newest first or A to Z
+- Add, rename, reorder and delete a lesson's sections, and add, edit, delete and move its heading, text and code blocks, within a section or into another
+- Publish a lesson's draft as one read-only copy, checked first, so readers never see an unfinished edit
 
 **Current capabilities (website)**
 
@@ -183,7 +185,9 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
 - The admin log in page, a protected admin area that only the admin can open, and logging out
 - The admin's lesson library and lesson form, with a "Ready to publish?" checklist and a confirmation before anything is taken off the site
-- The Learn page, listing every published lesson as a card, and a page for each lesson at `/lessons/{slug}`
+- The Learn page, listing every published lesson as a card, and a page for each lesson at `/lessons/{slug}` with its sections, an outline to jump around, and code examples with a copy button
+- A block editor in the lesson form: every change saves as it is made, blocks move by dragging (by mouse or touch) or with arrow buttons, and a live outline and a "Ready to publish?" list sit beside it
+- A preview of the saved draft, drawn exactly as readers will see it
 - The site's main links in the header, folded into a Menu button on smaller screens
 
 **Current capabilities (security and monitoring)**
@@ -196,11 +200,11 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons exist, but until the editor they show only their title, "In short" sentence, area and languages, with a note that the full lesson is coming. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons and the editor exist, with heading, text and code blocks; key words, images and quizzes come next. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the lesson editor and reader (milestone 5), which gives lessons their sections and blocks, then key words, images and quizzes, the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the learning blocks (milestone 6): key words, images and quizzes, then the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -519,6 +523,29 @@ Each layer has one job, so a rule can change without rewriting a screen, and can
 - Entities are never returned directly; response objects leave out private fields such as the password hash.
 - Permissions are always enforced by the API.
 
+**Worked example: the admin saves a lesson.** One request passes through every layer, and each layer hands the next one only what it needs. The entity never leaves the service: the controller receives a response object made from it.
+
+```mermaid
+flowchart LR
+    B["Browser<br/>lesson form"] -->|"PUT /api/admin/lessons/{id}<br/>JSON + CSRF token"| P["Website<br/>/api passthrough"]
+    P --> C["AdminLessonController<br/>checks the input"]
+    C -->|"LessonRequest"| S["LessonService<br/>applies the rules"]
+    S -->|"Lesson entity"| R["LessonRepository<br/>reads and writes"]
+    R -->|"SQL through Hibernate"| D[("MySQL<br/>lessons table")]
+    S -.->|"AdminLessonResponse"| C
+    C -.->|"200 + JSON"| B
+```
+
+| Layer | Its one job | In this example |
+|---|---|---|
+| Controller | HTTP only: the address, the input checks, the status code | `AdminLessonController` turns the JSON into a `LessonRequest` and answers 200, or 400 with the field errors |
+| Service | The rules, inside one transaction | `LessonService` refuses a taken web address, keeps a published lesson's address locked, and finds or creates its topics |
+| Repository | Queries, and nothing else | `LessonRepository` loads the lesson and saves it |
+| Entity | One table row as a Java object | `Lesson` matches the `lessons` table column for column; Hibernate checks this when the API starts |
+| Response object | What leaves the API | `AdminLessonResponse` holds only the fields the admin screen shows |
+
+An architecture test fails the build if a controller ever uses an entity or a repository, so these boundaries cannot slip.
+
 ### 4.4. Database / Data Design
 
 | Table | Purpose | Key fields | Relationships | State |
@@ -533,10 +560,12 @@ Each layer has one job, so a rule can change without rewriting a screen, and can
 | `lesson_topics` | Links a lesson to up to five topics | lesson_id, topic_id | One lesson, one topic | Built |
 | `module_lessons` | Places a lesson in a module | module_id, lesson_id, display_order | One module, one lesson | Planned |
 | `articles` | News and commentary | document_id, slug, status, published_at | One document | Planned |
-| `content_documents` | Holds editable content | id | Many sections (milestone 5) | Built |
-| `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Planned |
-| `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Planned |
-| `published_content` | The copy readers see | document_id, content, published_at | One document | Planned |
+| `content_documents` | Holds editable content | id | Many sections | Built |
+| `content_sections` | Part of a page | document_id, title, display_order | Many blocks | Built (milestone 5) |
+| `content_blocks` | One editable piece | section_id, block_type, display_order | One table per type | Table built (milestone 5) |
+| `heading_blocks`, `text_blocks`, `code_blocks` | Each block type's own data | block_id, then text; markdown; language and code | One block | Table built (milestone 5) |
+| `published_content` | The copy readers see | document_id, title, summary, area, content (JSON), format_version, published_at | One document | Table built (milestone 5) |
+| `published_topics` | The published languages and tools, for filtering | document_id, topic_id | One published copy, one topic | Table built (milestone 5) |
 
 ```mermaid
 erDiagram
@@ -797,32 +826,81 @@ Courses give learners the order they are missing, and lessons are what they read
 
 ## 5C. Block Editor
 
-The editor lets the author build a page from pieces instead of writing code. This chapter describes the plan.
+The editor lets the author build a page from pieces instead of writing code. Milestone 5 built it for lessons, with heading, text and code blocks, together with the reader that shows them.
 
 ### 5C.1. Data Model / Business Rules
 
 - Lessons and articles use the same editor and the same blocks.
 - A page contains ordered sections, and sections contain ordered blocks.
-- First block types: heading, text and code. Key words, images and quizzes are added before launch; flashcards follow it.
-- Adding a block type must not change existing ones.
+- First block types: heading, text and code (built). Key words, images and quizzes are added in milestone 6, before launch; flashcards follow it.
+- Adding a block type must not change existing ones. Each type has its own table, its own request and response shape chosen by a `type` field (ADR-0017), and its own small handler class; the editor code never lists the types.
 - A page has three heading levels: its title, section titles and headings inside sections.
 - Text uses simple symbols for bold, code, links and lists. HTML typed into a block is shown as plain text, never run.
 - Editing a published page does not change what readers see until it is published again.
+
+**How drafts and published pages flow.** The editor works on the draft, kept as rows in the block tables. Pressing "Publish changes" turns the whole page, with its title, summary, area and topics, into one saved copy, and readers are only ever served that copy (ADR-0006). Unfinished edits therefore cannot reach a reader, and publishing is all or nothing.
+
+```mermaid
+flowchart LR
+    E["Admin editor"] -->|"every save"| DR
+    subgraph DR ["Draft: block tables"]
+        direction TB
+        SEC["content_sections"] --> BLK["content_blocks"]
+        BLK --> T["heading_blocks<br/>text_blocks<br/>code_blocks"]
+    end
+    DR -->|"Publish changes<br/>builds one JSON copy"| PC
+    subgraph PC ["Published copy"]
+        direction TB
+        PUB["published_content"] --> PT["published_topics"]
+    end
+    PC -->|"one query"| R["Reader and Learn page"]
+```
+
+If the shape of a block changes later, a database migration converts the saved copies. They are never rebuilt from the block tables, because those hold the drafts.
+
+**Planned for milestone 6:**
+
 - Key words appear beside the lesson as a vocabulary list. Choosing one opens its definition in an overlay.
 - An image needs a description for screen readers before the page can be published.
 - Quizzes are multiple choice and appear inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved yet.
 
 ### 5C.2. Expected Behavior
 
-1. Open a draft and add a section.
-2. Choose a block type and fill it in.
-3. Reorder blocks by dragging, or with the keyboard. A live outline of the headings updates with every change.
-4. Save and preview. A checklist shows anything missing.
+1. Open a lesson and add a section.
+2. Choose a block type and fill it in. Every change is saved as it is made.
+3. Reorder blocks by dragging their grip, or with ↑ and ↓; move whole sections with their own ↑ and ↓. A live outline of the headings updates with every change.
+4. Preview the saved draft. A checklist shows anything missing.
 5. Publish, which replaces the version readers see.
 
-**Edge cases to handle:** leaving with unsaved changes, a failed save, empty blocks, unsafe HTML in text, and an image that is too large or the wrong type.
+**Edge cases handled:** leaving with unsaved changes (the browser asks first), a failed save (the text is kept, with Try again), empty blocks (refused when publishing, by name), unsafe links and HTML typed into text (shown as plain text), and a page that is out of date (a save that would lose a block is refused with "reload"). Image size and type come with image blocks in milestone 6.
 
-**Later:** implementation, code and test results.
+### 5C.3. Editor Screen
+
+The editor sits in the lesson form, below the lesson's details, and follows `block-editor.html`.
+
+- **Saving as you go:** typing is saved after a short pause or when leaving the field; adding, deleting and moving are saved at once. Saves go one at a time, in order, and a status line says "Saving…", "All changes saved" or what went wrong. Publish waits for any unsaved typing first.
+- **Moving blocks:** each block has a grip at the top right of its bar, on the right so a finger on a tablet does not cover the block. Dragging fades the block, shows a copy under the finger and a terracotta line where it will land, and scrolls the page near its edges. ↑ and ↓ move a block one place and cross into the next section at an edge. A move saves the whole lesson's layout in one request, so a block can never be lost between two sections.
+- **Beside the editor:** the "Ready to publish?" list checks the content with the same rules the API uses, and the outline lists each section and its headings; choosing one puts the cursor in it. From tablet width, this column stays in view and scrolls on its own.
+- **Preview:** saves everything, then shows the draft drawn by the same component as the public page, with any gaps named ("Untitled section 2").
+- **Only the owner edits:** the editor is used by mouse and touch, without a keyboard drag mode or spoken move announcements (ADR-0018). Its controls are still named, 44 px buttons, and its pages pass the same automated accessibility checks as the rest of the site.
+
+### 5C.4. Reader
+
+- Public pages read only the published copy: the title, "In short", area, languages and tools, and the sections, never the drafts. "Updated" is the latest publish.
+- Each block type has its own component. Text is a small Markdown subset, parsed into a tree and drawn by React, so HTML typed into a lesson shows as text. A link becomes one only for `http`, `https` or a page on this site; `javascript:` and other addresses keep their words as plain text.
+- The page shows the summary first, then "On this page" (beside the lesson on wide screens, above it on phones), then the sections. Code scrolls sideways inside its own box and has a Copy code button whose result is announced.
+
+### 5C.5. Verification & Testing Scenarios
+
+| Scenario | How it is checked | Result |
+|---|---|---|
+| Unpublished edits stay hidden | API tests edit a published lesson's details, a section and a block, then read the public page, the list and the filters | Readers see the published version until "Publish changes" |
+| Publishing checks the content | API tests with no sections, untitled sections, empty blocks and an archived lesson | Each problem is named by section number; nothing is saved |
+| A layout that would lose a block | API tests send a missing, repeated, unknown or other lesson's block or section | Refused with "reload", and nothing changes |
+| A block's type cannot change | API test edits a heading as code | Refused |
+| Unsafe Markdown | Parser tests and a browser test with a `javascript:` link and `<b>` typed into text | Shown as plain text, never a link or HTML |
+| The whole editor in a browser | Playwright writes a lesson, moves blocks and sections by arrow and by drag, checks the outline and preview, reloads, publishes and reads it as a visitor, at four screen sizes | Passed, with axe checks along the way |
+| Touch dragging on a real tablet | A throwaway trial page, then the editor itself, on my Android tablet | Works; the trial showed the browser's drag picture jumping sideways, so the editor draws its own |
 
 ---
 
@@ -849,12 +927,12 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts and lessons |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, a lesson's public page before and after publishing, and the header's Menu, at four screen sizes | Written (56 tests) |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), a published lesson's page with its sections and copy button, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
 | Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
 | Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin pages once signed in and a published lesson's page | Written (16 tests, plus checks inside the sign-in and lesson tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 298 automated tests as of 2026-12-27: 210 for the API and 88 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 423 automated tests as of 2026-12-28: 327 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -868,6 +946,8 @@ There are 298 automated tests as of 2026-12-27: 210 for the API and 88 in the br
 | Sessions and rate limits are kept in memory | A restart logs everyone out and resets the limits | Milestone 9 |
 | An unpublished or archived lesson stays visible for up to 5 minutes | Something published by mistake cannot be taken down at once | Accepted for now: public pages keep answers for 5 minutes on purpose; the admin's messages say so |
 | Lessons cannot be deleted | Test lessons pile up as archived ones, including from each browser test run on a developer's machine | Deleting, blocked while a course uses the lesson, in milestone 7 |
+| Saving a published lesson's details still requires an "In short" sentence and an area | Removing them while reworking a published lesson is refused, even though readers keep seeing the published copy | Revisit if it gets in the way; it keeps every published lesson ready to publish again |
+| The editor has no undo | Something deleted by mistake has to be written again | Deleting anything with content asks first; undo may come later |
 | Two lessons that add the same new language or tool at the same moment | The second save fails with a server error instead of reusing the name | Not planned; unlikely with one admin |
 
 The complete list is kept in [AGENTS.md](../../AGENTS.md).
@@ -900,6 +980,8 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [Free monitoring and analytics](../decisions/0014-free-monitoring-and-analytics.md) | Reading the hosts' logs only, or letting the free API sleep with a "waking up" message | Errors and outages reach me before a visitor reports them, and visitors never wait a minute for the API to wake | Three more accounts to protect, Render's free hours almost all used by one service, and privacy rules so nothing personal reaches Sentry |
 | [Lessons readable on their own](../decisions/0015-lessons-readable-on-their-own.md) | Lessons only inside a course, or one lesson page with the course in the query string | A learner can go straight to the one lesson they need, and a shared lesson has one main address | Two lesson pages to build, and publishing a lesson makes it public before its courses are |
 | [One shared list of topics](../decisions/0016-shared-topics.md) | A separate list for each kind of content, or topics as text on each row | "Java" means the same thing everywhere, so one filter finds lessons, courses and articles | One more table, and a join table for each kind of content |
+| [A `type` field chooses the shape of a block's JSON](../decisions/0017-typed-block-bodies.md) | Separate endpoints for each block type, or one body with every field optional | One set of endpoints serves every block type, each type checks its own fields, and the website knows exactly which fields each type has | Jackson's subtype annotations to learn, and a line added to the subtype list for each new type |
+| [Pragmatic drag and drop for reordering blocks](../decisions/0018-drag-and-drop-library.md) | dnd-kit, @hello-pangea/dnd or React Aria | Small, maintained, and leaves the approved look to us; tried on my own Android tablet before choosing | Android centres the browser's drag picture under the finger, so the editor draws its own; there is no keyboard drag mode, since I am the only admin, with ↑ and ↓ buttons as the backup |
 | Public pages keep published answers for 5 minutes | Asking the API on every visit, or the API telling the website to refresh when something is published | Pages stay quick and keep working while the free API sleeps, and the API never has to call the website | An unpublished lesson can stay visible for up to 5 minutes |
 
 ### 7.2. Challenges Encountered & Solutions
@@ -942,7 +1024,23 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** This was drafted from the work. Rewrite it in your own words, and add what you thought when the build failed.
 
-**Candidates for challenges 6-8:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, saving the order of dragged blocks, and the duplicate web address that only appeared when two browser tests saved at the same moment.
+#### Challenge 6: Dragging on an Android tablet
+
+- **Problem:** I edit lessons on an Android tablet, so before choosing a drag and drop library I tried it on a throwaway page there. Dragging worked, but as soon as I picked a block up by its grip, the block jumped sideways by half its width. The library's own notes explained why: Android always centres the browser's drag picture under the finger, whatever the page asks for, so a block grabbed near its edge moves under the finger's centre.
+- **Solution:** A smaller drag picture did not help, because it was still centred. Instead, the editor hides the browser's picture and draws its own copy of the block, placed where the block was and moved with the finger from the point it was grabbed. I also moved the grip to the right of each block, so my finger no longer covers the block while dragging.
+- **Result:** On the tablet, a block now stays exactly where I grabbed it. The library choice and this fix are recorded in ADR-0018.
+
+**TODO:** This was drafted from the work. Rewrite it in your own words, and add how it felt to find the problem on your own device before building on it.
+
+#### Challenge 7: A drag test that dropped nowhere
+
+- **Problem:** The browser test for dragging a block passed nothing: the block never moved, though dragging worked by hand. My first guess was that the text boxes inside each block were swallowing the drop, and I added a change to stop them.
+- **Solution:** Instead of trusting the guess, I logged what the browser saw during the drag. The drop point was below the bottom of the window, so there was nothing under the pointer to drop on: Playwright's drag jumps straight to its target without scrolling, as a person's drag would. A second test then proved that dropping over a text box works, so I removed my first change again, and the test now scrolls first and moves the pointer in steps.
+- **Result:** The editor kept only the code it needs, and the drag tests pass at all four screen sizes.
+
+**TODO:** This was drafted from the work. Rewrite it in your own words.
+
+**Candidates for challenges 8-10:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, saving the order of dragged blocks, and the duplicate web address that only appeared when two browser tests saved at the same moment.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
@@ -973,6 +1071,10 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** What did you learn while building lessons? For example: JPA relationships and join tables, paging and filtering in one query, keeping a page's filters in its address, caching public pages, writing browser tests against the real API, or the Vercel build that failed. Tell me in a few words and I will draft the lines, as for the milestones above.
 
+**Milestone 5: Lesson editor and reader**
+
+**TODO:** What did you learn while building the editor and reader? For example: storing each block type in its own table with JPA inheritance, one JSON shape chosen by a `type` field, keeping a published copy apart from the drafts, saving as you type, drag and drop on touch screens, or turning Markdown into safe React elements. Tell me in a few words and I will draft the lines, as for the milestones above.
+
 **TODO:** Add an "I expected..." opening to any line, and a line of your own for anything else you learned.
 
 ---
@@ -994,7 +1096,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen: the admin writes and publishes them, and anyone can find and read them. Their sections and blocks, courses and articles are not built yet.
+- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen, including their sections and blocks: the admin writes them in a block editor, previews and publishes them, and anyone can find and read them. Key words, images, quizzes, courses and articles are not built yet.
 - **Foundation:** Roles, migrations, security rules, monitoring and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -1003,8 +1105,8 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 |---|---|---|
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
 | Admin | Sign in and out in a browser; write, publish, unpublish, archive and restore lessons; view, disable and enable users through the API | No user management screens; cannot delete users or lessons |
-| Content | Lessons with an area, languages and tools, and "In short" | No sections or blocks until the editor (milestone 5); no courses or articles |
-| Website | Design system, page shell, home page, admin log in, the admin lesson screens, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
+| Content | Lessons with an area, languages and tools, "In short", and sections of heading, text and code blocks, published as a separate copy | No key words, images or quizzes until milestone 6; no courses or articles |
+| Website | Design system, page shell, home page, admin log in, the admin lesson screens with the block editor and preview, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
 | Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
 **Readiness vs. UI gap:** Signing in and out works in the browser. The other account features exist only in the API until learner accounts in milestone 11.
@@ -1029,7 +1131,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
 | 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
-| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27) |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28) |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
 | 5. Finding the way | Search and learning paths | After launch | Planned |

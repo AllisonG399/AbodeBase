@@ -10,11 +10,16 @@ import type { components } from "@/lib/api/schema";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type SubmitEvent } from "react";
 import { type Area, areaLabels, type LessonStatus as Status } from "./labels";
+import { ContentEditor } from "./editor/content-editor";
+import { contentChecks } from "./editor/content-checks";
+import { saveContentNow } from "./editor/content-saves";
+import { LessonOutline } from "./editor/lesson-outline";
 import { LessonStatus } from "./lesson-status";
 import { MAX_SLUG_LENGTH, slugify } from "./slugify";
 import { TopicPicker } from "./topic-picker";
 
 type Lesson = components["schemas"]["AdminLessonResponse"];
+type LessonContent = components["schemas"]["LessonContentResponse"];
 
 type Field = "title" | "slug" | "summary" | "area" | "topics";
 type FieldErrors = Partial<Record<Field, string[]>>;
@@ -24,11 +29,15 @@ const MAX_SUMMARY_LENGTH = 160;
 const UNREACHABLE = "We couldn't reach AbodeBase. Please try again.";
 
 /** What the admin can do: save the details, or save and change the status. */
-type Action = "save" | "publish" | "unpublish" | "archive" | "restore";
-type StatusAction = Exclude<Action, "save">;
+type Action =
+  "save" | "publish" | "unpublish" | "archive" | "restore" | "preview";
+type StatusAction = Exclude<Action, "save" | "preview">;
 
-/** Set right after a new lesson's first save, so its edit page can say so. */
-export type LessonNotice = "created" | "published";
+/**
+ * Set right after a new lesson's first save, so its edit page can say so.
+ * A new lesson can't be published yet: it has no sections until it is saved.
+ */
+export type LessonNotice = "created";
 
 const newStatus: Record<StatusAction, Status> = {
   publish: "PUBLISHED",
@@ -39,8 +48,6 @@ const newStatus: Record<StatusAction, Status> = {
 
 const doneText: Record<StatusAction | LessonNotice, string> = {
   created: "Lesson created. It is a draft, hidden from visitors.",
-  published:
-    "Lesson created and published. Anyone can read it within a few minutes.",
   publish: "Published. Anyone can read it within a few minutes.",
   unpublish:
     "Unpublished. It is a draft again; visitors stop seeing it within a few minutes.",
@@ -51,6 +58,7 @@ const doneText: Record<StatusAction | LessonNotice, string> = {
 const busyText: Record<Action, string> = {
   save: "Saving…",
   publish: "Publishing…",
+  preview: "Opening preview…",
   unpublish: "Unpublishing…",
   archive: "Archiving…",
   restore: "Restoring…",
@@ -76,7 +84,8 @@ const confirmText: Record<
 const statusText: Record<Status, string> = {
   DRAFT:
     "Hidden from visitors. Publishing makes it readable at once on its own page, even before it is in a course.",
-  PUBLISHED: "Anyone can read it. Saved changes show within a few minutes.",
+  PUBLISHED:
+    "Anyone can read it. Saved changes stay hidden from visitors until you publish them.",
   ARCHIVED: "Hidden from visitors. Restore it as a draft to publish it again.",
 };
 
@@ -100,13 +109,17 @@ function savedAt(): string {
 /**
  * One form for a new lesson and for editing one (admin-lessons.html). A draft
  * can be saved with only a title; the "Ready to publish?" list shows what
- * publishing will need. In milestone 4 saved details go live at once.
+ * publishing will need. Saved details of a published lesson reach visitors
+ * only when the admin presses "Publish changes" (ADR-0006).
  */
 export function LessonForm({
   lesson: initial,
+  content,
   notice,
 }: {
   lesson?: Lesson;
+  /** The draft sections and blocks; only an existing lesson has them. */
+  content?: LessonContent;
   notice?: LessonNotice;
 }) {
   const router = useRouter();
@@ -138,10 +151,16 @@ export function LessonForm({
   // Locked once published, so links to the lesson keep working.
   const slugLocked = status === "PUBLISHED";
 
+  // The draft sections and blocks, written in the content editor and read by
+  // the outline and the checks beside it.
+  const [sections, setSections] = useState(content?.sections ?? []);
+
   const ready = [
     { label: "A title", done: Boolean(title.trim()) },
     { label: 'An "In short" sentence', done: Boolean(summary.trim()) },
     { label: "An area", done: Boolean(area) },
+    // A new lesson has no content yet; it is added after the first save.
+    ...(lesson ? contentChecks(sections) : []),
   ];
 
   // Typing in a field clears its error, so a fixed field stops saying it is wrong.
@@ -217,7 +236,8 @@ export function LessonForm({
     setFormError("");
     setSaved("");
 
-    const saving = action === "save" || action === "publish";
+    const saving =
+      action === "save" || action === "publish" || action === "preview";
     if (saving) {
       const missing = missingFields(action === "publish");
       const count = Object.keys(missing).length;
@@ -260,7 +280,37 @@ export function LessonForm({
         }
       }
 
-      if (action !== "save" && current) {
+      // The preview shows the saved draft, so everything is saved first.
+      if (action === "preview") {
+        if (!current || !(await saveContentNow())) {
+          setPending(null);
+          setFormError(
+            "Some lesson content isn't saved yet. Save it, then preview.",
+          );
+          return;
+        }
+        router.push(`/admin/lessons/${current.id}/preview`);
+        return;
+      }
+
+      // Publishing checks the content and saves the copy readers see; the
+      // other actions only change the status.
+      const wasPublished = current?.status === "PUBLISHED";
+      if (action === "publish" && current) {
+        // The content editor's last typing goes first, so nothing is missed.
+        if (!(await saveContentNow())) {
+          setPending(null);
+          setFormError(
+            "Some lesson content isn't saved yet. Save it, then publish.",
+          );
+          return;
+        }
+        current = await unwrap(
+          api.POST("/api/admin/lessons/{id}/publish", {
+            params: { path: { id: current.id } },
+          }),
+        );
+      } else if (action !== "save" && current) {
         current = await unwrap(
           api.PATCH("/api/admin/lessons/{id}/status", {
             params: { path: { id: current.id } },
@@ -271,8 +321,7 @@ export function LessonForm({
 
       if (!lesson && current) {
         // replace, not push: Back should return to the library, not an empty form.
-        const done: LessonNotice =
-          action === "publish" ? "published" : "created";
+        const done: LessonNotice = "created";
         router.replace(`/admin/lessons/${current.id}?done=${done}`);
         return;
       }
@@ -282,7 +331,11 @@ export function LessonForm({
       if (action === "save") {
         setSaved(`Saved at ${savedAt()}.`);
       } else {
-        setSaved(doneText[action]);
+        setSaved(
+          action === "publish" && wasPublished
+            ? "Changes published. Visitors see them within a few minutes."
+            : doneText[action],
+        );
         statusRef.current?.focus();
       }
     } catch (error) {
@@ -305,7 +358,7 @@ export function LessonForm({
         </p>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
           <Card as="section" aria-labelledby="lesson-basics">
             <h2 id="lesson-basics" className="mb-4">
@@ -396,133 +449,184 @@ export function LessonForm({
             </div>
           </Card>
 
-          <Card as="section" tone="sand" aria-labelledby="lesson-content">
-            <h2 id="lesson-content" className="mb-2">
-              Lesson content
-            </h2>
-            <p>
-              Sections, text, code and the other blocks are written in the
-              lesson editor, which comes next. Until then the public page shows
-              the title, the &ldquo;In short&rdquo; sentence, the area and the
-              languages, with a note that the full lesson is coming.
-            </p>
-          </Card>
+          {lesson && content ? (
+            <ContentEditor
+              lessonId={lesson.id}
+              sections={sections}
+              setSections={setSections}
+            />
+          ) : (
+            <Card as="section" tone="sand" aria-labelledby="lesson-content">
+              <h2 id="lesson-content" className="mb-2">
+                Lesson content
+              </h2>
+              <p>
+                Save the lesson first, then add its sections, headings, text and
+                code here.
+              </p>
+            </Card>
+          )}
         </div>
 
-        <Card as="aside" aria-labelledby="lesson-status">
-          <h2
-            id="lesson-status"
-            ref={statusRef}
-            tabIndex={-1}
-            className="mb-3 text-h3"
+        {/* Status, then the outline. From 768 px this column stays in view and
+            scrolls on its own, so the outline can sit beside the content while
+            the page scrolls through it. */}
+        <div className="flex flex-col gap-6 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:self-start md:overflow-y-auto md:overscroll-contain">
+          <Card
+            as="aside"
+            aria-labelledby="lesson-status"
+            className="md:shrink-0"
           >
-            Status
-          </h2>
-          <div className="flex flex-col gap-4">
-            <p>
-              <LessonStatus status={status} />
-            </p>
-            <p className="text-sm text-ink-muted">{statusText[status]}</p>
-
-            {status === "DRAFT" && (
-              <div>
-                <h3 className="mb-2 font-sans text-base font-bold">
-                  Ready to publish?
-                </h3>
-                <ul className="flex flex-col gap-1">
-                  {ready.map((item) => (
-                    <li key={item.label} className="flex gap-2">
-                      {/* A tick or a cross as well as the words, never color alone. */}
-                      <span
-                        aria-hidden="true"
-                        className={item.done ? "text-palm" : "text-terracotta"}
-                      >
-                        {item.done ? "✓" : "✗"}
-                      </span>
-                      <span>
-                        {item.label}
-                        <span className="sr-only">
-                          {item.done ? ", done" : ", missing"}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Always on the page, so screen readers announce it when the text changes. */}
-            <p
-              role="alert"
-              className="flex gap-1.5 text-sm text-terracotta empty:hidden"
+            <h2
+              id="lesson-status"
+              ref={statusRef}
+              tabIndex={-1}
+              className="mb-3 text-h3"
             >
-              {formError && (
-                <>
-                  <span aria-hidden="true" className="font-bold">
-                    !
-                  </span>
-                  <span>{formError}</span>
-                </>
-              )}
-            </p>
+              Status
+            </h2>
+            <div className="flex flex-col gap-4">
+              <p>
+                <LessonStatus status={status} />
+              </p>
+              <p className="text-sm text-ink-muted">{statusText[status]}</p>
 
-            <div className="flex flex-col gap-3">
               {status === "DRAFT" && (
-                <>
-                  <ActionButton action="publish" pending={pending} onRun={run}>
-                    Publish
-                  </ActionButton>
-                  <ActionButton
-                    action="save"
-                    variant="plain"
-                    pending={pending}
-                    submit
-                  >
-                    Save draft
-                  </ActionButton>
-                </>
+                <div>
+                  <h3 className="mb-2 font-sans text-base font-bold">
+                    Ready to publish?
+                  </h3>
+                  <ul className="flex flex-col gap-1">
+                    {ready.map((item) => (
+                      <li key={item.label} className="flex gap-2">
+                        {/* A tick or a cross as well as the words, never color alone. */}
+                        <span
+                          aria-hidden="true"
+                          className={
+                            item.done ? "text-palm" : "text-terracotta"
+                          }
+                        >
+                          {item.done ? "✓" : "✗"}
+                        </span>
+                        <span>
+                          {item.label}
+                          <span className="sr-only">
+                            {item.done ? ", done" : ", missing"}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              {status === "PUBLISHED" && (
-                <>
-                  <ActionButton action="save" pending={pending} submit>
-                    Save changes
-                  </ActionButton>
+
+              {/* Always on the page, so screen readers announce it when the text changes. */}
+              <p
+                role="alert"
+                className="flex gap-1.5 text-sm text-terracotta empty:hidden"
+              >
+                {formError && (
+                  <>
+                    <span aria-hidden="true" className="font-bold">
+                      !
+                    </span>
+                    <span>{formError}</span>
+                  </>
+                )}
+              </p>
+
+              <div className="flex flex-col gap-3">
+                {status === "DRAFT" && (
+                  <>
+                    {lesson && (
+                      <ActionButton
+                        action="publish"
+                        pending={pending}
+                        onRun={run}
+                      >
+                        Publish
+                      </ActionButton>
+                    )}
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save draft
+                    </ActionButton>
+                  </>
+                )}
+                {status === "PUBLISHED" && (
+                  <>
+                    <ActionButton
+                      action="publish"
+                      pending={pending}
+                      onRun={run}
+                    >
+                      Publish changes
+                    </ActionButton>
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save changes
+                    </ActionButton>
+                    <ActionButton
+                      action="unpublish"
+                      variant="plain"
+                      pending={pending}
+                      onRun={() => setAsking("unpublish")}
+                    >
+                      Unpublish
+                    </ActionButton>
+                    <ActionButton
+                      action="archive"
+                      variant="plain"
+                      pending={pending}
+                      onRun={() => setAsking("archive")}
+                    >
+                      Archive
+                    </ActionButton>
+                  </>
+                )}
+                {status === "ARCHIVED" && (
+                  <>
+                    <ActionButton
+                      action="restore"
+                      pending={pending}
+                      onRun={run}
+                    >
+                      Restore to draft
+                    </ActionButton>
+                    <ActionButton
+                      action="save"
+                      variant="plain"
+                      pending={pending}
+                      submit
+                    >
+                      Save changes
+                    </ActionButton>
+                  </>
+                )}
+                {/* The saved draft as readers will see it, before anyone can. */}
+                {lesson && (
                   <ActionButton
-                    action="unpublish"
+                    action="preview"
                     variant="plain"
                     pending={pending}
-                    onRun={() => setAsking("unpublish")}
+                    onRun={run}
                   >
-                    Unpublish
+                    Preview
                   </ActionButton>
-                  <ActionButton
-                    action="archive"
-                    variant="plain"
-                    pending={pending}
-                    onRun={() => setAsking("archive")}
-                  >
-                    Archive
-                  </ActionButton>
-                </>
-              )}
-              {status === "ARCHIVED" && (
-                <>
-                  <ActionButton action="restore" pending={pending} onRun={run}>
-                    Restore to draft
-                  </ActionButton>
-                  <ActionButton
-                    action="save"
-                    variant="plain"
-                    pending={pending}
-                    submit
-                  >
-                    Save changes
-                  </ActionButton>
-                </>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+          {lesson && content && <LessonOutline sections={sections} />}
+        </div>
       </div>
 
       {asking && (

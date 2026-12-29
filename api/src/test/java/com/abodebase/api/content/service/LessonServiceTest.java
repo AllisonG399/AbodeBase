@@ -2,9 +2,11 @@ package com.abodebase.api.content.service;
 
 import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.AdminLessonResponse;
+import com.abodebase.api.content.dto.HeadingBlockRequest;
 import com.abodebase.api.content.dto.LessonCountsResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.PageResponse;
+import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.Area;
 import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.repository.LessonRepository;
@@ -15,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Tests Include:
  * Create
  * Topics
- * Publishing
+ * Status
  * Editing A Published Lesson
  * Editing The Web Address
  * Unknown Lesson
@@ -47,6 +48,15 @@ class LessonServiceTest {
 
     @Autowired
     private TopicRepository topicRepository;
+
+    @Autowired
+    private SectionService sectionService;
+
+    @Autowired
+    private BlockService blockService;
+
+    @Autowired
+    private PublishService publishService;
 
     // ============================================
     // Create
@@ -128,38 +138,16 @@ class LessonServiceTest {
     }
 
     // ============================================
-    // Publishing
+    // Status
     // ============================================
 
     @Test
-    void publishingNeedsASummaryAndAnArea() {
-        UUID id = lessonService.createLesson(request("Draft", "draft", null, null)).getId();
+    void publishingGoesThroughPublishOnly() {
+        UUID id = readyLesson("status-cannot-publish");
 
         assertThatThrownBy(() -> lessonService.changeStatus(id, LessonStatus.PUBLISHED))
             .isInstanceOf(BadRequestException.class)
-            .hasMessage("Add an \"In short\" sentence and an area before publishing.");
-    }
-
-    @Test
-    void publishingNamesOnlyWhatIsMissing() {
-        UUID id = lessonService.createLesson(request("Draft", "draft", "Has a summary.", null)).getId();
-
-        assertThatThrownBy(() -> lessonService.changeStatus(id, LessonStatus.PUBLISHED))
-            .isInstanceOf(BadRequestException.class)
-            .hasMessage("Add an area before publishing.");
-    }
-
-    @Test
-    void theFirstPublishDateIsKeptWhenPublishedAgain() {
-        UUID id = readyLesson("ready-lesson");
-
-        LocalDateTime firstPublished = lessonService.changeStatus(id, LessonStatus.PUBLISHED).getPublishedAt();
-        lessonService.changeStatus(id, LessonStatus.DRAFT);
-        AdminLessonResponse republished = lessonService.changeStatus(id, LessonStatus.PUBLISHED);
-
-        assertThat(firstPublished).isNotNull();
-        assertThat(republished.getStatus()).isEqualTo(LessonStatus.PUBLISHED);
-        assertThat(republished.getPublishedAt()).isEqualTo(firstPublished);
+            .hasMessage("Use Publish to publish a lesson.");
     }
 
     @Test
@@ -178,7 +166,7 @@ class LessonServiceTest {
     @Test
     void aPublishedWebAddressCannotChange() {
         UUID id = readyLesson("locked-slug");
-        lessonService.changeStatus(id, LessonStatus.PUBLISHED);
+        publish(id);
 
         LessonRequest edit = request("Ready", "new-slug", "Ready to read.", Area.BACK_END);
 
@@ -190,7 +178,7 @@ class LessonServiceTest {
     @Test
     void aPublishedLessonCannotLoseItsSummary() {
         UUID id = readyLesson("keeps-summary");
-        lessonService.changeStatus(id, LessonStatus.PUBLISHED);
+        publish(id);
 
         LessonRequest edit = request("Ready", "keeps-summary", "", Area.BACK_END);
 
@@ -202,7 +190,7 @@ class LessonServiceTest {
     @Test
     void aPublishedLessonCanBeEditedOtherwise() {
         UUID id = readyLesson("edit-me");
-        lessonService.changeStatus(id, LessonStatus.PUBLISHED);
+        publish(id);
 
         AdminLessonResponse edited = lessonService.updateLesson(
             id,
@@ -249,7 +237,7 @@ class LessonServiceTest {
         assertThatThrownBy(() -> lessonService.getLesson(unknown))
             .isInstanceOf(BadRequestException.class)
             .hasMessage("Lesson not found.");
-        assertThatThrownBy(() -> lessonService.changeStatus(unknown, LessonStatus.PUBLISHED))
+        assertThatThrownBy(() -> lessonService.changeStatus(unknown, LessonStatus.DRAFT))
             .isInstanceOf(BadRequestException.class)
             .hasMessage("Lesson not found.");
     }
@@ -284,7 +272,7 @@ class LessonServiceTest {
     void theListCanShowOneStatus() {
         lessonService.createLesson(request("Still a draft", "status-draft", null, null));
         UUID published = readyLesson("status-published");
-        lessonService.changeStatus(published, LessonStatus.PUBLISHED);
+        publish(published);
 
         PageResponse<AdminLessonResponse> list =
             lessonService.listLessons(0, 50, LessonStatus.PUBLISHED, null);
@@ -343,7 +331,7 @@ class LessonServiceTest {
 
         lessonService.createLesson(request("Counted draft", "counted-draft", null, null));
         UUID published = readyLesson("counted-published");
-        lessonService.changeStatus(published, LessonStatus.PUBLISHED);
+        publish(published);
 
         LessonCountsResponse after = lessonService.countLessons();
 
@@ -364,6 +352,17 @@ class LessonServiceTest {
         request.setSummary(summary);
         request.setArea(area);
         return request;
+    }
+
+    // Gives the lesson the content publishing needs, then publishes it.
+    private AdminLessonResponse publish(UUID lessonId) {
+        SectionRequest section = new SectionRequest();
+        section.setTitle("Section");
+        UUID sectionId = sectionService.addSection(lessonId, section).getId();
+        HeadingBlockRequest heading = new HeadingBlockRequest();
+        heading.setText("Heading");
+        blockService.addBlock(lessonId, sectionId, heading);
+        return publishService.publish(lessonId);
     }
 
     // A draft with everything publishing needs.

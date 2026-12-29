@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and lessons are the first content: the admin writes and publishes them, and anyone can find them on the Learn page and read them on their own page. Each lesson's sections and blocks come with the editor next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and lessons are the first content: the admin writes their sections, headings, text and code in a block editor, previews and publishes them, and anyone can find them on the Learn page and read them on their own page. Key words, images and quizzes come next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
 
 ## Why
 
@@ -30,6 +30,7 @@ Learning technology often means using one site for explanations, another for str
 - Account deletion, either immediate or with a 30-day grace period to change your mind, then removed by a nightly job
 - Admin endpoints to view, disable and re-enable users; disabling a user also ends their active sessions
 - Lessons: the admin creates, edits, publishes, unpublishes, archives and restores them, with an area and up to five languages and tools from one shared list; anyone can list published lessons by area and language and read one
+- Lesson content: sections of heading, text and code blocks, each block type in its own table and chosen in the API's JSON by a `type` field; reordering within and between sections in one request; publishing builds one read-only copy, so edits stay hidden from readers until they are published
 
 **Built: website**
 
@@ -39,7 +40,8 @@ Learning technology often means using one site for explanations, another for str
 - Mobile first and accessible: fluid type, 44 px touch targets, visible focus, reduced motion, and automated accessibility checks at four screen sizes
 - The admin log in page at `/admin/login`, and an admin area that only the admin can open, with logging out
 - The admin's lesson library (status filter, title search) and lesson form, with a "Ready to publish?" checklist
-- The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson
+- A block editor in the lesson form: changes save as they are made, blocks move by dragging (mouse or touch) or with arrow buttons, a live outline sits beside it, and a preview shows the saved draft as readers will see it
+- The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson with its sections, an outline and code examples with a copy button; lesson text is a small Markdown subset drawn safely, never as raw HTML
 - The site's main links in the header, behind a Menu button on smaller screens
 
 **Built: security and monitoring**
@@ -52,8 +54,7 @@ Learning technology often means using one site for explanations, another for str
 
 **Planned for the first release**
 
-- Courses and modules that anyone can read without an account, and lessons with their full content
-- A drag-and-drop block editor for writing lessons and articles, with drafts and publishing
+- Courses and modules that anyone can read without an account
 - Vocabulary lists, images and short quizzes inside lessons
 - Articles about technology news
 

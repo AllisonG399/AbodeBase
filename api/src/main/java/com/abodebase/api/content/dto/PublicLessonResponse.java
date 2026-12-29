@@ -8,8 +8,10 @@ import java.util.List;
 
 /**
  * A published lesson as visitors see it, on the Learn page and the lesson page.
+ * Everything here comes from the published copy (ADR-0006), except the slug
+ * and publishedAt (the first publish, for "Newest"). updatedAt is the latest
+ * publish, so draft edits never show as an update.
  * Summary and area are always present, because publishing requires them.
- * The lesson's sections and blocks join it in milestone 5.
  */
 public class PublicLessonResponse {
 

@@ -40,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Unknown ID
  * Edit
  * Status
+ * Publish
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -354,24 +355,19 @@ class AdminLessonControllerTest {
     // ============================================
 
     @Test
-    void theAdminCanPublishAReadyLesson() throws Exception {
+    void theAdminCanPublishALessonWithContent() throws Exception {
         MockHttpSession admin = loginAsAdmin();
         String id = createLesson(admin, "Ready", "ready");
+        addContent(admin, id);
 
-        mockMvc.perform(
-            patch(LESSONS + "/" + id + "/status")
-                .with(csrf())
-                .session(admin)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\": \"PUBLISHED\"}")
-        )
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("PUBLISHED"))
-        .andExpect(jsonPath("$.publishedAt").isNotEmpty());
+        mockMvc.perform(post(LESSONS + "/" + id + "/publish").with(csrf()).session(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("PUBLISHED"))
+            .andExpect(jsonPath("$.publishedAt").isNotEmpty());
     }
 
     @Test
-    void publishingWithoutASummaryExplainsWhy() throws Exception {
+    void publishingListsEverythingMissing() throws Exception {
         MockHttpSession admin = loginAsAdmin();
         String body = """
             {
@@ -391,6 +387,18 @@ class AdminLessonControllerTest {
             .andReturn().getResponse().getContentAsString()
         );
 
+        mockMvc.perform(post(LESSONS + "/" + id + "/publish").with(csrf()).session(admin))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(
+                "Fix 3 things before publishing: add an \"In short\" sentence; choose an area; add a section."
+            ));
+    }
+
+    @Test
+    void publishingThroughTheStatusIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String id = createLesson(admin, "Status publish", "status-publish");
+
         mockMvc.perform(
             patch(LESSONS + "/" + id + "/status")
                 .with(csrf())
@@ -399,8 +407,31 @@ class AdminLessonControllerTest {
                 .content("{\"status\": \"PUBLISHED\"}")
         )
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail")
-            .value("Add an \"In short\" sentence and an area before publishing."));
+        .andExpect(jsonPath("$.detail").value("Use Publish to publish a lesson."));
+    }
+
+    @Test
+    void publishingWithoutACsrfTokenIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String id = createLesson(admin, "No token", "publish-no-token");
+
+        mockMvc.perform(post(LESSONS + "/" + id + "/publish").session(admin))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aRegularUserCannotPublish() throws Exception {
+        String id = createLesson(loginAsAdmin(), "Not yours", "publish-not-yours");
+
+        mockMvc.perform(post(LESSONS + "/" + id + "/publish").with(csrf()).session(loginAsNewUser()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void publishingAnUnknownLessonIsRefused() throws Exception {
+        mockMvc.perform(post(LESSONS + "/" + UUID.randomUUID() + "/publish").with(csrf()).session(loginAsAdmin()))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Lesson not found."));
     }
 
     @Test
@@ -447,6 +478,30 @@ class AdminLessonControllerTest {
         .andReturn().getResponse().getContentAsString();
 
         return idOf(response);
+    }
+
+    // One section with one heading: what publishing needs besides the details.
+    private void addContent(MockHttpSession admin, String lessonId) throws Exception {
+        String sectionId = idOf(
+            mockMvc.perform(
+                post(LESSONS + "/" + lessonId + "/sections")
+                    .with(csrf())
+                    .session(admin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"title\": \"Section\"}")
+            )
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString()
+        );
+
+        mockMvc.perform(
+            post(LESSONS + "/" + lessonId + "/sections/" + sectionId + "/blocks")
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\": \"HEADING\", \"text\": \"Heading\"}")
+        )
+        .andExpect(status().isCreated());
     }
 
     private String idOf(String json) {
