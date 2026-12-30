@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and lessons are the first content: the admin writes their sections, headings, text and code in a block editor, previews and publishes them, and anyone can find them on the Learn page and read them on their own page, with a lesson's key words in a vocabulary list beside it. Images and quizzes come next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and lessons are the first content: the admin writes their sections, headings, text and code in a block editor, previews and publishes them, and anyone can find them on the Learn page and read them on their own page, with a lesson's key words in a vocabulary list beside it and its pictures, stored in Cloudinary. Quizzes come next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
 
 ## Why
 
@@ -30,7 +30,8 @@ Learning technology often means using one site for explanations, another for str
 - Account deletion, either immediate or with a 30-day grace period to change your mind, then removed by a nightly job
 - Admin endpoints to view, disable and re-enable users; disabling a user also ends their active sessions
 - Lessons: the admin creates, edits, publishes, unpublishes, archives and restores them, with an area and up to five languages and tools from one shared list; anyone can list published lessons by area and language and read one
-- Lesson content: sections of heading, text, code and key word blocks, each block type in its own table and chosen in the API's JSON by a `type` field; reordering within and between sections in one request; publishing builds one read-only copy, so edits stay hidden from readers until they are published
+- Lesson content: sections of heading, text, code, key word and image blocks, each block type in its own table and chosen in the API's JSON by a `type` field; reordering within and between sections in one request; publishing builds one read-only copy, so edits stay hidden from readers until they are published
+- Lesson images: uploaded through the API to Cloudinary, checked by their first bytes (PNG, JPEG or WebP, at most 4 MB), stored without photo details such as location, and deleted once no draft or published lesson uses them
 
 **Built: website**
 
@@ -41,7 +42,7 @@ Learning technology often means using one site for explanations, another for str
 - The admin log in page at `/admin/login`, and an admin area that only the admin can open, with logging out
 - The admin's lesson library (status filter, title search) and lesson form, with a "Ready to publish?" checklist
 - A block editor in the lesson form: changes save as they are made, blocks move by dragging (mouse or touch) or with arrow buttons, a live outline sits beside it, and a preview shows the saved draft as readers will see it
-- The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson with its sections, an outline and code examples with a copy button, and a vocabulary list whose words open their definitions; lesson text is a small Markdown subset drawn safely, never as raw HTML
+- The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson with its sections, an outline and code examples with a copy button, a vocabulary list whose words open their definitions, and pictures sized for each screen; lesson text is a small Markdown subset drawn safely, never as raw HTML
 - The site's main links in the header, behind a Menu button on smaller screens
 
 **Built: security and monitoring**
@@ -55,7 +56,7 @@ Learning technology often means using one site for explanations, another for str
 **Planned for the first release**
 
 - Courses and modules that anyone can read without an account
-- Images and short quizzes inside lessons
+- Short quizzes inside lessons
 - Articles about technology news
 
 **Later:** flashcards, including highlighting lesson text to make one, learner accounts with saved progress, search and learning paths. See the [roadmap](docs/planning/roadmap.md).
@@ -102,7 +103,7 @@ $env:ABODEBASE_ADMIN_EMAIL = "you@example.com"
 $env:ABODEBASE_ADMIN_PASSWORD = "choose-a-strong-password"
 ```
 
-The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`. Leave `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` unset on your own machine, so nothing is sent to Sentry; they are set only on the hosts.
+The admin username must be 3-30 letters and digits, and cannot be a reserved name such as `admin`. To sign up test accounts by hand, also set `ABODEBASE_REGISTRATION_ENABLED` to `true`. Leave `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` unset on your own machine, so nothing is sent to Sentry; they are set only on the hosts. To upload lesson images locally, set `CLOUDINARY_URL` (from your Cloudinary dashboard, and never shared with the website); your uploads go to the `abodebase/local` folder unless `CLOUDINARY_FOLDER` says otherwise. Without it, everything else still works and uploads are refused.
 
 ### 2. Start the database
 
