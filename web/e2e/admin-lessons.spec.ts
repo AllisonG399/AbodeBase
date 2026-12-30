@@ -200,6 +200,38 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   // Above the code, so the code stays the lesson's last block for the moves below.
   await section.getByRole("button", { name: "Move key word block up" }).click();
 
+  // An image block. Nothing reaches Cloudinary in these tests: each file is
+  // refused first, by the browser or by the API, which reads its first bytes.
+  await section
+    .getByRole("button", { name: "Add an image block to section 1" })
+    .click();
+  const imageFile = section.getByLabel("Image file");
+  await expect(imageFile).toBeFocused();
+  const uploadMessage = section.getByRole("alert");
+  await imageFile.setInputFiles({
+    name: "notes.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("Only text, named as a picture."),
+  });
+  await expect(uploadMessage).toHaveText("Choose a PNG, JPEG or WebP image.");
+  await imageFile.setInputFiles({
+    name: "huge.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(4 * 1024 * 1024 + 1),
+  });
+  await expect(uploadMessage).toHaveText("Choose an image of 4 MB or less.");
+  await imageFile.setInputFiles({
+    name: "moving.gif",
+    mimeType: "image/gif",
+    buffer: Buffer.from("GIF89a"),
+  });
+  await expect(uploadMessage).toHaveText("Choose a PNG, JPEG or WebP image.");
+  // Without a picture it is an empty block, so it goes without asking.
+  await expect(status.getByText("No empty blocks, missing")).toBeAttached();
+  await section.getByRole("button", { name: "Delete image block" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(section.getByLabel("Image file")).toHaveCount(0);
+
   // An empty block is deleted without asking; one with content asks first.
   const headings = section.getByRole("textbox", { name: "Heading" });
   await section
@@ -392,9 +424,13 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   ).toHaveCount(0);
 
   // ...they are in the vocabulary list, and a word opens its definition.
+  // Below 1280 px the vocabulary and the outline start folded up above the
+  // lesson; from 1280 px they are open beside it.
+  const wide = (visitor.viewportSize()?.width ?? 0) >= 1280;
   const vocabulary = visitor.getByRole("region", { name: "Vocabulary" });
   const word = vocabulary.getByRole("button", { name: "Salt" });
   const definition = visitor.getByRole("dialog", { name: "Salt" });
+  await unfold(vocabulary, word, wide);
   await word.click();
   await expect(definition).toBeVisible();
   await expect(
@@ -429,6 +465,11 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
 
   // The outline jumps to the section and the heading.
   const outline = visitor.getByRole("navigation", { name: "On this page" });
+  await unfold(
+    outline,
+    outline.getByRole("link", { name: "Why it matters" }),
+    wide,
+  );
   await outline.getByRole("link", { name: "Why it matters" }).click();
   await expect(visitor).toHaveURL(/#heading-[0-9a-f-]{36}$/);
 
@@ -500,6 +541,23 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   ).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+/**
+ * Checks a fold beside the lesson: open from 1280 px; below that closed, with
+ * its contents hidden, until its title bar is pressed.
+ */
+async function unfold(box: Locator, inside: Locator, wide: boolean) {
+  const fold = box.locator("details");
+  if (wide) {
+    await expect(fold).toHaveAttribute("open", "");
+  } else {
+    await expect(fold).not.toHaveAttribute("open");
+    await expect(inside).toBeHidden();
+    await box.locator("summary").click();
+    await expect(fold).toHaveAttribute("open", "");
+  }
+  await expect(inside).toBeVisible();
+}
 
 test("an unknown lesson shows the not found page", async ({ page }) => {
   await signIn(page);

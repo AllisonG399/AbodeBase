@@ -15,6 +15,13 @@ spring:
   flyway:
     enabled: true
 
+  # Images are at most 4 MB (AGENTS.md); the request may be a little larger,
+  # for the form around the file. Bigger ones are refused before they are read.
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 5MB
+
 server:
   port: ${PORT:8080}
   servlet:
@@ -64,3 +71,10 @@ abodebase:
     password: ${ABODEBASE_ADMIN_PASSWORD:}
   registration:
     enabled: ${ABODEBASE_REGISTRATION_ENABLED:false}
+  # Lesson images (ADR-0007). Empty in tests and CI, where uploads are never
+  # sent. The folder keeps this machine's uploads apart from the live site's,
+  # which share one Cloudinary account: Render sets CLOUDINARY_FOLDER to
+  # abodebase/live.
+  cloudinary:
+    url: ${CLOUDINARY_URL:}
+    folder: ${CLOUDINARY_FOLDER:abodebase/local}

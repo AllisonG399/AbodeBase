@@ -1,7 +1,11 @@
 package com.abodebase.api.common.exception;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.abodebase.api.common.service.ErrorReporter;
 
@@ -17,6 +21,7 @@ import static org.mockito.Mockito.verify;
  * Tests Include:
  * Unexpected Error Is Reported
  * Bad Request Is Not Reported
+ * An Upload Too Large Gets A Plain Message
  */
 class GlobalExceptionHandlerTest {
 
@@ -45,6 +50,25 @@ class GlobalExceptionHandlerTest {
     void badRequestIsNotReported() {
         handler.handleBadRequestException(new BadRequestException("Fix this field."));
 
+        verify(errorReporter, never()).report(any());
+    }
+
+    // ============================================
+    // An Upload Too Large Gets A Plain Message
+    // ============================================
+
+    // MockMvc never applies the multipart size limits, so the reply is checked here.
+    @Test
+    void anUploadTooLargeGetsAPlainMessageAndIsNotReported() {
+        ResponseEntity<Object> reply = handler.handleMaxUploadSizeExceededException(
+            new MaxUploadSizeExceededException(4 * 1024 * 1024),
+            new HttpHeaders(),
+            HttpStatus.CONTENT_TOO_LARGE,
+            null
+        );
+
+        assertThat(reply.getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
+        assertThat(((ProblemDetail) reply.getBody()).getDetail()).isEqualTo("Choose a file of 4 MB or less.");
         verify(errorReporter, never()).report(any());
     }
 }

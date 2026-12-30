@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/lessons/{lessonId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/lessons/{lessonId}/sections": {
         parameters: {
             query?: never;
@@ -441,8 +457,8 @@ export interface components {
         BlockLayoutRequest: {
             sections: components["schemas"]["SectionLayoutRequest"][];
         };
-        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"] | components["schemas"]["KeyWordBlockRequest"];
-        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"] | components["schemas"]["KeyWordBlockResponse"];
+        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"] | components["schemas"]["KeyWordBlockRequest"] | components["schemas"]["ImageBlockRequest"];
+        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"] | components["schemas"]["KeyWordBlockResponse"] | components["schemas"]["ImageBlockResponse"];
         CodeBlockRequest: {
             code?: string;
             /** @enum {string} */
@@ -504,6 +520,40 @@ export interface components {
              * @enum {string}
              */
             type: "HEADING";
+        };
+        ImageBlockRequest: {
+            caption?: string;
+            description?: string;
+            /** Format: uuid */
+            imageId?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "IMAGE";
+        };
+        ImageBlockResponse: {
+            caption: string | null;
+            description: string | null;
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            image: components["schemas"]["ImageResponse"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "IMAGE";
+        };
+        ImageResponse: {
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            url: string;
+            /** Format: int32 */
+            width: number;
         };
         KeyWordBlockRequest: {
             definition?: string;
@@ -607,7 +657,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"] | components["schemas"]["PublishedKeyWordBlock"];
+        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"] | components["schemas"]["PublishedKeyWordBlock"] | components["schemas"]["PublishedImageBlock"];
         PublishedCodeBlock: {
             code: string;
             /** Format: uuid */
@@ -632,6 +682,24 @@ export interface components {
              * @enum {string}
              */
             type: "HEADING";
+        };
+        PublishedImageBlock: {
+            caption: string | null;
+            description: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            imageId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "IMAGE";
+            url: string;
+            /** Format: int32 */
+            width: number;
         };
         PublishedKeyWordBlock: {
             definition: string;
@@ -985,6 +1053,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonContentResponse"];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageResponse"];
                 };
             };
         };

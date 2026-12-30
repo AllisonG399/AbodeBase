@@ -24,9 +24,11 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -55,6 +57,7 @@ public class PublishService {
     private final BlockHandlers handlers;
     private final LessonService lessonService;
     private final ObjectMapper objectMapper;
+    private final ImageCleanupService imageCleanup;
 
     public PublishService(
         LessonContentLookup lookup,
@@ -63,7 +66,8 @@ public class PublishService {
         PublishedContentRepository publishedRepository,
         BlockHandlers handlers,
         LessonService lessonService,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        ImageCleanupService imageCleanup
     ) {
         this.lookup = lookup;
         this.sectionRepository = sectionRepository;
@@ -72,6 +76,7 @@ public class PublishService {
         this.handlers = handlers;
         this.lessonService = lessonService;
         this.objectMapper = objectMapper;
+        this.imageCleanup = imageCleanup;
     }
 
     // ============================================
@@ -111,6 +116,18 @@ public class PublishService {
         copy.getTopics().clear();
         copy.getTopics().addAll(lesson.getTopics());
         copy.setContent(objectMapper.writeValueAsString(toDocument(sections, blocksBySection)));
+        // The images readers will see, so none is deleted while they can.
+        // Those the old copy showed and this one doesn't may now be unused.
+        Set<UUID> released = new HashSet<>();
+        copy.getImages().forEach(image -> released.add(image.getId()));
+        copy.getImages().clear();
+        for (List<ContentBlock> blocks : blocksBySection.values()) {
+            for (ContentBlock block : blocks) {
+                copy.getImages().addAll(handlerFor(block).imagesUsed(block));
+            }
+        }
+        copy.getImages().forEach(image -> released.remove(image.getId()));
+        imageCleanup.release(released);
         copy.setFormatVersion(FORMAT_VERSION);
         copy.setPublishedAt(LocalDateTime.now());
         publishedRepository.save(copy);

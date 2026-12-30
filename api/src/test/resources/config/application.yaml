@@ -7,8 +7,15 @@ spring:
 abodebase:
   deletion-cleanup:
     cron: "-"
+  image-cleanup:
+    cron: "-"
   registration:
     enabled: true
+  # Never the real Cloudinary, even where CLOUDINARY_URL is set: tests that
+  # upload replace ImageStorage with a mock.
+  cloudinary:
+    url: ""
+    folder: abodebase/test
 
 springdoc:
   api-docs:

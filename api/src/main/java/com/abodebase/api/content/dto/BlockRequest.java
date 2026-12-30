@@ -23,21 +23,24 @@ import io.swagger.v3.oas.annotations.media.Schema;
     @JsonSubTypes.Type(value = HeadingBlockRequest.class, name = "HEADING"),
     @JsonSubTypes.Type(value = TextBlockRequest.class, name = "TEXT"),
     @JsonSubTypes.Type(value = CodeBlockRequest.class, name = "CODE"),
-    @JsonSubTypes.Type(value = KeyWordBlockRequest.class, name = "KEY_WORD")
+    @JsonSubTypes.Type(value = KeyWordBlockRequest.class, name = "KEY_WORD"),
+    @JsonSubTypes.Type(value = ImageBlockRequest.class, name = "IMAGE")
 })
 @Schema(
     oneOf = {
         HeadingBlockRequest.class,
         TextBlockRequest.class,
         CodeBlockRequest.class,
-        KeyWordBlockRequest.class
+        KeyWordBlockRequest.class,
+        ImageBlockRequest.class
     },
     discriminatorProperty = "type",
     discriminatorMapping = {
         @DiscriminatorMapping(value = "HEADING", schema = HeadingBlockRequest.class),
         @DiscriminatorMapping(value = "TEXT", schema = TextBlockRequest.class),
         @DiscriminatorMapping(value = "CODE", schema = CodeBlockRequest.class),
-        @DiscriminatorMapping(value = "KEY_WORD", schema = KeyWordBlockRequest.class)
+        @DiscriminatorMapping(value = "KEY_WORD", schema = KeyWordBlockRequest.class),
+        @DiscriminatorMapping(value = "IMAGE", schema = ImageBlockRequest.class)
     }
 )
 public abstract class BlockRequest {

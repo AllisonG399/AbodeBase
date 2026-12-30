@@ -43,6 +43,17 @@ class OpenApiDocumentTest {
             "The document should describe the login endpoint"
         );
 
+        // A field holding another object or null is "one of" the two
+        // (OpenApiConfig.nullableReferences), never "type": "null" beside the
+        // reference, which would type an image block's image as always there.
+        String compact = document.replaceAll("\\s", "");
+        assertTrue(
+            compact.contains(
+                "\"image\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/ImageResponse\"},{\"type\":\"null\"}]}"
+            ),
+            "An image block's image should be the image or null"
+        );
+
         // Same line endings on Windows and in CI, so the diff check is stable.
         String normalized = document.replace("\r\n", "\n").stripTrailing() + "\n";
 

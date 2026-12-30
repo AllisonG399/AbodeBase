@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,17 +55,20 @@ public class LessonService {
     private final ContentDocumentRepository documentRepository;
     private final TopicRepository topicRepository;
     private final PublishedContentRepository publishedRepository;
+    private final ImageCleanupService imageCleanup;
 
     public LessonService(
         LessonRepository lessonRepository,
         ContentDocumentRepository documentRepository,
         TopicRepository topicRepository,
-        PublishedContentRepository publishedRepository
+        PublishedContentRepository publishedRepository,
+        ImageCleanupService imageCleanup
     ) {
         this.lessonRepository = lessonRepository;
         this.documentRepository = documentRepository;
         this.topicRepository = topicRepository;
         this.publishedRepository = publishedRepository;
+        this.imageCleanup = imageCleanup;
     }
 
     // ============================================
@@ -171,8 +175,14 @@ public class LessonService {
             throw new BadRequestException("Use Publish to publish a lesson.");
         }
 
-        publishedRepository.findById(lesson.getDocument().getId())
-            .ifPresent(publishedRepository::delete);
+        // Off the site: the copy goes. Its images stay while the draft uses
+        // them, so the lesson can be published again.
+        publishedRepository.findById(lesson.getDocument().getId()).ifPresent(copy -> {
+            Set<UUID> released = new HashSet<>();
+            copy.getImages().forEach(image -> released.add(image.getId()));
+            publishedRepository.delete(copy);
+            imageCleanup.release(released);
+        });
 
         lesson.setStatus(status);
         log.info("Lesson {} status changed to {}", id, status);

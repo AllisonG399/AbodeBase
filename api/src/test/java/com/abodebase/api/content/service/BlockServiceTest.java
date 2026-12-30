@@ -10,6 +10,9 @@ import com.abodebase.api.content.dto.CodeBlockResponse;
 import com.abodebase.api.content.dto.CodeLanguage;
 import com.abodebase.api.content.dto.HeadingBlockRequest;
 import com.abodebase.api.content.dto.HeadingBlockResponse;
+import com.abodebase.api.content.dto.ImageBlockRequest;
+import com.abodebase.api.content.dto.ImageBlockResponse;
+import com.abodebase.api.content.dto.ImageFormat;
 import com.abodebase.api.content.dto.KeyWordBlockRequest;
 import com.abodebase.api.content.dto.KeyWordBlockResponse;
 import com.abodebase.api.content.dto.LessonContentResponse;
@@ -24,6 +27,9 @@ import com.abodebase.api.content.service.block.BlockHandlers;
 import com.abodebase.api.content.service.block.CodeBlockHandler;
 import com.abodebase.api.content.service.block.HeadingBlockHandler;
 import com.abodebase.api.content.service.block.KeyWordBlockHandler;
+import com.abodebase.api.content.entity.Image;
+import com.abodebase.api.content.repository.ImageRepository;
+import com.abodebase.api.content.repository.LessonRepository;
 import com.abodebase.api.content.service.block.TextBlockHandler;
 
 import jakarta.persistence.EntityManager;
@@ -66,6 +72,12 @@ class BlockServiceTest {
 
     @Autowired
     private ContentBlockRepository blockRepository;
+
+    @Autowired
+    private ImageRepository imageRepository;
+
+    @Autowired
+    private LessonRepository lessonRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -463,6 +475,99 @@ class BlockServiceTest {
     }
 
     // ============================================
+    // Images
+    // ============================================
+
+    @Test
+    void addsAnImageWithItsDescriptionAndCaption() {
+        UUID lessonId = lesson("adds-image");
+        UUID sectionId = section(lessonId, "Hashing");
+        Image image = saveImage(lessonId, "adds-image");
+
+        ImageBlockResponse block = (ImageBlockResponse) blockService.addBlock(
+            lessonId,
+            sectionId,
+            image(image.getId(), "A diagram of a password and its salt. ", "Salt makes each hash different.")
+        );
+
+        assertThat(block.getType()).isEqualTo(BlockType.IMAGE);
+        assertThat(block.getImage().getId()).isEqualTo(image.getId());
+        assertThat(block.getImage().getUrl()).isEqualTo(image.getUrl());
+        assertThat(block.getImage().getWidth()).isEqualTo(1600);
+        assertThat(block.getImage().getHeight()).isEqualTo(900);
+        // Both kept as written.
+        assertThat(block.getDescription()).isEqualTo("A diagram of a password and its salt. ");
+        assertThat(block.getCaption()).isEqualTo("Salt makes each hash different.");
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // And read back the same way with the lesson's content.
+        ImageBlockResponse loaded = (ImageBlockResponse) onlyBlock(lessonId);
+        assertThat(loaded.getImage().getId()).isEqualTo(image.getId());
+        assertThat(loaded.getDescription()).isEqualTo("A diagram of a password and its salt. ");
+    }
+
+    @Test
+    void anImageBlockCanStartEmpty() {
+        UUID lessonId = lesson("empty-image");
+        UUID sectionId = section(lessonId, "Hashing");
+
+        ImageBlockResponse block =
+            (ImageBlockResponse) blockService.addBlock(lessonId, sectionId, image(null, "  ", ""));
+
+        assertThat(block.getImage()).isNull();
+        assertThat(block.getDescription()).isNull();
+        assertThat(block.getCaption()).isNull();
+    }
+
+    @Test
+    void addRefusesAnImageFromAnotherLesson() {
+        UUID lessonId = lesson("image-own");
+        UUID sectionId = section(lessonId, "Hashing");
+        Image othersImage = saveImage(lesson("image-other"), "image-other");
+
+        assertThatThrownBy(() -> blockService.addBlock(lessonId, sectionId, image(othersImage.getId(), null, null)))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Image not found.");
+        assertThat(blockRepository.countBySectionId(sectionId)).isZero();
+    }
+
+    @Test
+    void editSwapsTheImageAndKeepsTheOldOne() {
+        UUID lessonId = lesson("swap-image");
+        UUID sectionId = section(lessonId, "Hashing");
+        Image first = saveImage(lessonId, "swap-first");
+        Image second = saveImage(lessonId, "swap-second");
+        UUID blockId = blockService.addBlock(lessonId, sectionId, image(first.getId(), "Old", null)).getId();
+
+        ImageBlockResponse edited = (ImageBlockResponse) blockService.editBlock(
+            lessonId,
+            blockId,
+            image(second.getId(), "New", "A caption")
+        );
+
+        assertThat(edited.getImage().getId()).isEqualTo(second.getId());
+        assertThat(edited.getDescription()).isEqualTo("New");
+        assertThat(edited.getCaption()).isEqualTo("A caption");
+        // Deleting images no longer used is the API's own step, not the edit's.
+        assertThat(imageRepository.findById(first.getId())).isPresent();
+    }
+
+    @Test
+    void editRefusesAnImageFromAnotherLesson() {
+        UUID lessonId = lesson("edit-image-own");
+        UUID sectionId = section(lessonId, "Hashing");
+        Image own = saveImage(lessonId, "edit-own");
+        Image othersImage = saveImage(lesson("edit-image-other"), "edit-other");
+        UUID blockId = blockService.addBlock(lessonId, sectionId, image(own.getId(), "Mine", null)).getId();
+
+        assertThatThrownBy(() -> blockService.editBlock(lessonId, blockId, image(othersImage.getId(), "Theirs", null)))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("Image not found.");
+    }
+
+    // ============================================
     // Handlers
     // ============================================
 
@@ -531,6 +636,28 @@ class BlockServiceTest {
         request.setTerm(term);
         request.setDefinition(definition);
         return request;
+    }
+
+    private BlockRequest image(UUID imageId, String description, String caption) {
+        ImageBlockRequest request = new ImageBlockRequest();
+        request.setImageId(imageId);
+        request.setDescription(description);
+        request.setCaption(caption);
+        return request;
+    }
+
+    // An image as if uploaded to the lesson; the upload itself is tested on its own.
+    private Image saveImage(UUID lessonId, String name) {
+        UUID documentId = lessonRepository.findById(lessonId).orElseThrow().getDocument().getId();
+        return imageRepository.save(new Image(
+            documentId,
+            "test/" + name + "-" + UUID.randomUUID(),
+            "https://res.cloudinary.com/demo/image/upload/" + name + ".webp",
+            1600,
+            900,
+            245_000,
+            ImageFormat.WEBP
+        ));
     }
 
     private UUID addText(UUID lessonId, UUID sectionId, String markdown) {
