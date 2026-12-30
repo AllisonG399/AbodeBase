@@ -441,8 +441,8 @@ export interface components {
         BlockLayoutRequest: {
             sections: components["schemas"]["SectionLayoutRequest"][];
         };
-        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"];
-        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"];
+        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"] | components["schemas"]["KeyWordBlockRequest"];
+        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"] | components["schemas"]["KeyWordBlockResponse"];
         CodeBlockRequest: {
             code?: string;
             /** @enum {string} */
@@ -504,6 +504,28 @@ export interface components {
              * @enum {string}
              */
             type: "HEADING";
+        };
+        KeyWordBlockRequest: {
+            definition?: string;
+            term?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "KEY_WORD";
+        };
+        KeyWordBlockResponse: {
+            definition: string | null;
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            term: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "KEY_WORD";
         };
         LessonContentResponse: {
             sections: components["schemas"]["SectionContentResponse"][];
@@ -585,7 +607,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"];
+        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"] | components["schemas"]["PublishedKeyWordBlock"];
         PublishedCodeBlock: {
             code: string;
             /** Format: uuid */
@@ -610,6 +632,17 @@ export interface components {
              * @enum {string}
              */
             type: "HEADING";
+        };
+        PublishedKeyWordBlock: {
+            definition: string;
+            /** Format: uuid */
+            id: string;
+            term: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "KEY_WORD";
         };
         PublishedSection: {
             blocks: components["schemas"]["PublishedBlock"][];

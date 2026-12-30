@@ -7,6 +7,7 @@ import com.abodebase.api.content.entity.ContentBlock;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.ContentSection;
 import com.abodebase.api.content.entity.HeadingBlock;
+import com.abodebase.api.content.entity.KeyWordBlock;
 import com.abodebase.api.content.entity.TextBlock;
 
 import jakarta.persistence.EntityManager;
@@ -54,6 +55,7 @@ class ContentBlockRepositoryTest {
         ContentSection section = saveSection();
 
         // Saved out of order, so the order must come from the query.
+        saveKeyWord(section, 3);
         saveCode(section, 2);
         saveText(section, 1);
         saveHeading(section, 0);
@@ -66,7 +68,12 @@ class ContentBlockRepositoryTest {
 
         assertThat(blocks)
             .extracting(ContentBlock::getType)
-            .containsExactly(BlockType.HEADING, BlockType.TEXT, BlockType.CODE);
+            .containsExactly(
+                BlockType.HEADING,
+                BlockType.TEXT,
+                BlockType.CODE,
+                BlockType.KEY_WORD
+            );
 
         assertThat(blocks.get(0)).isInstanceOf(HeadingBlock.class);
         assertThat(((HeadingBlock) blocks.get(0)).getText()).isEqualTo("Why hash passwords");
@@ -79,6 +86,12 @@ class ContentBlockRepositoryTest {
         CodeBlock code = (CodeBlock) blocks.get(2);
         assertThat(code.getLanguage()).isEqualTo(CodeLanguage.JAVA);
         assertThat(code.getCode()).isEqualTo("encoder.encode(password);");
+
+        assertThat(blocks.get(3)).isInstanceOf(KeyWordBlock.class);
+        KeyWordBlock keyWord = (KeyWordBlock) blocks.get(3);
+        assertThat(keyWord.getTerm()).isEqualTo("Salt");
+        assertThat(keyWord.getDefinition())
+            .isEqualTo("Random data added to a password before hashing.");
 
         assertThat(code.getId()).isNotNull();
         assertThat(code.getCreatedAt()).isNotNull();
@@ -94,11 +107,12 @@ class ContentBlockRepositoryTest {
         saveHeading(section, 0);
         saveText(section, 1);
         saveCode(section, 2);
+        saveKeyWord(section, 3);
 
         entityManager.flush();
 
         // Read the column itself, since Hibernate writes it without a field.
-        // The names must match ck_content_blocks_type in V4__.
+        // The names must match ck_content_blocks_type in V5__.
         List<?> rows = entityManager
             .createNativeQuery(
                 "SELECT block_type FROM content_blocks WHERE section_id = :sectionId ORDER BY display_order")
@@ -106,7 +120,7 @@ class ContentBlockRepositoryTest {
             .getResultList();
         List<String> types = rows.stream().map(Object::toString).toList();
 
-        assertThat(types).containsExactly("HEADING", "TEXT", "CODE");
+        assertThat(types).containsExactly("HEADING", "TEXT", "CODE", "KEY_WORD");
     }
 
     // ============================================
@@ -119,6 +133,7 @@ class ContentBlockRepositoryTest {
         HeadingBlock heading = saveHeading(section, 0);
         TextBlock text = saveText(section, 1);
         CodeBlock code = saveCode(section, 2);
+        KeyWordBlock keyWord = saveKeyWord(section, 3);
 
         entityManager.flush();
         entityManager.clear();
@@ -133,6 +148,7 @@ class ContentBlockRepositoryTest {
         assertThat(countRows("heading_blocks", heading.getId())).isZero();
         assertThat(countRows("text_blocks", text.getId())).isZero();
         assertThat(countRows("code_blocks", code.getId())).isZero();
+        assertThat(countRows("key_word_blocks", keyWord.getId())).isZero();
     }
 
     // ============================================
@@ -169,6 +185,15 @@ class ContentBlockRepositoryTest {
         block.setDisplayOrder(displayOrder);
         block.setLanguage(CodeLanguage.JAVA);
         block.setCode("encoder.encode(password);");
+        return blockRepository.save(block);
+    }
+
+    private KeyWordBlock saveKeyWord(ContentSection section, int displayOrder) {
+        KeyWordBlock block = new KeyWordBlock();
+        block.setSection(section);
+        block.setDisplayOrder(displayOrder);
+        block.setTerm("Salt");
+        block.setDefinition("Random data added to a password before hashing.");
         return blockRepository.save(block);
     }
 

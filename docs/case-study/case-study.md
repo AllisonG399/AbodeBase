@@ -200,11 +200,11 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons and the editor exist, with heading, text and code blocks; key words, images and quizzes come next. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons and the editor exist, with heading, text, code and key word blocks; images and quizzes come next. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the learning blocks (milestone 6): key words, images and quizzes, then the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+The next stage is the rest of the learning blocks (milestone 6): images and quizzes, then the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -826,13 +826,14 @@ Courses give learners the order they are missing, and lessons are what they read
 
 ## 5C. Block Editor
 
-The editor lets the author build a page from pieces instead of writing code. Milestone 5 built it for lessons, with heading, text and code blocks, together with the reader that shows them.
+The editor lets the author build a page from pieces instead of writing code. Milestone 5 built it for lessons, with heading, text and code blocks, together with the reader that shows them. Milestone 6 adds the learning blocks, starting with key words.
 
 ### 5C.1. Data Model / Business Rules
 
 - Lessons and articles use the same editor and the same blocks.
 - A page contains ordered sections, and sections contain ordered blocks.
-- First block types: heading, text and code (built). Key words, images and quizzes are added in milestone 6, before launch; flashcards follow it.
+- Block types: heading, text and code (milestone 5) and key words (milestone 6) are built. Images and quizzes follow in milestone 6, before launch; flashcards come after it.
+- A key word has a term (up to 80 characters) and a plain-text definition (up to 500). It is published only when both are filled in, and readers never see it in the lesson text.
 - Adding a block type must not change existing ones. Each type has its own table, its own request and response shape chosen by a `type` field (ADR-0017), and its own small handler class; the editor code never lists the types.
 - A page has three heading levels: its title, section titles and headings inside sections.
 - Text uses simple symbols for bold, code, links and lists. HTML typed into a block is shown as plain text, never run.
@@ -858,9 +859,8 @@ flowchart LR
 
 If the shape of a block changes later, a database migration converts the saved copies. They are never rebuilt from the block tables, because those hold the drafts.
 
-**Planned for milestone 6:**
+**Planned for the rest of milestone 6:**
 
-- Key words appear beside the lesson as a vocabulary list. Choosing one opens its definition in an overlay.
 - An image needs a description for screen readers before the page can be published.
 - Quizzes are multiple choice and appear inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved yet.
 
@@ -889,6 +889,7 @@ The editor sits in the lesson form, below the lesson's details, and follows `blo
 - Public pages read only the published copy: the title, "In short", area, languages and tools, and the sections, never the drafts. "Updated" is the latest publish.
 - Each block type has its own component. Text is a small Markdown subset, parsed into a tree and drawn by React, so HTML typed into a lesson shows as text. A link becomes one only for `http`, `https` or a page on this site; `javascript:` and other addresses keep their words as plain text.
 - The page shows the summary first, then "On this page" (beside the lesson on wide screens, above it on phones), then the sections. Code scrolls sideways inside its own box and has a Copy code button whose result is announced.
+- Key words are listed under "Vocabulary" in lesson order: in a column to the right of the lesson on wide screens, and between "On this page" and the lesson on smaller ones. Choosing a word opens its definition in the browser's own modal dialog, which Escape, Close or a click outside closes, with focus back on the word. A lesson with no key words has no list.
 
 ### 5C.5. Verification & Testing Scenarios
 
@@ -900,6 +901,7 @@ The editor sits in the lesson form, below the lesson's details, and follows `blo
 | A block's type cannot change | API test edits a heading as code | Refused |
 | Unsafe Markdown | Parser tests and a browser test with a `javascript:` link and `<b>` typed into text | Shown as plain text, never a link or HTML |
 | The whole editor in a browser | Playwright writes a lesson, moves blocks and sections by arrow and by drag, checks the outline and preview, reloads, publishes and reads it as a visitor, at four screen sizes | Passed, with axe checks along the way |
+| Key words | API tests for the term limit, the definition limit, a trimmed term and each missing part when publishing; a browser test adds one, checks it is left out of the lesson text, opens it from the Vocabulary list and closes it three ways | Passed at four screen sizes, with an axe check while the definition is open |
 | Touch dragging on a real tablet | A throwaway trial page, then the editor itself, on my Android tablet | Works; the trial showed the browser's drag picture jumping sideways, so the editor draws its own |
 
 ---
@@ -927,12 +929,12 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts and lessons |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), a published lesson's page with its sections and copy button, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), a published lesson's page with its sections, copy button and vocabulary list, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
 | Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
 | Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin pages once signed in and a published lesson's page | Written (16 tests, plus checks inside the sign-in and lesson tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 423 automated tests as of 2026-12-28: 327 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 430 automated tests as of 2026-12-29: 334 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -1096,7 +1098,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen, including their sections and blocks: the admin writes them in a block editor, previews and publishes them, and anyone can find and read them. Key words, images, quizzes, courses and articles are not built yet.
+- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen, including their sections and blocks: the admin writes them in a block editor, previews and publishes them, and anyone can find and read them. Key words are the first learning block, shown in a vocabulary list beside the lesson. Images, quizzes, courses and articles are not built yet.
 - **Foundation:** Roles, migrations, security rules, monitoring and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -1105,7 +1107,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 |---|---|---|
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
 | Admin | Sign in and out in a browser; write, publish, unpublish, archive and restore lessons; view, disable and enable users through the API | No user management screens; cannot delete users or lessons |
-| Content | Lessons with an area, languages and tools, "In short", and sections of heading, text and code blocks, published as a separate copy | No key words, images or quizzes until milestone 6; no courses or articles |
+| Content | Lessons with an area, languages and tools, "In short", and sections of heading, text, code and key word blocks, published as a separate copy | No images or quizzes yet (later in milestone 6); no courses or articles |
 | Website | Design system, page shell, home page, admin log in, the admin lesson screens with the block editor and preview, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
 | Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
@@ -1131,7 +1133,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
 | 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
-| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28) |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28); key words done (milestone 6, 2026-12-29) |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
 | 5. Finding the way | Search and learning paths | After launch | Planned |

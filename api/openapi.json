@@ -1003,6 +1003,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/CodeBlockRequest",
             "HEADING" : "#/components/schemas/HeadingBlockRequest",
+            "KEY_WORD" : "#/components/schemas/KeyWordBlockRequest",
             "TEXT" : "#/components/schemas/TextBlockRequest"
           },
           "propertyName" : "type"
@@ -1013,6 +1014,8 @@
           "$ref" : "#/components/schemas/TextBlockRequest"
         }, {
           "$ref" : "#/components/schemas/CodeBlockRequest"
+        }, {
+          "$ref" : "#/components/schemas/KeyWordBlockRequest"
         } ]
       },
       "BlockResponse" : {
@@ -1020,6 +1023,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/CodeBlockResponse",
             "HEADING" : "#/components/schemas/HeadingBlockResponse",
+            "KEY_WORD" : "#/components/schemas/KeyWordBlockResponse",
             "TEXT" : "#/components/schemas/TextBlockResponse"
           },
           "propertyName" : "type"
@@ -1030,6 +1034,8 @@
           "$ref" : "#/components/schemas/TextBlockResponse"
         }, {
           "$ref" : "#/components/schemas/CodeBlockResponse"
+        }, {
+          "$ref" : "#/components/schemas/KeyWordBlockResponse"
         } ]
       },
       "CodeBlockRequest" : {
@@ -1167,6 +1173,50 @@
           }
         },
         "required" : [ "displayOrder", "id", "text", "type" ]
+      },
+      "KeyWordBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "definition" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "term" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "KEY_WORD" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "KeyWordBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "definition" : {
+            "type" : [ "string", "null" ]
+          },
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "term" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "KEY_WORD" ]
+          }
+        },
+        "required" : [ "definition", "displayOrder", "id", "term", "type" ]
       },
       "LessonContentResponse" : {
         "type" : "object",
@@ -1412,6 +1462,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/PublishedCodeBlock",
             "HEADING" : "#/components/schemas/PublishedHeadingBlock",
+            "KEY_WORD" : "#/components/schemas/PublishedKeyWordBlock",
             "TEXT" : "#/components/schemas/PublishedTextBlock"
           },
           "propertyName" : "type"
@@ -1422,6 +1473,8 @@
           "$ref" : "#/components/schemas/PublishedTextBlock"
         }, {
           "$ref" : "#/components/schemas/PublishedCodeBlock"
+        }, {
+          "$ref" : "#/components/schemas/PublishedKeyWordBlock"
         } ]
       },
       "PublishedCodeBlock" : {
@@ -1473,6 +1526,26 @@
           }
         },
         "required" : [ "id", "text", "type" ]
+      },
+      "PublishedKeyWordBlock" : {
+        "type" : "object",
+        "properties" : {
+          "definition" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "term" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "KEY_WORD" ]
+          }
+        },
+        "required" : [ "definition", "id", "term", "type" ]
       },
       "PublishedSection" : {
         "type" : "object",

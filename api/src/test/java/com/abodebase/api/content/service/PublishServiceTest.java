@@ -7,6 +7,7 @@ import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.CodeBlockRequest;
 import com.abodebase.api.content.dto.CodeLanguage;
 import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.KeyWordBlockRequest;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.PublishedBlock;
@@ -130,6 +131,25 @@ class PublishServiceTest {
     }
 
     @Test
+    void aKeyWordIsCopiedWithItsTermAndDefinition() {
+        UUID lessonId = readyLesson("publish-key-word", List.of());
+        UUID sectionId = section(lessonId, "A");
+        UUID heading = block(lessonId, sectionId, heading("Why salt"));
+        UUID keyWord = block(lessonId, sectionId, keyWord("Salt", "Random data added before hashing."));
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        PublishedDocument document = documentOf(copyOf(lessonId).orElseThrow());
+        assertThat(document.sections().get(0).blocks()).containsExactly(
+            new PublishedBlock.Heading(heading, "Why salt"),
+            new PublishedBlock.KeyWord(keyWord, "Salt", "Random data added before hashing.")
+        );
+        String json = copyOf(lessonId).orElseThrow().getContent().replace(" ", "");
+        assertThat(json).contains("\"type\":\"KEY_WORD\"");
+    }
+
+    @Test
     void publishingChangesKeepsTheFirstPublishDate() {
         UUID lessonId = lessonWithContent("publish-dates");
 
@@ -190,6 +210,21 @@ class PublishServiceTest {
             "Fix 5 things before publishing: section 1 needs a title; section 2 has no blocks; "
                 + "section 3 has an empty heading; section 3 has an empty text block; "
                 + "section 3 has an empty code block."
+        );
+    }
+
+    @Test
+    void publishingNamesWhatAKeyWordIsMissing() {
+        UUID lessonId = readyLesson("publish-key-word-problems", List.of());
+        UUID sectionId = section(lessonId, "Words");
+        block(lessonId, sectionId, keyWord(null, null));
+        block(lessonId, sectionId, keyWord(null, "Random data added before hashing."));
+        block(lessonId, sectionId, keyWord("Salt", null));
+
+        assertNotPublished(
+            lessonId,
+            "Fix 3 things before publishing: section 1 has an empty key word; "
+                + "section 1 has a key word with no term; section 1 has a key word with no definition."
         );
     }
 
@@ -375,6 +410,13 @@ class PublishServiceTest {
         CodeBlockRequest request = new CodeBlockRequest();
         request.setLanguage(language);
         request.setCode(code);
+        return request;
+    }
+
+    private BlockRequest keyWord(String term, String definition) {
+        KeyWordBlockRequest request = new KeyWordBlockRequest();
+        request.setTerm(term);
+        request.setDefinition(definition);
         return request;
     }
 
