@@ -24,19 +24,22 @@ import java.util.UUID;
 @JsonSubTypes({
     @JsonSubTypes.Type(value = PublishedBlock.Heading.class, name = "HEADING"),
     @JsonSubTypes.Type(value = PublishedBlock.Text.class, name = "TEXT"),
-    @JsonSubTypes.Type(value = PublishedBlock.Code.class, name = "CODE")
+    @JsonSubTypes.Type(value = PublishedBlock.Code.class, name = "CODE"),
+    @JsonSubTypes.Type(value = PublishedBlock.KeyWord.class, name = "KEY_WORD")
 })
 @Schema(
     oneOf = {
         PublishedBlock.Heading.class,
         PublishedBlock.Text.class,
-        PublishedBlock.Code.class
+        PublishedBlock.Code.class,
+        PublishedBlock.KeyWord.class
     },
     discriminatorProperty = "type",
     discriminatorMapping = {
         @DiscriminatorMapping(value = "HEADING", schema = PublishedBlock.Heading.class),
         @DiscriminatorMapping(value = "TEXT", schema = PublishedBlock.Text.class),
-        @DiscriminatorMapping(value = "CODE", schema = PublishedBlock.Code.class)
+        @DiscriminatorMapping(value = "CODE", schema = PublishedBlock.Code.class),
+        @DiscriminatorMapping(value = "KEY_WORD", schema = PublishedBlock.KeyWord.class)
     }
 )
 public sealed interface PublishedBlock {
@@ -55,5 +58,9 @@ public sealed interface PublishedBlock {
 
     @Schema(name = "PublishedCodeBlock", requiredProperties = {"id", "language", "code"})
     record Code(UUID id, CodeLanguage language, String code) implements PublishedBlock {
+    }
+
+    @Schema(name = "PublishedKeyWordBlock", requiredProperties = {"id", "term", "definition"})
+    record KeyWord(UUID id, String term, String definition) implements PublishedBlock {
     }
 }

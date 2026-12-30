@@ -13,6 +13,9 @@ export function isEmptyBlock(block: Block): boolean {
       return !block.markdown?.trim();
     case "CODE":
       return !block.code?.trim();
+    // Like the API: a key word needs both its term and its definition.
+    case "KEY_WORD":
+      return !block.term?.trim() || !block.definition?.trim();
   }
 }
 

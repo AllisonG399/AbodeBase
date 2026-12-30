@@ -4,11 +4,14 @@ import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.BlockLayoutRequest;
 import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.BlockResponse;
+import com.abodebase.api.content.dto.BlockType;
 import com.abodebase.api.content.dto.CodeBlockRequest;
 import com.abodebase.api.content.dto.CodeBlockResponse;
 import com.abodebase.api.content.dto.CodeLanguage;
 import com.abodebase.api.content.dto.HeadingBlockRequest;
 import com.abodebase.api.content.dto.HeadingBlockResponse;
+import com.abodebase.api.content.dto.KeyWordBlockRequest;
+import com.abodebase.api.content.dto.KeyWordBlockResponse;
 import com.abodebase.api.content.dto.LessonContentResponse;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.SectionContentResponse;
@@ -20,6 +23,7 @@ import com.abodebase.api.content.repository.ContentBlockRepository;
 import com.abodebase.api.content.service.block.BlockHandlers;
 import com.abodebase.api.content.service.block.CodeBlockHandler;
 import com.abodebase.api.content.service.block.HeadingBlockHandler;
+import com.abodebase.api.content.service.block.KeyWordBlockHandler;
 import com.abodebase.api.content.service.block.TextBlockHandler;
 
 import jakarta.persistence.EntityManager;
@@ -98,6 +102,24 @@ class BlockServiceTest {
     }
 
     @Test
+    void addsAKeyWordWithItsTermTrimmed() {
+        UUID lessonId = lesson("adds-key-word");
+        UUID sectionId = section(lessonId, "Hashing");
+
+        KeyWordBlockResponse keyWord = (KeyWordBlockResponse) blockService.addBlock(
+            lessonId,
+            sectionId,
+            keyWord("  Salt  ", "Random data added to a password before hashing. ")
+        );
+
+        // The term is one line, so its spaces go; the definition is kept as written.
+        assertThat(keyWord.getType()).isEqualTo(BlockType.KEY_WORD);
+        assertThat(keyWord.getTerm()).isEqualTo("Salt");
+        assertThat(keyWord.getDefinition()).isEqualTo("Random data added to a password before hashing. ");
+        assertThat(keyWord.getDisplayOrder()).isZero();
+    }
+
+    @Test
     void blankFieldsAreStoredAsNothing() {
         UUID lessonId = lesson("blank-blocks");
         UUID sectionId = section(lessonId, "A");
@@ -108,10 +130,14 @@ class BlockServiceTest {
             (TextBlockResponse) blockService.addBlock(lessonId, sectionId, text(null));
         CodeBlockResponse code =
             (CodeBlockResponse) blockService.addBlock(lessonId, sectionId, code(CodeLanguage.SQL, "  \n "));
+        KeyWordBlockResponse keyWord =
+            (KeyWordBlockResponse) blockService.addBlock(lessonId, sectionId, keyWord("   ", null));
 
         assertThat(heading.getText()).isNull();
         assertThat(text.getMarkdown()).isNull();
         assertThat(code.getCode()).isNull();
+        assertThat(keyWord.getTerm()).isNull();
+        assertThat(keyWord.getDefinition()).isNull();
     }
 
     @Test
@@ -163,6 +189,22 @@ class BlockServiceTest {
         assertThat(saved.getId()).isEqualTo(blockId);
         assertThat(saved.getLanguage()).isEqualTo(CodeLanguage.PYTHON);
         assertThat(saved.getCode()).isEqualTo("print('new')");
+    }
+
+    @Test
+    void editsAKeyWord() {
+        UUID lessonId = lesson("edits-key-word");
+        UUID sectionId = section(lessonId, "A");
+        UUID blockId = blockService.addBlock(lessonId, sectionId, keyWord("Hash", null)).getId();
+
+        blockService.editBlock(lessonId, blockId, keyWord("Salt", "Random data added before hashing."));
+        entityManager.flush();
+        entityManager.clear();
+
+        KeyWordBlockResponse saved = (KeyWordBlockResponse) onlyBlock(lessonId);
+        assertThat(saved.getId()).isEqualTo(blockId);
+        assertThat(saved.getTerm()).isEqualTo("Salt");
+        assertThat(saved.getDefinition()).isEqualTo("Random data added before hashing.");
     }
 
     @Test
@@ -440,6 +482,7 @@ class BlockServiceTest {
                 new HeadingBlockHandler(),
                 new TextBlockHandler(),
                 new CodeBlockHandler(),
+                new KeyWordBlockHandler(),
                 new TextBlockHandler()
             )
         ))
@@ -480,6 +523,13 @@ class BlockServiceTest {
         CodeBlockRequest request = new CodeBlockRequest();
         request.setLanguage(language);
         request.setCode(code);
+        return request;
+    }
+
+    private BlockRequest keyWord(String term, String definition) {
+        KeyWordBlockRequest request = new KeyWordBlockRequest();
+        request.setTerm(term);
+        request.setDefinition(definition);
         return request;
     }
 
