@@ -16,6 +16,9 @@ export function isEmptyBlock(block: Block): boolean {
     // Like the API: a key word needs both its term and its definition.
     case "KEY_WORD":
       return !block.term?.trim() || !block.definition?.trim();
+    // Like the API: an image needs its picture and a description.
+    case "IMAGE":
+      return !block.image || !block.description?.trim();
   }
 }
 

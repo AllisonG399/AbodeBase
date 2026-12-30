@@ -9,7 +9,8 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Lesson images come from Cloudinary (ADR-0007).
+  "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
@@ -41,6 +42,11 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // Don't tell every visitor which framework the site runs on.
   poweredByHeader: false,
+  // Images are sized by Cloudinary, not by Next.js's own image service.
+  images: {
+    loader: "custom",
+    loaderFile: "./src/lib/cloudinary-loader.ts",
+  },
   // Every path gets the security headers.
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

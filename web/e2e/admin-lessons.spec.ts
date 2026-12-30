@@ -200,6 +200,38 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   // Above the code, so the code stays the lesson's last block for the moves below.
   await section.getByRole("button", { name: "Move key word block up" }).click();
 
+  // An image block. Nothing reaches Cloudinary in these tests: each file is
+  // refused first, by the browser or by the API, which reads its first bytes.
+  await section
+    .getByRole("button", { name: "Add an image block to section 1" })
+    .click();
+  const imageFile = section.getByLabel("Image file");
+  await expect(imageFile).toBeFocused();
+  const uploadMessage = section.getByRole("alert");
+  await imageFile.setInputFiles({
+    name: "notes.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("Only text, named as a picture."),
+  });
+  await expect(uploadMessage).toHaveText("Choose a PNG, JPEG or WebP image.");
+  await imageFile.setInputFiles({
+    name: "huge.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(4 * 1024 * 1024 + 1),
+  });
+  await expect(uploadMessage).toHaveText("Choose an image of 4 MB or less.");
+  await imageFile.setInputFiles({
+    name: "moving.gif",
+    mimeType: "image/gif",
+    buffer: Buffer.from("GIF89a"),
+  });
+  await expect(uploadMessage).toHaveText("Choose a PNG, JPEG or WebP image.");
+  // Without a picture it is an empty block, so it goes without asking.
+  await expect(status.getByText("No empty blocks, missing")).toBeAttached();
+  await section.getByRole("button", { name: "Delete image block" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(section.getByLabel("Image file")).toHaveCount(0);
+
   // An empty block is deleted without asking; one with content asks first.
   const headings = section.getByRole("textbox", { name: "Heading" });
   await section
