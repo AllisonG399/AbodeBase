@@ -130,7 +130,7 @@ public class BlockService {
             );
         }
 
-        ContentBlock block = handlerFor(request.getType()).create(request);
+        ContentBlock block = handlerFor(request.getType()).create(request, section.getDocument().getId());
         block.setSection(section);
         block.setDisplayOrder((int) count);
 
@@ -148,7 +148,7 @@ public class BlockService {
             );
         }
 
-        handlerFor(block.getType()).update(block, request);
+        handlerFor(block.getType()).update(block, request, block.getSection().getDocument().getId());
         return toResponse(block);
     }
 

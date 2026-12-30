@@ -111,6 +111,13 @@ public class PublishService {
         copy.getTopics().clear();
         copy.getTopics().addAll(lesson.getTopics());
         copy.setContent(objectMapper.writeValueAsString(toDocument(sections, blocksBySection)));
+        // The images readers will see, so none is deleted while they can.
+        copy.getImages().clear();
+        for (List<ContentBlock> blocks : blocksBySection.values()) {
+            for (ContentBlock block : blocks) {
+                copy.getImages().addAll(handlerFor(block).imagesUsed(block));
+            }
+        }
         copy.setFormatVersion(FORMAT_VERSION);
         copy.setPublishedAt(LocalDateTime.now());
         publishedRepository.save(copy);

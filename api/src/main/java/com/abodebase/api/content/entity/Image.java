@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.abodebase.api.content.dto.ImageFormat;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -19,6 +20,8 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "images")
+// A lesson's image blocks load their images 20 at a time, not one by one.
+@BatchSize(size = 20)
 public class Image {
 
     // ============================================

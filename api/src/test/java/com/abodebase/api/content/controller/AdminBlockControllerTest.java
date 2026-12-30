@@ -18,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -212,9 +213,66 @@ class AdminBlockControllerTest {
         .andExpect(jsonPath("$.definition").value("Random data added before hashing."));
     }
 
+    // The upload comes with its own endpoint; until a file is chosen the block
+    // is empty, and every field comes back as null.
+    @Test
+    void theAdminCanAddAnEmptyImageBlock() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-adds-image");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\": \"IMAGE\", \"description\": \"A salted hash.\"}")
+        )
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.type").value("IMAGE"))
+        .andExpect(jsonPath("$.image").value(nullValue()))
+        .andExpect(jsonPath("$.description").value("A salted hash."))
+        .andExpect(jsonPath("$.caption").value(nullValue()));
+    }
+
     // ============================================
     // Invalid Input
     // ============================================
+
+    @Test
+    void anImageDescriptionLongerThan250CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "image-description-too-long",
+            "{\"type\": \"IMAGE\", \"description\": \"" + "a".repeat(251) + "\"}",
+            "$.errors.description[0]",
+            "Description must be at most 250 characters"
+        );
+    }
+
+    @Test
+    void anImageCaptionLongerThan200CharactersIsRefused() throws Exception {
+        assertAddRefused(
+            "image-caption-too-long",
+            "{\"type\": \"IMAGE\", \"caption\": \"" + "a".repeat(201) + "\"}",
+            "$.errors.caption[0]",
+            "Caption must be at most 200 characters"
+        );
+    }
+
+    @Test
+    void anUnknownImageIsNotFound() throws Exception {
+        assertAddRefused(
+            "image-unknown",
+            "{\"type\": \"IMAGE\", \"imageId\": \"" + UUID.randomUUID() + "\"}",
+            "$.detail",
+            "Image not found."
+        );
+    }
+
+    @Test
+    void anImageIdThatIsNotAUuidIsRefused() throws Exception {
+        assertUnreadable("image-id-not-uuid", "{\"type\": \"IMAGE\", \"imageId\": \"salt.png\"}");
+    }
 
     @Test
     void codeWithoutALanguageIsRefused() throws Exception {
@@ -270,7 +328,7 @@ class AdminBlockControllerTest {
     // validation. It must be a 400, and must not name any Java class.
     @Test
     void anUnknownTypeIsRefused() throws Exception {
-        assertUnreadable("unknown-type", "{\"type\": \"IMAGE\", \"text\": \"x\"}");
+        assertUnreadable("unknown-type", "{\"type\": \"NOT_A_TYPE\", \"text\": \"x\"}");
     }
 
     @Test

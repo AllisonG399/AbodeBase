@@ -23,6 +23,9 @@ import java.util.Set;
  * leaves the parent as only the choice between them. The website then gets a
  * union it can narrow by "type". Records that implement an interface (such as
  * PublishedBlock) have no "type" field of their own, so it is added the same way.
+ *
+ * It also mends fields that hold another object or null, such as an image
+ * block's image before a file is chosen (see nullableReferences).
  */
 @Configuration
 public class OpenApiConfig {
@@ -46,6 +49,44 @@ public class OpenApiConfig {
                     continue;
                 }
                 flatten(parent, schemas);
+            }
+        };
+    }
+
+    /**
+     * springdoc writes a field marked nullable that holds another schema as
+     * "type": "null" beside the "$ref", which says the field is always null.
+     * OpenAPI 3.1 says "this object or null" as a oneOf of the two, so the
+     * website's type becomes ImageResponse | null.
+     */
+    @Bean
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public OpenApiCustomizer nullableReferences() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
+                Map<String, Schema> fields = schema.getProperties();
+                if (fields == null) {
+                    continue;
+                }
+                for (Map.Entry<String, Schema> field : fields.entrySet()) {
+                    Schema value = field.getValue();
+                    if (value.get$ref() == null
+                        || value.getTypes() == null
+                        || !value.getTypes().contains("null")) {
+                        continue;
+                    }
+                    Schema reference = new Schema<>().specVersion(value.getSpecVersion());
+                    reference.set$ref(value.get$ref());
+                    Schema nothing = new Schema<>()
+                        .specVersion(value.getSpecVersion())
+                        .types(new LinkedHashSet<>(Set.of("null")));
+                    Schema either = new Schema<>().specVersion(value.getSpecVersion());
+                    either.setOneOf(List.of(reference, nothing));
+                    field.setValue(either);
+                }
             }
         };
     }
