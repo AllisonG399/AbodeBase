@@ -7,6 +7,7 @@ import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.entity.ContentBlock;
 import com.abodebase.api.content.entity.Image;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,5 +40,13 @@ public interface BlockHandler {
     // image is never deleted while readers can see it. Most blocks show none.
     default Set<Image> imagesUsed(ContentBlock block) {
         return Set.of();
+    }
+
+    default Set<UUID> imageIdsUsed(ContentBlock block) {
+        Set<UUID> ids = new HashSet<>();
+        for (Image image : imagesUsed(block)) {
+            ids.add(image.getId());
+        }
+        return ids;
     }
 }

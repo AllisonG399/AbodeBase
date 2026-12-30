@@ -47,17 +47,20 @@ public class BlockService {
     private final ContentSectionRepository sectionRepository;
     private final ContentBlockRepository blockRepository;
     private final BlockHandlers handlers;
+    private final ImageCleanupService imageCleanup;
 
     public BlockService(
         LessonContentLookup lookup,
         ContentSectionRepository sectionRepository,
         ContentBlockRepository blockRepository,
-        BlockHandlers handlers
+        BlockHandlers handlers,
+        ImageCleanupService imageCleanup
     ) {
         this.lookup = lookup;
         this.sectionRepository = sectionRepository;
         this.blockRepository = blockRepository;
         this.handlers = handlers;
+        this.imageCleanup = imageCleanup;
     }
 
     // ============================================
@@ -148,7 +151,15 @@ public class BlockService {
             );
         }
 
-        handlerFor(block.getType()).update(block, request, block.getSection().getDocument().getId());
+        BlockHandler handler = handlerFor(block.getType());
+        Set<UUID> before = handler.imageIdsUsed(block);
+        handler.update(block, request, block.getSection().getDocument().getId());
+
+        // A swapped picture may now be unused.
+        Set<UUID> released = new HashSet<>(before);
+        released.removeAll(handler.imageIdsUsed(block));
+        imageCleanup.release(released);
+
         return toResponse(block);
     }
 
@@ -158,8 +169,10 @@ public class BlockService {
     public void deleteBlock(UUID lessonId, UUID blockId) {
         ContentBlock block = lookup.findBlock(lessonId, blockId);
         UUID sectionId = block.getSection().getId();
+        Set<UUID> released = handlerFor(block.getType()).imageIdsUsed(block);
 
         blockRepository.delete(block);
+        imageCleanup.release(released);
 
         int position = 0;
         for (ContentBlock other : blockRepository.findBySectionIdOrderByDisplayOrderAsc(sectionId)) {
