@@ -7,6 +7,8 @@ import com.abodebase.api.content.dto.BlockRequest;
 import com.abodebase.api.content.dto.CodeBlockRequest;
 import com.abodebase.api.content.dto.CodeLanguage;
 import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.ImageBlockRequest;
+import com.abodebase.api.content.dto.ImageFormat;
 import com.abodebase.api.content.dto.KeyWordBlockRequest;
 import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.LessonStatus;
@@ -14,8 +16,10 @@ import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.dto.PublishedDocument;
 import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.TextBlockRequest;
+import com.abodebase.api.content.entity.Image;
 import com.abodebase.api.content.entity.PublishedContent;
 import com.abodebase.api.content.entity.Topic;
+import com.abodebase.api.content.repository.ImageRepository;
 import com.abodebase.api.content.repository.LessonRepository;
 import com.abodebase.api.content.repository.PublishedContentRepository;
 
@@ -67,6 +71,9 @@ class PublishServiceTest {
 
     @Autowired
     private PublishedContentRepository publishedRepository;
+
+    @Autowired
+    private ImageRepository imageRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -211,6 +218,77 @@ class PublishServiceTest {
                 + "section 3 has an empty heading; section 3 has an empty text block; "
                 + "section 3 has an empty code block."
         );
+    }
+
+    @Test
+    void anImageIsCopiedWithItsDetailsAndRecordedWithTheCopy() {
+        UUID lessonId = readyLesson("publish-image", List.of());
+        UUID sectionId = section(lessonId, "A");
+        Image image = saveImage(lessonId, "publish-image");
+        UUID block = block(lessonId, sectionId, image(image.getId(), "A salted hash.", null));
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        PublishedContent copy = copyOf(lessonId).orElseThrow();
+        assertThat(documentOf(copy).sections().get(0).blocks()).containsExactly(
+            new PublishedBlock.Image(block, image.getId(), image.getUrl(), 1600, 900, "A salted hash.", null)
+        );
+        assertThat(copy.getContent().replace(" ", "")).contains("\"type\":\"IMAGE\"");
+        assertThat(copy.getImages()).extracting(Image::getId).containsExactly(image.getId());
+    }
+
+    @Test
+    void publishingNamesWhatAnImageIsMissing() {
+        UUID lessonId = readyLesson("publish-image-problems", List.of());
+        UUID sectionId = section(lessonId, "Pictures");
+        block(lessonId, sectionId, image(null, "A salted hash.", null));
+        block(lessonId, sectionId, image(saveImage(lessonId, "no-description").getId(), null, "A caption"));
+
+        assertNotPublished(
+            lessonId,
+            "Fix 2 things before publishing: section 1 has an image block with no image; "
+                + "section 1 has an image with no description."
+        );
+    }
+
+    @Test
+    void aSwappedImageStaysInTheCopyUntilChangesArePublished() {
+        UUID lessonId = readyLesson("publish-image-swap", List.of());
+        UUID sectionId = section(lessonId, "A");
+        Image first = saveImage(lessonId, "swap-first");
+        Image second = saveImage(lessonId, "swap-second");
+        UUID block = block(lessonId, sectionId, image(first.getId(), "First", null));
+        publishService.publish(lessonId);
+
+        blockService.editBlock(lessonId, block, image(second.getId(), "Second", null));
+        flushAndClear();
+
+        // Readers still see the first image, so the copy still records it.
+        assertThat(copyOf(lessonId).orElseThrow().getImages())
+            .extracting(Image::getId)
+            .containsExactly(first.getId());
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId).orElseThrow().getImages())
+            .extracting(Image::getId)
+            .containsExactly(second.getId());
+    }
+
+    @Test
+    void unpublishingKeepsTheImagesTheDraftUses() {
+        UUID lessonId = readyLesson("unpublish-image", List.of());
+        Image image = saveImage(lessonId, "unpublish-image");
+        block(lessonId, section(lessonId, "A"), image(image.getId(), "A salted hash.", null));
+        publishService.publish(lessonId);
+
+        lessonService.changeStatus(lessonId, LessonStatus.DRAFT);
+        flushAndClear();
+
+        assertThat(copyOf(lessonId)).isEmpty();
+        assertThat(imageRepository.findById(image.getId())).isPresent();
     }
 
     @Test
@@ -418,6 +496,27 @@ class PublishServiceTest {
         request.setTerm(term);
         request.setDefinition(definition);
         return request;
+    }
+
+    private BlockRequest image(UUID imageId, String description, String caption) {
+        ImageBlockRequest request = new ImageBlockRequest();
+        request.setImageId(imageId);
+        request.setDescription(description);
+        request.setCaption(caption);
+        return request;
+    }
+
+    // An image as if uploaded to the lesson; the upload itself is tested on its own.
+    private Image saveImage(UUID lessonId, String name) {
+        return imageRepository.save(new Image(
+            documentIdOf(lessonId),
+            "test/" + name + "-" + UUID.randomUUID(),
+            "https://res.cloudinary.com/demo/image/upload/" + name + ".webp",
+            1600,
+            900,
+            245_000,
+            ImageFormat.WEBP
+        ));
     }
 
     private UUID documentIdOf(UUID lessonId) {

@@ -371,6 +371,49 @@
         "tags" : [ "admin-block-controller" ]
       }
     },
+    "/api/admin/lessons/{lessonId}/images" : {
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImageResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "admin-image-controller" ]
+      }
+    },
     "/api/admin/lessons/{lessonId}/sections" : {
       "post" : {
         "operationId" : "addSection",
@@ -1003,6 +1046,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/CodeBlockRequest",
             "HEADING" : "#/components/schemas/HeadingBlockRequest",
+            "IMAGE" : "#/components/schemas/ImageBlockRequest",
             "KEY_WORD" : "#/components/schemas/KeyWordBlockRequest",
             "TEXT" : "#/components/schemas/TextBlockRequest"
           },
@@ -1016,6 +1060,8 @@
           "$ref" : "#/components/schemas/CodeBlockRequest"
         }, {
           "$ref" : "#/components/schemas/KeyWordBlockRequest"
+        }, {
+          "$ref" : "#/components/schemas/ImageBlockRequest"
         } ]
       },
       "BlockResponse" : {
@@ -1023,6 +1069,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/CodeBlockResponse",
             "HEADING" : "#/components/schemas/HeadingBlockResponse",
+            "IMAGE" : "#/components/schemas/ImageBlockResponse",
             "KEY_WORD" : "#/components/schemas/KeyWordBlockResponse",
             "TEXT" : "#/components/schemas/TextBlockResponse"
           },
@@ -1036,6 +1083,8 @@
           "$ref" : "#/components/schemas/CodeBlockResponse"
         }, {
           "$ref" : "#/components/schemas/KeyWordBlockResponse"
+        }, {
+          "$ref" : "#/components/schemas/ImageBlockResponse"
         } ]
       },
       "CodeBlockRequest" : {
@@ -1173,6 +1222,82 @@
           }
         },
         "required" : [ "displayOrder", "id", "text", "type" ]
+      },
+      "ImageBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "caption" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 250,
+            "minLength" : 0
+          },
+          "imageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "IMAGE" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "ImageBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "caption" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "image" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ImageResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "IMAGE" ]
+          }
+        },
+        "required" : [ "caption", "description", "displayOrder", "id", "image", "type" ]
+      },
+      "ImageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "height", "id", "url", "width" ]
       },
       "KeyWordBlockRequest" : {
         "type" : "object",
@@ -1462,6 +1587,7 @@
           "mapping" : {
             "CODE" : "#/components/schemas/PublishedCodeBlock",
             "HEADING" : "#/components/schemas/PublishedHeadingBlock",
+            "IMAGE" : "#/components/schemas/PublishedImageBlock",
             "KEY_WORD" : "#/components/schemas/PublishedKeyWordBlock",
             "TEXT" : "#/components/schemas/PublishedTextBlock"
           },
@@ -1475,6 +1601,8 @@
           "$ref" : "#/components/schemas/PublishedCodeBlock"
         }, {
           "$ref" : "#/components/schemas/PublishedKeyWordBlock"
+        }, {
+          "$ref" : "#/components/schemas/PublishedImageBlock"
         } ]
       },
       "PublishedCodeBlock" : {
@@ -1526,6 +1654,41 @@
           }
         },
         "required" : [ "id", "text", "type" ]
+      },
+      "PublishedImageBlock" : {
+        "type" : "object",
+        "properties" : {
+          "caption" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imageId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "IMAGE" ]
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "caption", "description", "height", "id", "imageId", "type", "url", "width" ]
       },
       "PublishedKeyWordBlock" : {
         "type" : "object",

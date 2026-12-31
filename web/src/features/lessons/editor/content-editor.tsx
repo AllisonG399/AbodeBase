@@ -29,6 +29,7 @@ import { autoScrollWindowForElements } from "@atlaskit/pragmatic-drag-and-drop-a
 import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
 import { isEmptyBlock } from "./content-checks";
+import { ImageField } from "./image-field";
 import { registerContentSaver } from "./content-saves";
 import { dropPicture, liftPicture, movePicture } from "./drag-picture";
 
@@ -45,6 +46,7 @@ const blockNames: Record<BlockType, string> = {
   TEXT: "Text",
   CODE: "Code",
   KEY_WORD: "Key word",
+  IMAGE: "Image",
 };
 
 const newBlocks: Record<BlockType, BlockRequest> = {
@@ -52,6 +54,7 @@ const newBlocks: Record<BlockType, BlockRequest> = {
   TEXT: { type: "TEXT", markdown: "" },
   CODE: { type: "CODE", language: "JAVA", code: "" },
   KEY_WORD: { type: "KEY_WORD", term: "", definition: "" },
+  IMAGE: { type: "IMAGE" },
 };
 
 type SaveState =
@@ -78,6 +81,13 @@ function toRequest(block: Block): BlockRequest {
         type: "KEY_WORD",
         term: block.term ?? "",
         definition: block.definition ?? "",
+      };
+    case "IMAGE":
+      return {
+        type: "IMAGE",
+        imageId: block.image?.id,
+        description: block.description ?? "",
+        caption: block.caption ?? "",
       };
   }
 }
@@ -501,7 +511,12 @@ export function ContentEditor({
   }
 
   function askToDeleteBlock(section: Section, block: Block) {
-    if (isEmptyBlock(block)) {
+    // A chosen picture is content even before it has a description.
+    const blank =
+      block.type === "IMAGE"
+        ? !block.image && !block.description?.trim() && !block.caption?.trim()
+        : isEmptyBlock(block);
+    if (blank) {
       deleteBlock(section, block);
     } else {
       setAsking({ kind: "block", section, block });
@@ -533,6 +548,7 @@ export function ContentEditor({
         {sections.map((section, index) => (
           <SectionEditor
             key={section.id}
+            lessonId={lessonId}
             section={section}
             number={index + 1}
             isFirstSection={index === 0}
@@ -590,6 +606,10 @@ export function ContentEditor({
 // ===== Pieces =====
 
 const fieldId = (id: string) => `field-${id}`;
+
+// "a heading", "an image".
+const withArticle = (word: string) =>
+  `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
 const addId = (sectionId: string) => `add-${sectionId}`;
 const sectionMoveId = (sectionId: string, direction: "up" | "down") =>
   `section-${direction}-${sectionId}`;
@@ -643,6 +663,7 @@ function SaveStatus({
 }
 
 function SectionEditor({
+  lessonId,
   section,
   number,
   isFirstSection,
@@ -657,6 +678,7 @@ function SectionEditor({
   onLeaveBlock,
   onDeleteBlock,
 }: {
+  lessonId: string;
   section: Section;
   number: number;
   isFirstSection: boolean;
@@ -752,6 +774,7 @@ function SectionEditor({
                 {/* ↑ is off only at the very start of the lesson, and ↓ only at its
                     very end: at a section's edge they cross into the next one. */}
                 <BlockEditor
+                  lessonId={lessonId}
                   block={block}
                   sectionId={section.id}
                   isFirst={isFirstSection && index === 0}
@@ -775,7 +798,7 @@ function SectionEditor({
             id={index === 0 ? addId(section.id) : undefined}
             variant="plain"
             onClick={() => onAdd(type)}
-            aria-label={`Add a ${blockNames[type].toLowerCase()} block to section ${number}`}
+            aria-label={`Add ${withArticle(blockNames[type].toLowerCase())} block to section ${number}`}
           >
             {blockNames[type]}
           </Button>
@@ -786,6 +809,7 @@ function SectionEditor({
 }
 
 function BlockEditor({
+  lessonId,
   block,
   sectionId,
   isFirst,
@@ -795,6 +819,7 @@ function BlockEditor({
   onLeave,
   onDelete,
 }: {
+  lessonId: string;
   block: Block;
   sectionId: string;
   isFirst: boolean;
@@ -988,6 +1013,39 @@ function BlockEditor({
               value={block.definition ?? ""}
               onChange={(event) =>
                 onEdit({ ...block, definition: event.target.value })
+              }
+            />
+          </>
+        )}
+        {block.type === "IMAGE" && (
+          <>
+            <ImageField
+              id={fieldId(block.id)}
+              lessonId={lessonId}
+              image={block.image}
+              // Saved at once: the picture is chosen, not typed.
+              onUploaded={(image) => {
+                onEdit({ ...block, image });
+                onLeave();
+              }}
+            />
+            <TextAreaField
+              label="Description"
+              hint="For screen readers: what the picture shows, in a sentence or two. Needed to publish."
+              rows={2}
+              maxLength={250}
+              value={block.description ?? ""}
+              onChange={(event) =>
+                onEdit({ ...block, description: event.target.value })
+              }
+            />
+            <TextField
+              label="Caption"
+              hint="Optional. Shown under the picture."
+              maxLength={200}
+              value={block.caption ?? ""}
+              onChange={(event) =>
+                onEdit({ ...block, caption: event.target.value })
               }
             />
           </>

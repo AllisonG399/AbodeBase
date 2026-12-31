@@ -72,6 +72,17 @@ public class PublishedContent {
     )
     private Set<Topic> topics = new HashSet<>();
 
+    // The images the copy shows, recorded on publish, so "is this image still
+    // used?" is a query, never a search through the JSON. Same loading as topics.
+    @BatchSize(size = 20)
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "published_images",
+        joinColumns = @JoinColumn(name = "document_id"),
+        inverseJoinColumns = @JoinColumn(name = "image_id")
+    )
+    private Set<Image> images = new HashSet<>();
+
     // ============================================
     // Constructors
     // ============================================
@@ -118,6 +129,10 @@ public class PublishedContent {
 
     public Set<Topic> getTopics() {
         return topics;
+    }
+
+    public Set<Image> getImages() {
+        return images;
     }
 
     // ============================================

@@ -4,9 +4,12 @@ import com.abodebase.api.common.exception.BadRequestException;
 import com.abodebase.api.content.dto.SectionOrderRequest;
 import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.SectionResponse;
+import com.abodebase.api.content.entity.ContentBlock;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.ContentSection;
+import com.abodebase.api.content.repository.ContentBlockRepository;
 import com.abodebase.api.content.repository.ContentSectionRepository;
+import com.abodebase.api.content.service.block.BlockHandlers;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,13 +40,22 @@ public class SectionService {
 
     private final LessonContentLookup lookup;
     private final ContentSectionRepository sectionRepository;
+    private final ContentBlockRepository blockRepository;
+    private final BlockHandlers handlers;
+    private final ImageCleanupService imageCleanup;
 
     public SectionService(
         LessonContentLookup lookup,
-        ContentSectionRepository sectionRepository
+        ContentSectionRepository sectionRepository,
+        ContentBlockRepository blockRepository,
+        BlockHandlers handlers,
+        ImageCleanupService imageCleanup
     ) {
         this.lookup = lookup;
         this.sectionRepository = sectionRepository;
+        this.blockRepository = blockRepository;
+        this.handlers = handlers;
+        this.imageCleanup = imageCleanup;
     }
 
     // ============================================
@@ -125,7 +138,17 @@ public class SectionService {
         ContentSection section = lookup.findSection(lessonId, sectionId);
         UUID documentId = section.getDocument().getId();
 
+        // The blocks are loaded to name their images, so they are deleted here
+        // too: Hibernate refuses to delete a section under loaded blocks.
+        List<ContentBlock> blocks = blockRepository.findBySectionIdOrderByDisplayOrderAsc(sectionId);
+        Set<UUID> released = new HashSet<>();
+        for (ContentBlock block : blocks) {
+            released.addAll(handlers.forType(block.getType()).imageIdsUsed(block));
+        }
+
+        blockRepository.deleteAll(blocks);
         sectionRepository.delete(section);
+        imageCleanup.release(released);
 
         int position = 0;
         for (ContentSection other :

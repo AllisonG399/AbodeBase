@@ -21,21 +21,24 @@ import java.util.UUID;
     @JsonSubTypes.Type(value = HeadingBlockResponse.class, name = "HEADING"),
     @JsonSubTypes.Type(value = TextBlockResponse.class, name = "TEXT"),
     @JsonSubTypes.Type(value = CodeBlockResponse.class, name = "CODE"),
-    @JsonSubTypes.Type(value = KeyWordBlockResponse.class, name = "KEY_WORD")
+    @JsonSubTypes.Type(value = KeyWordBlockResponse.class, name = "KEY_WORD"),
+    @JsonSubTypes.Type(value = ImageBlockResponse.class, name = "IMAGE")
 })
 @Schema(
     oneOf = {
         HeadingBlockResponse.class,
         TextBlockResponse.class,
         CodeBlockResponse.class,
-        KeyWordBlockResponse.class
+        KeyWordBlockResponse.class,
+        ImageBlockResponse.class
     },
     discriminatorProperty = "type",
     discriminatorMapping = {
         @DiscriminatorMapping(value = "HEADING", schema = HeadingBlockResponse.class),
         @DiscriminatorMapping(value = "TEXT", schema = TextBlockResponse.class),
         @DiscriminatorMapping(value = "CODE", schema = CodeBlockResponse.class),
-        @DiscriminatorMapping(value = "KEY_WORD", schema = KeyWordBlockResponse.class)
+        @DiscriminatorMapping(value = "KEY_WORD", schema = KeyWordBlockResponse.class),
+        @DiscriminatorMapping(value = "IMAGE", schema = ImageBlockResponse.class)
     }
 )
 public abstract class BlockResponse {

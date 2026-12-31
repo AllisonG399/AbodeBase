@@ -2,11 +2,14 @@ package com.abodebase.api.content.repository;
 
 import com.abodebase.api.content.dto.BlockType;
 import com.abodebase.api.content.dto.CodeLanguage;
+import com.abodebase.api.content.dto.ImageFormat;
 import com.abodebase.api.content.entity.CodeBlock;
 import com.abodebase.api.content.entity.ContentBlock;
 import com.abodebase.api.content.entity.ContentDocument;
 import com.abodebase.api.content.entity.ContentSection;
 import com.abodebase.api.content.entity.HeadingBlock;
+import com.abodebase.api.content.entity.Image;
+import com.abodebase.api.content.entity.ImageBlock;
 import com.abodebase.api.content.entity.KeyWordBlock;
 import com.abodebase.api.content.entity.TextBlock;
 
@@ -44,6 +47,9 @@ class ContentBlockRepositoryTest {
     private ContentDocumentRepository documentRepository;
 
     @Autowired
+    private ImageRepository imageRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     // ============================================
@@ -55,6 +61,8 @@ class ContentBlockRepositoryTest {
         ContentSection section = saveSection();
 
         // Saved out of order, so the order must come from the query.
+        Image image = saveImage(section);
+        saveImageBlock(section, 4, image);
         saveKeyWord(section, 3);
         saveCode(section, 2);
         saveText(section, 1);
@@ -72,7 +80,8 @@ class ContentBlockRepositoryTest {
                 BlockType.HEADING,
                 BlockType.TEXT,
                 BlockType.CODE,
-                BlockType.KEY_WORD
+                BlockType.KEY_WORD,
+                BlockType.IMAGE
             );
 
         assertThat(blocks.get(0)).isInstanceOf(HeadingBlock.class);
@@ -93,6 +102,13 @@ class ContentBlockRepositoryTest {
         assertThat(keyWord.getDefinition())
             .isEqualTo("Random data added to a password before hashing.");
 
+        assertThat(blocks.get(4)).isInstanceOf(ImageBlock.class);
+        ImageBlock imageBlock = (ImageBlock) blocks.get(4);
+        assertThat(imageBlock.getImage().getId()).isEqualTo(image.getId());
+        assertThat(imageBlock.getImage().getWidth()).isEqualTo(1600);
+        assertThat(imageBlock.getDescription()).isEqualTo("A password and its salt going into a hash.");
+        assertThat(imageBlock.getCaption()).isNull();
+
         assertThat(code.getId()).isNotNull();
         assertThat(code.getCreatedAt()).isNotNull();
     }
@@ -108,11 +124,12 @@ class ContentBlockRepositoryTest {
         saveText(section, 1);
         saveCode(section, 2);
         saveKeyWord(section, 3);
+        saveImageBlock(section, 4, null);
 
         entityManager.flush();
 
         // Read the column itself, since Hibernate writes it without a field.
-        // The names must match ck_content_blocks_type in V5__.
+        // The names must match ck_content_blocks_type in V6__.
         List<?> rows = entityManager
             .createNativeQuery(
                 "SELECT block_type FROM content_blocks WHERE section_id = :sectionId ORDER BY display_order")
@@ -120,7 +137,7 @@ class ContentBlockRepositoryTest {
             .getResultList();
         List<String> types = rows.stream().map(Object::toString).toList();
 
-        assertThat(types).containsExactly("HEADING", "TEXT", "CODE", "KEY_WORD");
+        assertThat(types).containsExactly("HEADING", "TEXT", "CODE", "KEY_WORD", "IMAGE");
     }
 
     // ============================================
@@ -134,6 +151,8 @@ class ContentBlockRepositoryTest {
         TextBlock text = saveText(section, 1);
         CodeBlock code = saveCode(section, 2);
         KeyWordBlock keyWord = saveKeyWord(section, 3);
+        Image image = saveImage(section);
+        ImageBlock imageBlock = saveImageBlock(section, 4, image);
 
         entityManager.flush();
         entityManager.clear();
@@ -149,6 +168,9 @@ class ContentBlockRepositoryTest {
         assertThat(countRows("text_blocks", text.getId())).isZero();
         assertThat(countRows("code_blocks", code.getId())).isZero();
         assertThat(countRows("key_word_blocks", keyWord.getId())).isZero();
+        assertThat(countRows("image_blocks", imageBlock.getId())).isZero();
+        // The image outlives its block: the API decides when it is no longer used.
+        assertThat(imageRepository.findById(image.getId())).isPresent();
     }
 
     // ============================================
@@ -194,6 +216,27 @@ class ContentBlockRepositoryTest {
         block.setDisplayOrder(displayOrder);
         block.setTerm("Salt");
         block.setDefinition("Random data added to a password before hashing.");
+        return blockRepository.save(block);
+    }
+
+    private Image saveImage(ContentSection section) {
+        return imageRepository.save(new Image(
+            section.getDocument().getId(),
+            "test/block-" + UUID.randomUUID(),
+            "https://res.cloudinary.com/demo/image/upload/salt.webp",
+            1600,
+            900,
+            245_000,
+            ImageFormat.WEBP
+        ));
+    }
+
+    private ImageBlock saveImageBlock(ContentSection section, int displayOrder, Image image) {
+        ImageBlock block = new ImageBlock();
+        block.setSection(section);
+        block.setDisplayOrder(displayOrder);
+        block.setImage(image);
+        block.setDescription("A password and its salt going into a hash.");
         return blockRepository.save(block);
     }
 

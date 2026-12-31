@@ -3,6 +3,7 @@ import type { components } from "@/lib/api/schema";
 import { codeLanguageLabels } from "../labels";
 import { CopyCodeButton } from "./copy-code-button";
 import { MarkdownText } from "./markdown-text";
+import { LessonImage } from "./lesson-image";
 
 export type PublishedDocument = components["schemas"]["PublishedDocument"];
 type PublishedBlock = components["schemas"]["PublishedBlock"];
@@ -61,6 +62,16 @@ function Block({ block }: { block: PublishedBlock }) {
     // vocabulary list beside it.
     case "KEY_WORD":
       return null;
+    case "IMAGE":
+      return (
+        <LessonImage
+          url={block.url}
+          width={block.width}
+          height={block.height}
+          description={block.description}
+          caption={block.caption}
+        />
+      );
     default:
       return unknownBlock(block);
   }
