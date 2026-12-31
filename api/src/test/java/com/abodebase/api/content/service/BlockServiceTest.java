@@ -17,6 +17,12 @@ import com.abodebase.api.content.dto.KeyWordBlockRequest;
 import com.abodebase.api.content.dto.KeyWordBlockResponse;
 import com.abodebase.api.content.dto.LessonContentResponse;
 import com.abodebase.api.content.dto.LessonRequest;
+import com.abodebase.api.content.dto.QuizAnswerRequest;
+import com.abodebase.api.content.dto.QuizAnswerResponse;
+import com.abodebase.api.content.dto.QuizBlockRequest;
+import com.abodebase.api.content.dto.QuizBlockResponse;
+import com.abodebase.api.content.dto.QuizQuestionRequest;
+import com.abodebase.api.content.dto.QuizQuestionResponse;
 import com.abodebase.api.content.dto.SectionContentResponse;
 import com.abodebase.api.content.dto.SectionLayoutRequest;
 import com.abodebase.api.content.dto.SectionRequest;
@@ -44,6 +50,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Checks the admin's block rules against a real MySQL database. Each test
@@ -52,6 +59,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Tests Include:
  * Add
  * Edit
+ * Quizzes
  * Delete
  * Reorder
  * Load The Editor
@@ -252,6 +260,143 @@ class BlockServiceTest {
         assertThatThrownBy(() -> blockService.editBlock(lessonId, UUID.randomUUID(), heading("Lost")))
             .isInstanceOf(BadRequestException.class)
             .hasMessage("Block not found.");
+    }
+
+    // ============================================
+    // Quizzes
+    // ============================================
+
+    @Test
+    void addsAQuizWithItsQuestionsAndAnswersInOrder() {
+        UUID lessonId = lesson("adds-quiz");
+        UUID sectionId = section(lessonId, "A");
+
+        QuizBlockResponse quiz = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "  What should the database store?  ", "  A stolen hash doesn't reveal it.",
+                answer(null, " The password ", false),
+                answer(null, "A hash of the password", true)),
+            question(null, null, null)
+        ));
+        entityManager.flush();
+        entityManager.clear();
+
+        QuizBlockResponse saved = (QuizBlockResponse) onlyBlock(lessonId);
+        assertThat(saved.getId()).isEqualTo(quiz.getId());
+        assertThat(saved.getType()).isEqualTo(BlockType.QUIZ);
+        assertThat(saved.getQuestions()).hasSize(2);
+
+        // The question and answers lose their outer spaces; the explanation is kept as written.
+        QuizQuestionResponse first = saved.getQuestions().get(0);
+        assertThat(first.getId()).isNotNull();
+        assertThat(first.getQuestion()).isEqualTo("What should the database store?");
+        assertThat(first.getExplanation()).isEqualTo("  A stolen hash doesn't reveal it.");
+        assertThat(first.getAnswers())
+            .extracting(QuizAnswerResponse::getAnswer, QuizAnswerResponse::isCorrect)
+            .containsExactly(tuple("The password", false), tuple("A hash of the password", true));
+
+        // A draft may hold an empty question with no answers yet.
+        QuizQuestionResponse second = saved.getQuestions().get(1);
+        assertThat(second.getQuestion()).isNull();
+        assertThat(second.getExplanation()).isNull();
+        assertThat(second.getAnswers()).isEmpty();
+    }
+
+    @Test
+    void editingAQuizKeepsTheIdsItNamesAndDeletesTheRest() {
+        UUID lessonId = lesson("edits-quiz");
+        UUID sectionId = section(lessonId, "A");
+        QuizBlockResponse quiz = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "Kept", "Why",
+                answer(null, "Kept answer", true),
+                answer(null, "Dropped answer", false)),
+            question(null, "Dropped question", null,
+                answer(null, "Goes with it", false))
+        ));
+        QuizQuestionResponse kept = quiz.getQuestions().get(0);
+        UUID keptAnswer = kept.getAnswers().get(0).getId();
+        UUID droppedQuestion = quiz.getQuestions().get(1).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        // A new question first, then the kept one with a new answer before its own.
+        blockService.editBlock(lessonId, quiz.getId(), quiz(
+            question(null, "New question", null, answer(null, "New", false)),
+            question(kept.getId(), "Kept, renamed", "Why",
+                answer(null, "New answer", false),
+                answer(keptAnswer, "Kept answer, renamed", true))
+        ));
+        entityManager.flush();
+        entityManager.clear();
+
+        QuizBlockResponse saved = (QuizBlockResponse) onlyBlock(lessonId);
+        assertThat(saved.getQuestions())
+            .extracting(QuizQuestionResponse::getQuestion)
+            .containsExactly("New question", "Kept, renamed");
+        QuizQuestionResponse renamed = saved.getQuestions().get(1);
+        assertThat(renamed.getId()).isEqualTo(kept.getId());
+        assertThat(renamed.getAnswers())
+            .extracting(QuizAnswerResponse::getAnswer)
+            .containsExactly("New answer", "Kept answer, renamed");
+        assertThat(renamed.getAnswers().get(1).getId()).isEqualTo(keptAnswer);
+
+        // The question left out is gone, and its answers with it.
+        assertThat(countRows("quiz_questions", "id", droppedQuestion)).isZero();
+        assertThat(countRows("quiz_answers", "question_id", droppedQuestion)).isZero();
+        assertThat(countRows("quiz_answers", "question_id", kept.getId())).isEqualTo(2);
+    }
+
+    @Test
+    void editingAQuizRefusesAQuestionItDoesNotHave() {
+        UUID lessonId = lesson("quiz-other-question");
+        UUID sectionId = section(lessonId, "A");
+        QuizBlockResponse mine = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "Mine", null)
+        ));
+        QuizBlockResponse theirs = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "Theirs", null, answer(null, "Their answer", false))
+        ));
+        UUID theirQuestion = theirs.getQuestions().get(0).getId();
+        UUID theirAnswer = theirs.getQuestions().get(0).getAnswers().get(0).getId();
+        UUID myQuestion = mine.getQuestions().get(0).getId();
+
+        assertQuizRefused(lessonId, mine.getId(), quiz(question(theirQuestion, "Taken", null)));
+        assertQuizRefused(lessonId, mine.getId(), quiz(
+            question(myQuestion, "Mine", null, answer(theirAnswer, "Taken", false))
+        ));
+    }
+
+    @Test
+    void editingAQuizRefusesTheSameQuestionTwice() {
+        UUID lessonId = lesson("quiz-twice");
+        UUID sectionId = section(lessonId, "A");
+        QuizBlockResponse quiz = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "Once", null)
+        ));
+        UUID questionId = quiz.getQuestions().get(0).getId();
+
+        assertQuizRefused(lessonId, quiz.getId(), quiz(
+            question(questionId, "Once", null),
+            question(questionId, "Twice", null)
+        ));
+    }
+
+    @Test
+    void deletingAQuizDeletesItsQuestionsAndAnswers() {
+        UUID lessonId = lesson("deletes-quiz");
+        UUID sectionId = section(lessonId, "A");
+        QuizBlockResponse quiz = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question(null, "Gone", null, answer(null, "Gone too", true))
+        ));
+        UUID questionId = quiz.getQuestions().get(0).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        blockService.deleteBlock(lessonId, quiz.getId());
+        entityManager.flush();
+
+        assertThat(countRows("quiz_blocks", "block_id", quiz.getId())).isZero();
+        assertThat(countRows("quiz_questions", "id", questionId)).isZero();
+        assertThat(countRows("quiz_answers", "question_id", questionId)).isZero();
     }
 
     // ============================================
@@ -636,6 +781,49 @@ class BlockServiceTest {
         request.setTerm(term);
         request.setDefinition(definition);
         return request;
+    }
+
+    private BlockRequest quiz(QuizQuestionRequest... questions) {
+        QuizBlockRequest request = new QuizBlockRequest();
+        request.setQuestions(List.of(questions));
+        return request;
+    }
+
+    private QuizQuestionRequest question(
+        UUID id,
+        String question,
+        String explanation,
+        QuizAnswerRequest... answers
+    ) {
+        QuizQuestionRequest request = new QuizQuestionRequest();
+        request.setId(id);
+        request.setQuestion(question);
+        request.setExplanation(explanation);
+        request.setAnswers(List.of(answers));
+        return request;
+    }
+
+    private QuizAnswerRequest answer(UUID id, String answer, boolean correct) {
+        QuizAnswerRequest request = new QuizAnswerRequest();
+        request.setId(id);
+        request.setAnswer(answer);
+        request.setCorrect(correct);
+        return request;
+    }
+
+    private void assertQuizRefused(UUID lessonId, UUID blockId, BlockRequest request) {
+        assertThatThrownBy(() -> blockService.editBlock(lessonId, blockId, request))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessage("The quiz has changed since this page loaded. Reload it and try again.");
+    }
+
+    // The table and column names are fixed in this file, never typed by a user.
+    private long countRows(String table, String column, UUID id) {
+        Number count = (Number) entityManager
+            .createNativeQuery("SELECT COUNT(*) FROM " + table + " WHERE " + column + " = :id")
+            .setParameter("id", id)
+            .getSingleResult();
+        return count.longValue();
     }
 
     private BlockRequest image(UUID imageId, String description, String caption) {
