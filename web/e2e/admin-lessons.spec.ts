@@ -326,13 +326,15 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   });
   await expectNoAxeViolations(page);
 
-  // A quiz with something written in it asks before it goes.
+  // A quiz with something written in it asks before it goes; this one stays.
   await section.getByRole("button", { name: "Delete quiz block" }).click();
   await page
     .getByRole("dialog", { name: "Delete this quiz block?" })
-    .getByRole("button", { name: "Delete" })
+    .getByRole("button", { name: "Cancel" })
     .click();
-  await expect(quiz).toHaveCount(0);
+  await expect(quiz).toHaveCount(1);
+  // Above the code, so the code stays the lesson's last block for the moves below.
+  await section.getByRole("button", { name: "Move quiz block up" }).click();
 
   // An empty block is deleted without asking; one with content asks first.
   const headings = section.getByRole("textbox", { name: "Heading" });
@@ -474,12 +476,13 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await expect(
     page.getByRole("textbox", { name: "Section 1 title" }),
   ).toHaveValue("First steps");
-  // The order was saved too: heading, text, key word, then code.
+  // The order was saved too: heading, text, key word, quiz, then code.
   const saved = page.getByRole("region", { name: "Section 1" }).locator("li");
   await expect(saved.nth(0)).toContainText("Heading text");
   await expect(saved.nth(1)).toContainText("Paragraphs and lists");
   await expect(saved.nth(2)).toContainText("Term");
-  await expect(saved.nth(3)).toContainText("Lines of code");
+  await expect(saved.nth(3)).toContainText("Why is it correct?");
+  await expect(saved.nth(4)).toContainText("Lines of code");
   await expect(page.getByRole("textbox", { name: "Definition" })).toHaveValue(
     "Random data added to a password before hashing.",
   );
@@ -554,6 +557,32 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
   await visitor.mouse.click(4, 4);
   await expect(definition).toBeHidden();
   await expect(word).toBeFocused();
+
+  // The quiz answers at once: a wrong pick says to try again, the right one
+  // says why, in words as well as color.
+  const check = visitor.getByRole("region", { name: "Check what you learned" });
+  const question = check.getByRole("group", {
+    name: "What should the database store?",
+  });
+  await question
+    .getByRole("button", { name: "The password", exact: true })
+    .click();
+  await expect(
+    question.getByRole("button", { name: "The password Not this one" }),
+  ).toBeVisible();
+  await expect(question.getByRole("status")).toHaveText(
+    "Not quite. Try another answer.",
+  );
+  await question
+    .getByRole("button", { name: "A hash of the password" })
+    .click();
+  await expect(
+    question.getByRole("button", { name: "A hash of the password Correct" }),
+  ).toBeVisible();
+  await expect(question.getByRole("status")).toHaveText(
+    "Correct. A stolen hash doesn't reveal the password.",
+  );
+  await expectNoAxeViolations(visitor);
 
   // Never a javascript: link, and HTML shows as typed.
   await expect(visitor.getByRole("link", { name: "Not a link" })).toHaveCount(
