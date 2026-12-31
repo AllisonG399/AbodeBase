@@ -207,6 +207,15 @@ test("the admin can write, publish and archive a lesson, then find it", async ({
     .click();
   const imageFile = section.getByLabel("Image file");
   await expect(imageFile).toBeFocused();
+  // A file box has a wide size of its own, which once pushed the editor
+  // past the edge of a phone.
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
   const uploadMessage = section.getByRole("alert");
   await imageFile.setInputFiles({
     name: "notes.png",

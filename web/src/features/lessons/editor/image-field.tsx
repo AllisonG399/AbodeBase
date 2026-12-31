@@ -117,7 +117,7 @@ export function ImageField({
         aria-invalid={upload.kind === "failed" || undefined}
         disabled={upload.kind === "uploading"}
         onChange={choose}
-        className="min-h-11 max-w-full rounded-md border border-ink-muted bg-white p-2 text-sm file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-md file:border-0 file:bg-palm file:px-3 file:font-semibold file:text-linen"
+        className="min-h-11 w-full min-w-0 rounded-md border border-ink-muted bg-white p-2 text-sm file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-md file:border-0 file:bg-palm file:px-3 file:font-semibold file:text-linen"
       />
       <p
         id={statusId}
