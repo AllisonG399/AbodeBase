@@ -1163,7 +1163,15 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 **TODO:** This was drafted from the work. Rewrite it in your own words.
 
-**Candidates for challenges 8-10:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, saving the order of dragged blocks, and the duplicate web address that only appeared when two browser tests saved at the same moment.
+#### Challenge 8: Keeping quiz questions' IDs while saving as you type
+
+- **Problem:** ADR-0019 says every quiz question and answer keeps its ID, so a learner can later save a question and find it again. But the editor saves a whole quiz at a time, and a question added in the browser has no ID until the API creates one. If the editor kept sending it without an ID, the API would treat it as new every time: it would delete the old row and make another, so the ID would change with every keystroke.
+- **Solution:** Adding or removing a question or answer is saved at once, and the editor takes the new IDs from the API's reply. Anything typed while that save was on its way is kept, matched by ID. Typing still waits for a pause before saving. While writing this I noticed a second trap: choosing the correct answer saves at once, before React has drawn the page again, so a save that read the page's state would have sent the previous answer. Each save now sends the block's newest copy, kept as it changes.
+- **Result:** The tests show a question keeping its ID through renames, added answers and a new question placed before it, and the API refuses an edit that names an ID the quiz doesn't have, asking the editor to reload.
+
+**TODO:** This was drafted from the work. Rewrite it in your own words.
+
+**Candidates for challenges 9-10:** the 403 errors in the PATCH tests, changing user IDs to UUIDs, letting people recover a deleted account, saving the order of dragged blocks, and the duplicate web address that only appeared when two browser tests saved at the same moment.
 
 ### 7.3. Lessons Learned & Key Takeaways
 
