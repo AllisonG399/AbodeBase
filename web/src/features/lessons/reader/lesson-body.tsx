@@ -72,6 +72,9 @@ function Block({ block }: { block: PublishedBlock }) {
           caption={block.caption}
         />
       );
+    // Drawn with its questions in the next step of the quiz work.
+    case "QUIZ":
+      return null;
     default:
       return unknownBlock(block);
   }

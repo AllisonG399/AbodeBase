@@ -19,6 +19,20 @@ export function isEmptyBlock(block: Block): boolean {
     // Like the API: an image needs its picture and a description.
     case "IMAGE":
       return !block.image || !block.description?.trim();
+    // Like the API (ADR-0019): 1 to 5 questions, each with its text, 2 to 4
+    // answers all filled in, exactly one correct, and an explanation.
+    case "QUIZ":
+      return (
+        block.questions.length === 0 ||
+        block.questions.some(
+          (q) =>
+            !q.question?.trim() ||
+            !q.explanation?.trim() ||
+            q.answers.length < 2 ||
+            q.answers.some((a) => !a.answer?.trim()) ||
+            q.answers.filter((a) => a.correct).length !== 1,
+        )
+      );
   }
 }
 

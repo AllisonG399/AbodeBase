@@ -1,6 +1,6 @@
 // The saved draft in the shape readers get (ADR-0006), for the admin's
 // preview. A draft may still have gaps, so they show by name instead of
-// disappearing: "Untitled section 2", "Untitled heading", "No image chosen yet".
+// disappearing: "Untitled section 2", "Untitled heading", "No image chosen yet", "Untitled question 1".
 import type { PublishedDocument } from "../reader/lesson-body";
 import type { Section } from "./content-checks";
 
@@ -54,6 +54,23 @@ export function toPreview(sections: Section[]): PublishedDocument {
               height: block.image.height,
               description: block.description?.trim() ?? "",
               caption: block.caption?.trim() || null,
+            };
+          case "QUIZ":
+            return {
+              type: "QUIZ",
+              id: block.id,
+              questions: block.questions.map((question, number) => ({
+                id: question.id,
+                question:
+                  question.question?.trim() ||
+                  `Untitled question ${number + 1}`,
+                explanation: question.explanation ?? "",
+                answers: question.answers.map((answer, index) => ({
+                  id: answer.id,
+                  answer: answer.answer?.trim() || `Empty answer ${index + 1}`,
+                  correct: answer.correct,
+                })),
+              })),
             };
         }
       }),
