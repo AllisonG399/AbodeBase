@@ -45,7 +45,7 @@ flashcard_sets --< flashcards
 | `heading_blocks`, `text_blocks`, `code_blocks` | block_id, then text; markdown; language and code |
 | `key_word_blocks` | block_id, term, definition |
 | `image_blocks` | block_id, Cloudinary ID, url, width, height, description, caption |
-| Quiz tables | question, answers, correct answer, explanation; settled in the milestone 6 ADR |
+| Quiz tables | `quiz_blocks`, `quiz_questions` (question, explanation) and `quiz_answers` (answer, correct), each with a stable ID (ADR-0019) |
 | `published_content` | document_id, title, summary, area, content (JSON), format_version, published_at |
 | `published_topics` | document_id, topic_id; the published languages and tools, filled on publish so the Learn page filters by them |
 | `flashcard_sets` | title, owner_id (empty means official) |
@@ -73,7 +73,7 @@ Visitors need no account, so the admin is the only person who must log in before
 | 3 | **Admin login:** login, logout, protected `/admin` | The admin can sign in and out in a browser |
 | 4 | **Lessons** *(finished 2026-12-27)*: lessons on their own ([ADR-0015](../decisions/0015-lessons-readable-on-their-own.md)), each with its own area and languages and tools; the admin lesson library and form; the public lesson page and the Learn page's Lessons list; and the top bar with its dropdown menu for smaller screens, which wait until Learn has a page to link to | A published lesson is readable at `/lessons/{slug}` while logged out, and a draft is not |
 | 5 | **Lesson editor and reader** *(finished 2026-12-28)*: sections, heading, text and code blocks, drag and drop, live outline, preview, drafts and publishing, and the reader that shows them. The "Used in N courses" panel moved to milestone 7, where courses exist | The published order matches what a visitor sees, and unpublished edits stay hidden |
-| 6 | **Learning blocks,** in this order: key words *(finished 2026-12-29: term and definition, shown in a vocabulary list beside the lesson)*, images *(finished 2026-12-29: uploaded to Cloudinary, at most 4 MB, with a description, deleted once unused)*, lesson quizzes | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
+| 6 | **Learning blocks,** in this order: key words *(finished 2026-12-29: term and definition, shown in a vocabulary list beside the lesson)*, images *(finished 2026-12-29: uploaded to Cloudinary, at most 4 MB, with a description, deleted once unused)*, lesson quizzes *(finished 2026-12-30: 1 to 5 questions with 2 to 4 answers each, answered inside the lesson; ADR-0019)* | A visitor can see a key word and an image, and answer a quiz with feedback, without an account |
 | 7 | **Courses and modules:** courses with difficulty, prerequisites and objectives; modules, which exist only inside a course; placing and reordering lessons in modules; the admin course screens, the course page and the Learn page's Courses list | A published course is readable while logged out and a draft is not, and one lesson appears in two courses |
 | 8 | **Articles:** same editor as lessons | A visitor can read a published article |
 | 9 | **First public release:** known gap 12, a general request limit, admin two-factor login, database backups | Sign-ups are refused on the live site, the admin needs a second code to log in and can recover if the phone is lost, backups work, and the admin can publish |
@@ -110,7 +110,7 @@ After that: optional two-factor login for learners, tests, resources (cheat-shee
 - **"Where do I start?" is the core problem to solve.** From the first release, courses show a difficulty and which courses to take first. Learning paths follow later.
 - **Key words, images and lesson quizzes are in the first release; flashcards follow it** *(decided)*. Each is a new block type with its own table or tables, one editor form and one display component. Adding a type must not require changing existing lessons or block types.
 - **Lesson quizzes are simple** *(decided)*: multiple choice, shown inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved until progress exists.
-- **Tests for modules, courses and learning paths come later** *(decided)*. Build quiz questions so that tests can reuse them, and record how in an ADR at milestone 6.
+- **Tests for modules, courses and learning paths come later** *(decided)*. Tests have their own questions, separate from lesson quizzes *(decided 2026-12-30)*; quiz questions belong to their quiz block ([ADR-0019](../decisions/0019-quiz-questions-belong-to-their-block.md)).
 - **Highlight to flashcard** *(decided feature)*. Signed-in learners select lesson text and turn it into a flashcard, or write their own. This is AbodeBase's signature feature. Visitors can study official sets but cannot create cards *(decided)*, so it follows learner accounts, in milestone 12.
 - **Lessons work as a quick reference.** Each opens with a short summary and has an outline to jump around, so it can be scanned.
 - **Hosting must be free** *(decided)*. Vercel, Render and TiDB Cloud ([ADR-0005](../decisions/0005-free-hosting.md)), with images on Cloudinary ([ADR-0007](../decisions/0007-image-storage.md)).

@@ -58,6 +58,16 @@ class AdminBlockControllerTest {
         "{\"type\": \"CODE\", \"language\": \"JAVA\", \"code\": \"encoder.encode(password);\"}";
     private static final String KEY_WORD =
         "{\"type\": \"KEY_WORD\", \"term\": \"Salt\", \"definition\": \"Random data added before hashing.\"}";
+    private static final String QUIZ = """
+        {"type": "QUIZ", "questions": [{
+            "question": "What should the database store?",
+            "explanation": "A stolen hash doesn't reveal the password.",
+            "answers": [
+                {"answer": "The password", "correct": false},
+                {"answer": "A hash of the password", "correct": true}
+            ]
+        }]}
+        """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -213,6 +223,48 @@ class AdminBlockControllerTest {
         .andExpect(jsonPath("$.definition").value("Random data added before hashing."));
     }
 
+    @Test
+    void theAdminCanAddAQuiz() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-adds-quiz");
+        String sectionId = addSection(admin, lessonId);
+
+        mockMvc.perform(
+            post(blocksIn(lessonId, sectionId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(QUIZ)
+        )
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.type").value("QUIZ"))
+        .andExpect(jsonPath("$.questions[0].id").isNotEmpty())
+        .andExpect(jsonPath("$.questions[0].question").value("What should the database store?"))
+        .andExpect(jsonPath("$.questions[0].explanation").value("A stolen hash doesn't reveal the password."))
+        .andExpect(jsonPath("$.questions[0].answers[1].id").isNotEmpty())
+        .andExpect(jsonPath("$.questions[0].answers[1].answer").value("A hash of the password"))
+        .andExpect(jsonPath("$.questions[0].answers[1].correct").value(true));
+    }
+
+    // An ID the quiz doesn't have means the editor's copy is out of date.
+    @Test
+    void aQuizEditNamingAnotherQuestionIsRefused() throws Exception {
+        MockHttpSession admin = loginAsAdmin();
+        String lessonId = createLesson(admin, "admin-quiz-stale");
+        String blockId = addBlock(admin, lessonId, addSection(admin, lessonId), QUIZ);
+
+        mockMvc.perform(
+            put(block(lessonId, blockId))
+                .with(csrf())
+                .session(admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\": \"QUIZ\", \"questions\": [{\"id\": \"" + UUID.randomUUID() + "\"}]}")
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail")
+            .value("The quiz has changed since this page loaded. Reload it and try again."));
+    }
+
     // The upload comes with its own endpoint; until a file is chosen the block
     // is empty, and every field comes back as null.
     @Test
@@ -321,6 +373,58 @@ class AdminBlockControllerTest {
             "{\"type\": \"KEY_WORD\", \"definition\": \"" + "a".repeat(501) + "\"}",
             "$.errors.definition[0]",
             "Definition must be at most 500 characters"
+        );
+    }
+
+    @Test
+    void aQuizWithMoreThan5QuestionsIsRefused() throws Exception {
+        assertAddRefused(
+            "quiz-too-many-questions",
+            "{\"type\": \"QUIZ\", \"questions\": [{}, {}, {}, {}, {}, {}]}",
+            "$.errors.questions[0]",
+            "A quiz can have at most 5 questions"
+        );
+    }
+
+    @Test
+    void aQuestionWithMoreThan4AnswersIsRefused() throws Exception {
+        assertAddRefused(
+            "quiz-too-many-answers",
+            "{\"type\": \"QUIZ\", \"questions\": [{\"answers\": [{}, {}, {}, {}, {}]}]}",
+            "$.errors['questions[0].answers'][0]",
+            "A question can have at most 4 answers"
+        );
+    }
+
+    @Test
+    void quizTextOverItsLimitsIsRefused() throws Exception {
+        assertAddRefused(
+            "quiz-question-too-long",
+            "{\"type\": \"QUIZ\", \"questions\": [{\"question\": \"" + "a".repeat(251) + "\"}]}",
+            "$.errors['questions[0].question'][0]",
+            "Question must be at most 250 characters"
+        );
+        assertAddRefused(
+            "quiz-explanation-too-long",
+            "{\"type\": \"QUIZ\", \"questions\": [{\"explanation\": \"" + "a".repeat(501) + "\"}]}",
+            "$.errors['questions[0].explanation'][0]",
+            "Explanation must be at most 500 characters"
+        );
+        assertAddRefused(
+            "quiz-answer-too-long",
+            "{\"type\": \"QUIZ\", \"questions\": [{\"answers\": [{\"answer\": \"" + "a".repeat(201) + "\"}]}]}",
+            "$.errors['questions[0].answers[0].answer'][0]",
+            "Answer must be at most 200 characters"
+        );
+    }
+
+    @Test
+    void aMissingQuestionIsRefused() throws Exception {
+        assertAddRefused(
+            "quiz-null-question",
+            "{\"type\": \"QUIZ\", \"questions\": [null]}",
+            "$.errors['questions[0]'][0]",
+            "Question can't be empty"
         );
     }
 

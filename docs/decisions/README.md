@@ -22,5 +22,6 @@ Each record explains one significant decision: the problem, the options, the cho
 | [0016](0016-shared-topics.md) | One shared list of topics for lessons, courses and articles | Accepted |
 | [0017](0017-typed-block-bodies.md) | A `type` field chooses the shape of a block's JSON | Accepted |
 | [0018](0018-drag-and-drop-library.md) | Pragmatic drag and drop for reordering blocks | Accepted |
+| [0019](0019-quiz-questions-belong-to-their-block.md) | Quiz questions belong to their quiz block | Accepted |
 
 **Statuses:** `Proposed` (under discussion), `Accepted` (follow it), `Rejected`, `Superseded by ADR-NNNN`.

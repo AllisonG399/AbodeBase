@@ -1048,6 +1048,7 @@
             "HEADING" : "#/components/schemas/HeadingBlockRequest",
             "IMAGE" : "#/components/schemas/ImageBlockRequest",
             "KEY_WORD" : "#/components/schemas/KeyWordBlockRequest",
+            "QUIZ" : "#/components/schemas/QuizBlockRequest",
             "TEXT" : "#/components/schemas/TextBlockRequest"
           },
           "propertyName" : "type"
@@ -1062,6 +1063,8 @@
           "$ref" : "#/components/schemas/KeyWordBlockRequest"
         }, {
           "$ref" : "#/components/schemas/ImageBlockRequest"
+        }, {
+          "$ref" : "#/components/schemas/QuizBlockRequest"
         } ]
       },
       "BlockResponse" : {
@@ -1071,6 +1074,7 @@
             "HEADING" : "#/components/schemas/HeadingBlockResponse",
             "IMAGE" : "#/components/schemas/ImageBlockResponse",
             "KEY_WORD" : "#/components/schemas/KeyWordBlockResponse",
+            "QUIZ" : "#/components/schemas/QuizBlockResponse",
             "TEXT" : "#/components/schemas/TextBlockResponse"
           },
           "propertyName" : "type"
@@ -1085,6 +1089,8 @@
           "$ref" : "#/components/schemas/KeyWordBlockResponse"
         }, {
           "$ref" : "#/components/schemas/ImageBlockResponse"
+        }, {
+          "$ref" : "#/components/schemas/QuizBlockResponse"
         } ]
       },
       "CodeBlockRequest" : {
@@ -1589,6 +1595,7 @@
             "HEADING" : "#/components/schemas/PublishedHeadingBlock",
             "IMAGE" : "#/components/schemas/PublishedImageBlock",
             "KEY_WORD" : "#/components/schemas/PublishedKeyWordBlock",
+            "QUIZ" : "#/components/schemas/PublishedQuizBlock",
             "TEXT" : "#/components/schemas/PublishedTextBlock"
           },
           "propertyName" : "type"
@@ -1603,6 +1610,8 @@
           "$ref" : "#/components/schemas/PublishedKeyWordBlock"
         }, {
           "$ref" : "#/components/schemas/PublishedImageBlock"
+        }, {
+          "$ref" : "#/components/schemas/PublishedQuizBlock"
         } ]
       },
       "PublishedCodeBlock" : {
@@ -1710,6 +1719,64 @@
         },
         "required" : [ "definition", "id", "term", "type" ]
       },
+      "PublishedQuizAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "correct" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "answer", "correct", "id" ]
+      },
+      "PublishedQuizBlock" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublishedQuizQuestion"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "QUIZ" ]
+          }
+        },
+        "required" : [ "id", "questions", "type" ]
+      },
+      "PublishedQuizQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublishedQuizAnswer"
+            }
+          },
+          "explanation" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "question" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answers", "explanation", "id", "question" ]
+      },
       "PublishedSection" : {
         "type" : "object",
         "properties" : {
@@ -1745,6 +1812,130 @@
           }
         },
         "required" : [ "id", "markdown", "type" ]
+      },
+      "QuizAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "correct" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "QuizAnswerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "correct" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "answer", "correct", "id" ]
+      },
+      "QuizBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionRequest"
+            },
+            "maxItems" : 5,
+            "minItems" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "QUIZ" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "QuizBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionResponse"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "QUIZ" ]
+          }
+        },
+        "required" : [ "displayOrder", "id", "questions", "type" ]
+      },
+      "QuizQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizAnswerRequest"
+            },
+            "maxItems" : 4,
+            "minItems" : 0
+          },
+          "explanation" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "question" : {
+            "type" : "string",
+            "maxLength" : 250,
+            "minLength" : 0
+          }
+        }
+      },
+      "QuizQuestionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizAnswerResponse"
+            }
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "question" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "answers", "explanation", "id", "question" ]
       },
       "RegisterRequest" : {
         "type" : "object",

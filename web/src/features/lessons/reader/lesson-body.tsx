@@ -4,6 +4,7 @@ import { codeLanguageLabels } from "../labels";
 import { CopyCodeButton } from "./copy-code-button";
 import { MarkdownText } from "./markdown-text";
 import { LessonImage } from "./lesson-image";
+import { LessonQuiz } from "./lesson-quiz";
 
 export type PublishedDocument = components["schemas"]["PublishedDocument"];
 type PublishedBlock = components["schemas"]["PublishedBlock"];
@@ -72,6 +73,8 @@ function Block({ block }: { block: PublishedBlock }) {
           caption={block.caption}
         />
       );
+    case "QUIZ":
+      return <LessonQuiz quiz={block} />;
     default:
       return unknownBlock(block);
   }
