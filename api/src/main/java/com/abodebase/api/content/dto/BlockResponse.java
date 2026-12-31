@@ -22,7 +22,8 @@ import java.util.UUID;
     @JsonSubTypes.Type(value = TextBlockResponse.class, name = "TEXT"),
     @JsonSubTypes.Type(value = CodeBlockResponse.class, name = "CODE"),
     @JsonSubTypes.Type(value = KeyWordBlockResponse.class, name = "KEY_WORD"),
-    @JsonSubTypes.Type(value = ImageBlockResponse.class, name = "IMAGE")
+    @JsonSubTypes.Type(value = ImageBlockResponse.class, name = "IMAGE"),
+    @JsonSubTypes.Type(value = QuizBlockResponse.class, name = "QUIZ")
 })
 @Schema(
     oneOf = {
@@ -30,7 +31,8 @@ import java.util.UUID;
         TextBlockResponse.class,
         CodeBlockResponse.class,
         KeyWordBlockResponse.class,
-        ImageBlockResponse.class
+        ImageBlockResponse.class,
+        QuizBlockResponse.class
     },
     discriminatorProperty = "type",
     discriminatorMapping = {
@@ -38,7 +40,8 @@ import java.util.UUID;
         @DiscriminatorMapping(value = "TEXT", schema = TextBlockResponse.class),
         @DiscriminatorMapping(value = "CODE", schema = CodeBlockResponse.class),
         @DiscriminatorMapping(value = "KEY_WORD", schema = KeyWordBlockResponse.class),
-        @DiscriminatorMapping(value = "IMAGE", schema = ImageBlockResponse.class)
+        @DiscriminatorMapping(value = "IMAGE", schema = ImageBlockResponse.class),
+        @DiscriminatorMapping(value = "QUIZ", schema = QuizBlockResponse.class)
     }
 )
 public abstract class BlockResponse {

@@ -200,11 +200,11 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 
 #### Current Scope and Limitations
 
-The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons and the editor exist, with heading, text, code, key word and image blocks; quizzes come next. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
+The first release covers the admin login, courses, modules, lessons, the block editor, articles and lesson quizzes. Lessons and the editor exist, with heading, text, code, key word, image and quiz blocks. Courses, articles and the learning features don't exist yet. Chapter 6.3 lists the main known issues.
 
 #### Development Direction
 
-The next stage is the rest of the learning blocks (milestone 6): images and quizzes, then the home page, and after them courses and modules. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+With the learning blocks finished (milestone 6), the next stage is the home page, then courses and modules, then articles. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -409,9 +409,9 @@ Containers have rounded corners (16 pixels), a thin border and very light shadow
 | Select field and text area (built) | A choice from a list, and several lines of text, linked the same way as the text field | Lesson form, block editor, Learn page |
 | Confirm dialog (built) | Asks before anything that takes content away, with Cancel first | Unpublish, Archive, deleting sections and blocks |
 | Fold below wide (built) | A box that folds up below 1,280 pixels and opens by itself beside the content above that | "On this page" and "Vocabulary" on lesson pages |
-| Content blocks (built) | Display headings, text, code and images, one component a block type | Lesson pages and the admin preview |
+| Content blocks (built) | Display headings, text, code, images and quizzes, one component a block type | Lesson pages and the admin preview |
 | Vocabulary list (built) | Opens a word's definition in an overlay | Lessons |
-| Quiz | Asks a question and explains the answer | Lessons |
+| Quiz (built) | Asks a question, says at once whether the answer is right, and explains it | Lessons |
 | Block editor (built) | Adds, edits and reorders blocks, and uploads images | Admin |
 | Live outline (built) | Shows the page's headings and jumps to them | Admin |
 
@@ -943,15 +943,16 @@ Courses give learners the order they are missing, and lessons are what they read
 
 ## 5C. Block Editor
 
-The editor lets the author build a page from pieces instead of writing code. Milestone 5 built it for lessons, with heading, text and code blocks, together with the reader that shows them. Milestone 6 adds the learning blocks: key words, then images, then quizzes.
+The editor lets the author build a page from pieces instead of writing code. Milestone 5 built it for lessons, with heading, text and code blocks, together with the reader that shows them. Milestone 6 added the learning blocks: key words, then images, then quizzes.
 
 ### 5C.1. Data Model / Business Rules
 
 - Lessons and articles use the same editor and the same blocks.
 - A page contains ordered sections, and sections contain ordered blocks.
-- Block types: heading, text and code (milestone 5), key words and images (milestone 6) are built. Quizzes follow in milestone 6, before launch; flashcards come after it.
+- Block types: heading, text and code (milestone 5), key words, images and quizzes (milestone 6) are built. Flashcards come after launch.
 - A key word has a term (up to 80 characters) and a plain-text definition (up to 500). It is published only when both are filled in, and readers never see it in the lesson text.
 - An image is uploaded through the API to Cloudinary (ADR-0007): PNG, JPEG or WebP, recognised by its first bytes and never by its name, at most 4 MB, and at most 30 uploads an hour. Cloudinary keeps a processed copy at most 2400 px across, which removes photo details such as GPS location; without that step the stored original kept them. An image block needs its picture and a description for screen readers to be published; the caption is optional.
+- A quiz holds 1 to 5 multiple-choice questions, each with 2 to 4 answers, exactly one of them correct, and an explanation of why (ADR-0019). Every question and answer keeps its own ID while it stays in the quiz, so later features, such as a learner saving a question, can point to it. Module tests will have their own questions. The published copy includes the correct answers, because the page checks them without asking the server; quizzes are for practice and never count for anything.
 - An image is deleted from Cloudinary only when neither the draft nor the published copy uses it, so a picture swapped in a published lesson stays until "Publish changes", and unpublishing keeps every picture the draft still shows. Changes name the images they let go, which are checked once the change is saved; a nightly clean-up retries failures and removes uploads that never reached a block.
 - Adding a block type must not change existing ones. Each type has its own table, its own request and response shape chosen by a `type` field (ADR-0017), and its own small handler class; the editor code never lists the types.
 - A page has three heading levels: its title, section titles and headings inside sections.
@@ -978,11 +979,6 @@ flowchart LR
 
 If the shape of a block changes later, a database migration converts the saved copies. They are never rebuilt from the block tables, because those hold the drafts.
 
-**Planned for the rest of milestone 6:**
-
-- An image needs a description for screen readers before the page can be published.
-- Quizzes are multiple choice and appear inside the lesson, with instant feedback and an explanation. No account is needed, and no score is saved yet.
-
 ### 5C.2. Expected Behavior
 
 1. Open a lesson and add a section.
@@ -991,7 +987,7 @@ If the shape of a block changes later, a database migration converts the saved c
 4. Preview the saved draft. A checklist shows anything missing.
 5. Publish, which replaces the version readers see.
 
-**Edge cases handled:** leaving with unsaved changes (the browser asks first), a failed save (the text is kept, with Try again), empty blocks (refused when publishing, by name), unsafe links and HTML typed into text (shown as plain text), and a page that is out of date (a save that would lose a block is refused with "reload"). Image size and type come with image blocks in milestone 6.
+**Edge cases handled:** leaving with unsaved changes (the browser asks first), a failed save (the text is kept, with Try again), empty blocks (refused when publishing, by name), unsafe links and HTML typed into text (shown as plain text), and a page that is out of date (a save that would lose a block is refused with "reload"). A quiz edit naming a question the quiz doesn't have is refused the same way.
 
 ### 5C.3. Editor Screen
 
@@ -1000,6 +996,7 @@ The editor sits in the lesson form, below the lesson's details, and follows `blo
 - **Saving as you go:** typing is saved after a short pause or when leaving the field; adding, deleting and moving are saved at once. Saves go one at a time, in order, and a status line says "Saving…", "All changes saved" or what went wrong. Publish waits for any unsaved typing first.
 - **Moving blocks:** each block has a grip at the top right of its bar, on the right so a finger on a tablet does not cover the block. Dragging fades the block, shows a copy under the finger and a terracotta line where it will land, and scrolls the page near its edges. ↑ and ↓ move a block one place and cross into the next section at an edge. A move saves the whole lesson's layout in one request, so a block can never be lost between two sections.
 - **Beside the editor:** the "Ready to publish?" list checks the content with the same rules the API uses, and the outline lists each section and its headings; choosing one puts the cursor in it. From tablet width, this column stays in view and scrolls on its own.
+- **Quizzes:** each question has its text, 2 to 4 answers with a round button for the correct one, and "Why is it correct?". Adding or removing a question or answer saves at once, so the API can give it an ID, and anything typed meanwhile is kept. On a phone, each answer's Remove button moves below it, so the answer keeps its width.
 - **Preview:** saves everything, then shows the draft drawn by the same component as the public page, with any gaps named ("Untitled section 2").
 - **Only the owner edits:** the editor is used by mouse and touch, without a keyboard drag mode or spoken move announcements (ADR-0018). Its controls are still named, 44 px buttons, and its pages pass the same automated accessibility checks as the rest of the site.
 
@@ -1010,6 +1007,7 @@ The editor sits in the lesson form, below the lesson's details, and follows `blo
 - The page shows the summary first, then "On this page" (beside the lesson on wide screens; above it, folded up, below 1280 px, so the lesson starts near the top), then the sections. Code scrolls sideways inside its own box and has a Copy code button whose result is announced.
 - Key words are listed under "Vocabulary" in lesson order: in a column to the right of the lesson on wide screens, and folded up between "On this page" and the lesson on smaller ones. Choosing a word opens its definition in the browser's own modal dialog, which Escape, Close or a click outside closes, with focus back on the word. A lesson with no key words has no list.
 - Images show with their description as the text screen readers read, and their caption below. Their width and height keep their space while they load, and Cloudinary sends each screen its own size: a phone gets a copy about 640 px wide.
+- A quiz sits in a sea glass box, "Check what you learned". Each question is a group of answer buttons. A wrong pick is marked "✗ Not this one" with a dashed edge and the line below says "Not quite. Try another answer."; the right one is marked "✓ Correct" and the line below gives the explanation. Screen readers hear the result, and right and wrong never rely on color alone. Nothing is saved, and no account is needed.
 
 ### 5C.5. Verification & Testing Scenarios
 
@@ -1023,6 +1021,7 @@ The editor sits in the lesson form, below the lesson's details, and follows `blo
 | The whole editor in a browser | Playwright writes a lesson, moves blocks and sections by arrow and by drag, checks the outline and preview, reloads, publishes and reads it as a visitor, at four screen sizes | Passed, with axe checks along the way |
 | Images | API tests for the upload checks (a fake PNG, too large, empty, the hourly limit, a failed save that deletes the stored file), an image from another lesson, the publish checks, and when an image is deleted or kept, with the real save in between; a browser test refuses a fake PNG, a GIF and a file over 4 MB; one upload, publish and deletion checked by hand against Cloudinary | Passed; the file was gone from Cloudinary after "Publish changes" |
 | Key words | API tests for the term limit, the definition limit, a trimmed term and each missing part when publishing; a browser test adds one, checks it is left out of the lesson text, opens it from the Vocabulary list and closes it three ways | Passed at four screen sizes, with an axe check while the definition is open |
+| Quizzes | API tests for adding and editing a quiz (IDs kept, questions and answers added and removed), a question or answer from another quiz, the same question twice, deleting a quiz, every length and count limit, the published copy and each publishing check; a browser test writes one, adds and removes answers and questions, then answers it as a visitor, wrong first | Passed at four screen sizes, with axe checks in the editor and on the lesson page; removing the "Not this one" words fails the test |
 | Touch dragging on a real tablet | A throwaway trial page, then the editor itself, on my Android tablet | Works; the trial showed the browser's drag picture jumping sideways, so the editor draws its own |
 
 ---
@@ -1050,12 +1049,12 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts and lessons |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), an image block's file checks, a published lesson's page with its sections, copy button and vocabulary list, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), an image block's file checks, writing a quiz, a published lesson's page with its sections, copy button, vocabulary list and quiz, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
 | Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
 | Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin pages once signed in and a published lesson's page | Written (16 tests, plus checks inside the sign-in and lesson tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 488 automated tests as of 2026-12-29: 392 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 95% and 87% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 501 automated tests as of 2026-12-30: 405 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 96% and 89% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -1105,6 +1104,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | [One shared list of topics](../decisions/0016-shared-topics.md) | A separate list for each kind of content, or topics as text on each row | "Java" means the same thing everywhere, so one filter finds lessons, courses and articles | One more table, and a join table for each kind of content |
 | [A `type` field chooses the shape of a block's JSON](../decisions/0017-typed-block-bodies.md) | Separate endpoints for each block type, or one body with every field optional | One set of endpoints serves every block type, each type checks its own fields, and the website knows exactly which fields each type has | Jackson's subtype annotations to learn, and a line added to the subtype list for each new type |
 | [Pragmatic drag and drop for reordering blocks](../decisions/0018-drag-and-drop-library.md) | dnd-kit, @hello-pangea/dnd or React Aria | Small, maintained, and leaves the approved look to us; tried on my own Android tablet before choosing | Android centres the browser's drag picture under the finger, so the editor draws its own; there is no keyboard drag mode, since I am the only admin, with ↑ and ↓ buttons as the backup |
+| [Quiz questions belong to their quiz block](../decisions/0019-quiz-questions-belong-to-their-block.md) | A separate question bank that lessons and tests share | Works like every other block type, with one form and stable IDs for each question; tests will have their own questions, so the bank's sharing isn't needed | A question wanted in two lessons is typed twice, and the answers can be read from the page, so quizzes are only for practice |
 | Public pages keep published answers for 5 minutes | Asking the API on every visit, or the API telling the website to refresh when something is published | Pages stay quick and keep working while the free API sleeps, and the API never has to call the website | An unpublished lesson can stay visible for up to 5 minutes |
 
 ### 7.2. Challenges Encountered & Solutions
@@ -1219,7 +1219,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 
 ### 9.1. Current Development Stage
 
-- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen, including their sections and blocks: the admin writes them in a block editor, previews and publishes them, and anyone can find and read them. Key words, shown in a vocabulary list beside the lesson, and images, stored in Cloudinary, are the first learning blocks. Quizzes, courses and articles are not built yet.
+- **Core system state:** The account API is built, with known gaps. Lessons are built from database to screen, including their sections and blocks: the admin writes them in a block editor, previews and publishes them, and anyone can find and read them. The learning blocks are built: key words, shown in a vocabulary list beside the lesson; images, stored in Cloudinary; and quizzes, answered inside the lesson. Courses and articles are not built yet.
 - **Foundation:** Roles, migrations, security rules, monitoring and the test setup are ready for content features to build on.
 
 ### 9.2. Current Capabilities & Limitations
@@ -1228,7 +1228,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 |---|---|---|
 | Accounts | Register, log in, delete | No screens; details cannot be changed |
 | Admin | Sign in and out in a browser; write, publish, unpublish, archive and restore lessons; view, disable and enable users through the API | No user management screens; cannot delete users or lessons |
-| Content | Lessons with an area, languages and tools, "In short", and sections of heading, text, code, key word and image blocks, published as a separate copy | No quizzes yet (later in milestone 6); no courses or articles |
+| Content | Lessons with an area, languages and tools, "In short", and sections of heading, text, code, key word, image and quiz blocks, published as a separate copy | No courses or articles yet; quiz answers are not saved |
 | Website | Design system, page shell, home page, admin log in, the admin lesson screens with the block editor and preview, the Learn page and lesson pages | An unpublished lesson stays visible for up to 5 minutes |
 | Security and monitoring | Security headers, logging, error reports, uptime checks, visitor counts | Firewall bot protection only records bots so far; the free API host's hours are almost all used keeping it awake |
 
@@ -1254,7 +1254,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
 | 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
-| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28); key words and images done (milestone 6, 2026-12-29) |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28); learning blocks done (milestone 6, 2026-12-30: key words, images, quizzes) |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
 | 5. Finding the way | Search and learning paths | After launch | Planned |

@@ -14,6 +14,11 @@ import com.abodebase.api.content.dto.LessonRequest;
 import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.PublishedBlock;
 import com.abodebase.api.content.dto.PublishedDocument;
+import com.abodebase.api.content.dto.QuizAnswerRequest;
+import com.abodebase.api.content.dto.QuizBlockRequest;
+import com.abodebase.api.content.dto.QuizBlockResponse;
+import com.abodebase.api.content.dto.QuizQuestionRequest;
+import com.abodebase.api.content.dto.QuizQuestionResponse;
 import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.dto.TextBlockRequest;
 import com.abodebase.api.content.entity.Image;
@@ -154,6 +159,40 @@ class PublishServiceTest {
         );
         String json = copyOf(lessonId).orElseThrow().getContent().replace(" ", "");
         assertThat(json).contains("\"type\":\"KEY_WORD\"");
+    }
+
+    @Test
+    void aQuizIsCopiedWithItsAnswersExplanationsAndIds() {
+        UUID lessonId = readyLesson("publish-quiz", List.of());
+        UUID sectionId = section(lessonId, "A");
+        QuizBlockResponse quiz = (QuizBlockResponse) blockService.addBlock(lessonId, sectionId, quiz(
+            question("What should the database store?", "A stolen hash doesn't reveal the password.",
+                answer("The password", false),
+                answer("A hash of the password", true))
+        ));
+        QuizQuestionResponse question = quiz.getQuestions().get(0);
+
+        publishService.publish(lessonId);
+        flushAndClear();
+
+        PublishedDocument document = documentOf(copyOf(lessonId).orElseThrow());
+        assertThat(document.sections().get(0).blocks()).containsExactly(
+            new PublishedBlock.Quiz(quiz.getId(), List.of(new PublishedBlock.QuizQuestion(
+                question.getId(),
+                "What should the database store?",
+                "A stolen hash doesn't reveal the password.",
+                List.of(
+                    new PublishedBlock.QuizAnswer(question.getAnswers().get(0).getId(), "The password", false),
+                    new PublishedBlock.QuizAnswer(
+                        question.getAnswers().get(1).getId(),
+                        "A hash of the password",
+                        true
+                    )
+                )
+            )))
+        );
+        String json = copyOf(lessonId).orElseThrow().getContent().replace(" ", "");
+        assertThat(json).contains("\"type\":\"QUIZ\"").doesNotContain("displayOrder");
     }
 
     @Test
@@ -303,6 +342,36 @@ class PublishServiceTest {
             lessonId,
             "Fix 3 things before publishing: section 1 has an empty key word; "
                 + "section 1 has a key word with no term; section 1 has a key word with no definition."
+        );
+    }
+
+    @Test
+    void publishingNamesWhatAQuizIsMissing() {
+        UUID lessonId = readyLesson("publish-quiz-problems", List.of());
+        UUID sectionId = section(lessonId, "Quizzes");
+        block(lessonId, sectionId, quiz());
+        block(lessonId, sectionId, quiz(question(null, "Why", answer("Yes", true), answer("No", false))));
+        block(lessonId, sectionId, quiz(question("One answer?", "Why", answer("Yes", true))));
+        block(lessonId, sectionId, quiz(question("Blank answer?", "Why", answer("Yes", true), answer(" ", false))));
+        block(lessonId, sectionId, quiz(question("None right?", "Why", answer("Yes", false), answer("No", false))));
+        block(lessonId, sectionId, quiz(question("Both right?", "Why", answer("Yes", true), answer("No", true))));
+        block(lessonId, sectionId, quiz(question("No why?", null, answer("Yes", true), answer("No", false))));
+        // The second question is the one missing something.
+        block(lessonId, sectionId, quiz(
+            question("Fine", "Why", answer("Yes", true), answer("No", false)),
+            question("Later", "Why", answer("Yes", true))
+        ));
+
+        assertNotPublished(
+            lessonId,
+            "Fix 8 things before publishing: section 1 has a quiz with no questions; "
+                + "section 1 has a quiz question with no text; "
+                + "section 1 has a quiz question with fewer than 2 answers; "
+                + "section 1 has a quiz answer with no text; "
+                + "section 1 has a quiz question with no correct answer; "
+                + "section 1 has a quiz question with more than one correct answer; "
+                + "section 1 has a quiz question with no explanation; "
+                + "section 1 has a quiz question with fewer than 2 answers."
         );
     }
 
@@ -495,6 +564,27 @@ class PublishServiceTest {
         KeyWordBlockRequest request = new KeyWordBlockRequest();
         request.setTerm(term);
         request.setDefinition(definition);
+        return request;
+    }
+
+    private BlockRequest quiz(QuizQuestionRequest... questions) {
+        QuizBlockRequest request = new QuizBlockRequest();
+        request.setQuestions(List.of(questions));
+        return request;
+    }
+
+    private QuizQuestionRequest question(String question, String explanation, QuizAnswerRequest... answers) {
+        QuizQuestionRequest request = new QuizQuestionRequest();
+        request.setQuestion(question);
+        request.setExplanation(explanation);
+        request.setAnswers(List.of(answers));
+        return request;
+    }
+
+    private QuizAnswerRequest answer(String answer, boolean correct) {
+        QuizAnswerRequest request = new QuizAnswerRequest();
+        request.setAnswer(answer);
+        request.setCorrect(correct);
         return request;
     }
 

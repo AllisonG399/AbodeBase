@@ -30,6 +30,12 @@ import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/clos
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
 import { isEmptyBlock } from "./content-checks";
 import { ImageField } from "./image-field";
+import {
+  blankQuestion,
+  keepTyping,
+  QuizEditor,
+  quizRequest,
+} from "./quiz-editor";
 import { registerContentSaver } from "./content-saves";
 import { dropPicture, liftPicture, movePicture } from "./drag-picture";
 
@@ -37,6 +43,8 @@ type Section = components["schemas"]["SectionContentResponse"];
 type Block = components["schemas"]["BlockResponse"];
 type BlockType = Block["type"];
 type BlockRequest = components["schemas"]["BlockRequest"];
+type QuizBlock = components["schemas"]["QuizBlockResponse"];
+type QuizRequest = components["schemas"]["QuizBlockRequest"];
 
 /** How long typing pauses before it is saved. */
 const SAVE_AFTER_MS = 800;
@@ -47,6 +55,7 @@ const blockNames: Record<BlockType, string> = {
   CODE: "Code",
   KEY_WORD: "Key word",
   IMAGE: "Image",
+  QUIZ: "Quiz",
 };
 
 const newBlocks: Record<BlockType, BlockRequest> = {
@@ -55,6 +64,7 @@ const newBlocks: Record<BlockType, BlockRequest> = {
   CODE: { type: "CODE", language: "JAVA", code: "" },
   KEY_WORD: { type: "KEY_WORD", term: "", definition: "" },
   IMAGE: { type: "IMAGE" },
+  QUIZ: { type: "QUIZ", questions: [blankQuestion] },
 };
 
 type SaveState =
@@ -89,6 +99,8 @@ function toRequest(block: Block): BlockRequest {
         description: block.description ?? "",
         caption: block.caption ?? "",
       };
+    case "QUIZ":
+      return quizRequest(block);
   }
 }
 
@@ -151,6 +163,9 @@ export function ContentEditor({
   // Every request, one after another, so they reach the API in order.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const failed = useRef(false);
+  // Each edited block's newest copy, read when its save goes. Kept here
+  // because a choice is saved at once, before the page is drawn again.
+  const newest = useRef(new Map<string, Block>());
 
   const run = useCallback((work: () => Promise<void>): Promise<void> => {
     queue.current = queue.current.then(async () => {
@@ -372,6 +387,7 @@ export function ContentEditor({
   }
 
   function editBlock(section: Section, block: Block) {
+    newest.current.set(block.id, block);
     setSections((all) =>
       all.map((s) =>
         s.id === section.id
@@ -383,12 +399,58 @@ export function ContentEditor({
       ),
     );
     later(`block-${block.id}`, async () => {
+      // The block as it is when the save goes, which may have changed since
+      // (a quiz may have gained a question meanwhile).
+      const current = newest.current.get(block.id) ?? block;
       await unwrap(
         api.PUT("/api/admin/lessons/{lessonId}/blocks/{blockId}", {
           params: { path: { lessonId, blockId: block.id } },
-          body: toRequest(block),
+          body: toRequest(current),
         }),
       );
+    });
+  }
+
+  /**
+   * Adds or removes a quiz's question or answer: saved at once, since the
+   * API gives each new one its ID, and waiting typing goes with it. Then the
+   * cursor moves to the field named.
+   */
+  function reshapeQuiz(
+    section: Section,
+    block: QuizBlock,
+    request: QuizRequest,
+    focusAfter: (saved: QuizBlock) => string,
+  ) {
+    const key = `block-${block.id}`;
+    clearTimeout(timers.current.get(key));
+    timers.current.delete(key);
+    waiting.current.delete(key);
+    run(async () => {
+      const saved = (await unwrap(
+        api.PUT("/api/admin/lessons/{lessonId}/blocks/{blockId}", {
+          params: { path: { lessonId, blockId: block.id } },
+          body: request,
+        }),
+      )) as QuizBlock;
+      setSections((all) =>
+        all.map((s) =>
+          s.id === section.id
+            ? {
+                ...s,
+                blocks: s.blocks.map((b) => {
+                  if (b.id !== block.id || b.type !== "QUIZ") {
+                    return b;
+                  }
+                  const merged = keepTyping(b, saved);
+                  newest.current.set(b.id, merged);
+                  return merged;
+                }),
+              }
+            : s,
+        ),
+      );
+      focusNext.current = focusAfter(saved);
     });
   }
 
@@ -511,11 +573,19 @@ export function ContentEditor({
   }
 
   function askToDeleteBlock(section: Section, block: Block) {
-    // A chosen picture is content even before it has a description.
+    // A chosen picture is content even before it has a description, and a
+    // quiz with anything typed in it is content even before it is complete.
     const blank =
       block.type === "IMAGE"
         ? !block.image && !block.description?.trim() && !block.caption?.trim()
-        : isEmptyBlock(block);
+        : block.type === "QUIZ"
+          ? block.questions.every(
+              (q) =>
+                !q.question?.trim() &&
+                !q.explanation?.trim() &&
+                q.answers.every((a) => !a.answer?.trim()),
+            )
+          : isEmptyBlock(block);
     if (blank) {
       deleteBlock(section, block);
     } else {
@@ -561,6 +631,9 @@ export function ContentEditor({
             onAdd={(type) => addBlock(section, type)}
             onEditBlock={(block) => editBlock(section, block)}
             onLeaveBlock={(block) => send(`block-${block.id}`)}
+            onReshapeQuiz={(block, request, focusAfter) =>
+              reshapeQuiz(section, block, request, focusAfter)
+            }
             onDeleteBlock={(block) => askToDeleteBlock(section, block)}
           />
         ))}
@@ -604,6 +677,12 @@ export function ContentEditor({
 }
 
 // ===== Pieces =====
+
+type ReshapeQuiz = (
+  block: QuizBlock,
+  request: QuizRequest,
+  focusAfter: (saved: QuizBlock) => string,
+) => void;
 
 const fieldId = (id: string) => `field-${id}`;
 
@@ -676,6 +755,7 @@ function SectionEditor({
   onAdd,
   onEditBlock,
   onLeaveBlock,
+  onReshapeQuiz,
   onDeleteBlock,
 }: {
   lessonId: string;
@@ -691,6 +771,7 @@ function SectionEditor({
   onAdd: (type: BlockType) => void;
   onEditBlock: (block: Block) => void;
   onLeaveBlock: (block: Block) => void;
+  onReshapeQuiz: ReshapeQuiz;
   onDeleteBlock: (block: Block) => void;
 }) {
   // The section's own space takes drops too, so a block can go into an empty one.
@@ -782,6 +863,7 @@ function SectionEditor({
                   onStep={(direction) => onStep(block, direction)}
                   onEdit={onEditBlock}
                   onLeave={() => onLeaveBlock(block)}
+                  onReshapeQuiz={onReshapeQuiz}
                   onDelete={() => onDeleteBlock(block)}
                 />
               </li>
@@ -817,6 +899,7 @@ function BlockEditor({
   onStep,
   onEdit,
   onLeave,
+  onReshapeQuiz,
   onDelete,
 }: {
   lessonId: string;
@@ -827,6 +910,7 @@ function BlockEditor({
   onStep: (direction: "up" | "down") => void;
   onEdit: (block: Block) => void;
   onLeave: () => void;
+  onReshapeQuiz: ReshapeQuiz;
   onDelete: () => void;
 }) {
   const name = blockNames[block.type];
@@ -1049,6 +1133,20 @@ function BlockEditor({
               }
             />
           </>
+        )}
+        {block.type === "QUIZ" && (
+          <QuizEditor
+            block={block}
+            firstFieldId={fieldId(block.id)}
+            onEdit={onEdit}
+            onChoose={(quiz) => {
+              onEdit(quiz);
+              onLeave();
+            }}
+            onReshape={(request, focusAfter) =>
+              onReshapeQuiz(block, request, focusAfter)
+            }
+          />
         )}
       </div>
     </div>

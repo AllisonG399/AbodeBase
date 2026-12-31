@@ -457,8 +457,8 @@ export interface components {
         BlockLayoutRequest: {
             sections: components["schemas"]["SectionLayoutRequest"][];
         };
-        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"] | components["schemas"]["KeyWordBlockRequest"] | components["schemas"]["ImageBlockRequest"];
-        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"] | components["schemas"]["KeyWordBlockResponse"] | components["schemas"]["ImageBlockResponse"];
+        BlockRequest: components["schemas"]["HeadingBlockRequest"] | components["schemas"]["TextBlockRequest"] | components["schemas"]["CodeBlockRequest"] | components["schemas"]["KeyWordBlockRequest"] | components["schemas"]["ImageBlockRequest"] | components["schemas"]["QuizBlockRequest"];
+        BlockResponse: components["schemas"]["HeadingBlockResponse"] | components["schemas"]["TextBlockResponse"] | components["schemas"]["CodeBlockResponse"] | components["schemas"]["KeyWordBlockResponse"] | components["schemas"]["ImageBlockResponse"] | components["schemas"]["QuizBlockResponse"];
         CodeBlockRequest: {
             code?: string;
             /** @enum {string} */
@@ -657,7 +657,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"] | components["schemas"]["PublishedKeyWordBlock"] | components["schemas"]["PublishedImageBlock"];
+        PublishedBlock: components["schemas"]["PublishedHeadingBlock"] | components["schemas"]["PublishedTextBlock"] | components["schemas"]["PublishedCodeBlock"] | components["schemas"]["PublishedKeyWordBlock"] | components["schemas"]["PublishedImageBlock"] | components["schemas"]["PublishedQuizBlock"];
         PublishedCodeBlock: {
             code: string;
             /** Format: uuid */
@@ -712,6 +712,29 @@ export interface components {
              */
             type: "KEY_WORD";
         };
+        PublishedQuizAnswer: {
+            answer: string;
+            correct: boolean;
+            /** Format: uuid */
+            id: string;
+        };
+        PublishedQuizBlock: {
+            /** Format: uuid */
+            id: string;
+            questions: components["schemas"]["PublishedQuizQuestion"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "QUIZ";
+        };
+        PublishedQuizQuestion: {
+            answers: components["schemas"]["PublishedQuizAnswer"][];
+            explanation: string;
+            /** Format: uuid */
+            id: string;
+            question: string;
+        };
         PublishedSection: {
             blocks: components["schemas"]["PublishedBlock"][];
             /** Format: uuid */
@@ -727,6 +750,52 @@ export interface components {
              * @enum {string}
              */
             type: "TEXT";
+        };
+        QuizAnswerRequest: {
+            answer?: string;
+            correct?: boolean;
+            /** Format: uuid */
+            id?: string;
+        };
+        QuizAnswerResponse: {
+            answer: string | null;
+            correct: boolean;
+            /** Format: uuid */
+            id: string;
+        };
+        QuizBlockRequest: {
+            questions?: components["schemas"]["QuizQuestionRequest"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "QUIZ";
+        };
+        QuizBlockResponse: {
+            /** Format: int32 */
+            displayOrder: number;
+            /** Format: uuid */
+            id: string;
+            questions: components["schemas"]["QuizQuestionResponse"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "QUIZ";
+        };
+        QuizQuestionRequest: {
+            answers?: components["schemas"]["QuizAnswerRequest"][];
+            explanation?: string;
+            /** Format: uuid */
+            id?: string;
+            question?: string;
+        };
+        QuizQuestionResponse: {
+            answers: components["schemas"]["QuizAnswerResponse"][];
+            explanation: string | null;
+            /** Format: uuid */
+            id: string;
+            question: string | null;
         };
         RegisterRequest: {
             /** Format: email */
