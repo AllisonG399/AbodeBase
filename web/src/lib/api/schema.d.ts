@@ -636,8 +636,14 @@ export interface components {
             /** @enum {string} */
             area: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
             content: components["schemas"]["PublishedDocument"];
+            /** Format: int32 */
+            keyWordCount: number;
             /** Format: date-time */
             publishedAt: string;
+            /** Format: int32 */
+            quizCount: number;
+            /** Format: int32 */
+            sectionCount: number;
             slug: string;
             summary: string;
             title: string;
@@ -648,8 +654,14 @@ export interface components {
         PublicLessonResponse: {
             /** @enum {string} */
             area: "FRONT_END" | "BACK_END" | "DATABASES" | "MOBILE" | "SOFTWARE_ENGINEERING" | "SECURITY" | "DEVOPS_TOOLS";
+            /** Format: int32 */
+            keyWordCount: number;
             /** Format: date-time */
             publishedAt: string;
+            /** Format: int32 */
+            quizCount: number;
+            /** Format: int32 */
+            sectionCount: number;
             slug: string;
             summary: string;
             title: string;

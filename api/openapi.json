@@ -1529,9 +1529,21 @@
           "content" : {
             "$ref" : "#/components/schemas/PublishedDocument"
           },
+          "keyWordCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "publishedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "quizCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sectionCount" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "slug" : {
             "type" : "string"
@@ -1553,7 +1565,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "area", "content", "publishedAt", "slug", "summary", "title", "topics", "updatedAt" ]
+        "required" : [ "area", "content", "keyWordCount", "publishedAt", "quizCount", "sectionCount", "slug", "summary", "title", "topics", "updatedAt" ]
       },
       "PublicLessonResponse" : {
         "type" : "object",
@@ -1562,9 +1574,21 @@
             "type" : "string",
             "enum" : [ "FRONT_END", "BACK_END", "DATABASES", "MOBILE", "SOFTWARE_ENGINEERING", "SECURITY", "DEVOPS_TOOLS" ]
           },
+          "keyWordCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "publishedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "quizCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sectionCount" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "slug" : {
             "type" : "string"
@@ -1586,7 +1610,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "area", "publishedAt", "slug", "summary", "title", "topics", "updatedAt" ]
+        "required" : [ "area", "keyWordCount", "publishedAt", "quizCount", "sectionCount", "slug", "summary", "title", "topics", "updatedAt" ]
       },
       "PublishedBlock" : {
         "discriminator" : {

@@ -24,7 +24,32 @@ public class PublicLessonDetailResponse extends PublicLessonResponse {
         LocalDateTime updatedAt,
         PublishedDocument content
     ) {
-        super(slug, title, summary, area, topics, publishedAt, updatedAt);
+        this(slug, title, summary, area, topics, publishedAt, updatedAt, content, LessonCounts.of(content));
+    }
+
+    private PublicLessonDetailResponse(
+        String slug,
+        String title,
+        String summary,
+        Area area,
+        List<TopicResponse> topics,
+        LocalDateTime publishedAt,
+        LocalDateTime updatedAt,
+        PublishedDocument content,
+        LessonCounts counts
+    ) {
+        super(
+            slug,
+            title,
+            summary,
+            area,
+            topics,
+            publishedAt,
+            updatedAt,
+            counts.sections(),
+            counts.keyWords(),
+            counts.quizzes()
+        );
         this.content = content;
     }
 

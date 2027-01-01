@@ -5,6 +5,10 @@ import com.abodebase.api.content.dto.Area;
 import com.abodebase.api.content.dto.LessonStatus;
 import com.abodebase.api.content.dto.AdminLessonResponse;
 import com.abodebase.api.content.dto.HeadingBlockRequest;
+import com.abodebase.api.content.dto.KeyWordBlockRequest;
+import com.abodebase.api.content.dto.QuizAnswerRequest;
+import com.abodebase.api.content.dto.QuizBlockRequest;
+import com.abodebase.api.content.dto.QuizQuestionRequest;
 import com.abodebase.api.content.dto.SectionRequest;
 import com.abodebase.api.content.service.BlockService;
 import com.abodebase.api.content.service.LessonService;
@@ -107,8 +111,52 @@ class LessonControllerTest {
             .andExpect(jsonPath("$.items[0].topics[0].name").value("HTTP"))
             .andExpect(jsonPath("$.items[0].topics[0].slug").value("http"))
             .andExpect(jsonPath("$.items[0].publishedAt").isNotEmpty())
+            .andExpect(jsonPath("$.items[0].sectionCount").value(1))
+            .andExpect(jsonPath("$.items[0].keyWordCount").value(0))
+            .andExpect(jsonPath("$.items[0].quizCount").value(0))
             .andExpect(jsonPath("$.items[0].id").doesNotExist())
             .andExpect(jsonPath("$.items[0].status").doesNotExist());
+    }
+
+    // What a lesson holds, for the home page's cards: counted on the list and
+    // the lesson page alike.
+    @Test
+    void theCountsSayWhatALessonHolds() throws Exception {
+        UUID id = lessonService.createLesson(request("counted-lesson", "Counted", Area.SECURITY)).getId();
+        UUID words = section(id, "Words");
+        blockService.addBlock(id, words, heading("Salt and pepper"));
+        blockService.addBlock(id, words, keyWord("Salt"));
+        blockService.addBlock(id, words, keyWord("Pepper"));
+        blockService.addBlock(id, section(id, "Check"), quiz());
+        publishService.publish(id);
+
+        mockMvc.perform(get(LESSONS).param("size", "50"))
+            .andExpect(jsonPath("$.items[?(@.slug == 'counted-lesson')].sectionCount").value(hasItem(2)))
+            .andExpect(jsonPath("$.items[?(@.slug == 'counted-lesson')].keyWordCount").value(hasItem(2)))
+            .andExpect(jsonPath("$.items[?(@.slug == 'counted-lesson')].quizCount").value(hasItem(1)));
+        mockMvc.perform(get(LESSONS + "/counted-lesson"))
+            .andExpect(jsonPath("$.sectionCount").value(2))
+            .andExpect(jsonPath("$.keyWordCount").value(2))
+            .andExpect(jsonPath("$.quizCount").value(1));
+    }
+
+    // The counts come from the published copy, so a draft block changes them
+    // only at "Publish changes".
+    @Test
+    void theCountsChangeOnlyWhenPublished() throws Exception {
+        UUID id = published("counts-hidden", "Counts hidden", Area.BACK_END, List.of());
+        UUID sectionId = blockService.getContent(id).getSections().get(0).getId();
+        blockService.addBlock(id, sectionId, keyWord("Draft word"));
+        entityManager.flush();
+
+        mockMvc.perform(get(LESSONS + "/counts-hidden"))
+            .andExpect(jsonPath("$.keyWordCount").value(0));
+
+        publishService.publish(id);
+        entityManager.flush();
+
+        mockMvc.perform(get(LESSONS + "/counts-hidden"))
+            .andExpect(jsonPath("$.keyWordCount").value(1));
     }
 
     // ============================================
@@ -370,6 +418,41 @@ class LessonControllerTest {
         heading.setText("Heading");
         blockService.addBlock(lessonId, sectionId, heading);
         return publishService.publish(lessonId);
+    }
+
+    private UUID section(UUID lessonId, String title) {
+        SectionRequest section = new SectionRequest();
+        section.setTitle(title);
+        return sectionService.addSection(lessonId, section).getId();
+    }
+
+    private HeadingBlockRequest heading(String text) {
+        HeadingBlockRequest heading = new HeadingBlockRequest();
+        heading.setText(text);
+        return heading;
+    }
+
+    private KeyWordBlockRequest keyWord(String term) {
+        KeyWordBlockRequest keyWord = new KeyWordBlockRequest();
+        keyWord.setTerm(term);
+        keyWord.setDefinition("A seasoning.");
+        return keyWord;
+    }
+
+    // A quiz ready to publish: one question, two answers, the second correct.
+    private QuizBlockRequest quiz() {
+        QuizAnswerRequest wrong = new QuizAnswerRequest();
+        wrong.setAnswer("Pepper");
+        QuizAnswerRequest right = new QuizAnswerRequest();
+        right.setAnswer("Salt");
+        right.setCorrect(true);
+        QuizQuestionRequest question = new QuizQuestionRequest();
+        question.setQuestion("Which is added before hashing?");
+        question.setExplanation("Salt is random data added to a password.");
+        question.setAnswers(List.of(wrong, right));
+        QuizBlockRequest quiz = new QuizBlockRequest();
+        quiz.setQuestions(List.of(question));
+        return quiz;
     }
 
     private String updatedAtOf(String slug) throws Exception {

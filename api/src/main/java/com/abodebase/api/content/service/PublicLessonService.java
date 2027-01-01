@@ -6,6 +6,7 @@ import com.abodebase.api.content.dto.LessonSort;
 import com.abodebase.api.content.dto.PageResponse;
 import com.abodebase.api.content.dto.PublicLessonDetailResponse;
 import com.abodebase.api.content.dto.PublicLessonResponse;
+import com.abodebase.api.content.dto.PublicLessonResponse.LessonCounts;
 import com.abodebase.api.content.dto.PublishedDocument;
 import com.abodebase.api.content.dto.TopicResponse;
 import com.abodebase.api.content.dto.Area;
@@ -118,6 +119,8 @@ public class PublicLessonService {
 
     private PublicLessonResponse toResponse(PublishedLessonRow row) {
         PublishedContent copy = row.copy();
+        // A page is at most 50 lessons, so reading each copy is cheap.
+        LessonCounts counts = LessonCounts.of(readDocument(copy));
 
         return new PublicLessonResponse(
             row.slug(),
@@ -126,7 +129,10 @@ public class PublicLessonService {
             copy.getArea(),
             topicsOf(copy),
             row.firstPublishedAt(),
-            copy.getPublishedAt()
+            copy.getPublishedAt(),
+            counts.sections(),
+            counts.keyWords(),
+            counts.quizzes()
         );
     }
 

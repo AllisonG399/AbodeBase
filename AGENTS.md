@@ -127,7 +127,7 @@ Mark every response DTO field the API always sends with `@Schema(requiredMode = 
 | `PUT /api/admin/lessons/{id}/blocks/{blockId}` | ADMIN | 200; same body; the `type` must match the block's, else 400 |
 | `DELETE /api/admin/lessons/{id}/blocks/{blockId}` | ADMIN | 204; the blocks after it move up |
 | `PUT /api/admin/lessons/{id}/blocks/order` | ADMIN | 200, the whole new layout (as `/content`); body is `sections`, each `sectionId` with its `blockIds` in order, naming every section and block of the lesson exactly once, else 400. Moves blocks between sections, keeping their IDs; the order of the sections in the body is not used |
-| `GET /api/lessons` | Public | 200; one page of published lessons; optional `area`, `topic` (a topic slug), `sort` (`NEWEST` default, or `TITLE`), `page`, `size` (1-50) |
+| `GET /api/lessons` | Public | 200; one page of published lessons; optional `area`, `topic` (a topic slug), `sort` (`NEWEST` default, or `TITLE`), `page`, `size` (1-50); each lesson (and `GET /api/lessons/{slug}`) also has `sectionCount`, `keyWordCount` and `quizCount`, counted from the published copy |
 | `GET /api/lessons/filters` | Public | 200; the areas and topics that published lessons use |
 | `GET /api/lessons/{slug}` | Public | 200; a published lesson with its `content` (sections, each with blocks by `type`); 400 "Lesson not found." for drafts, archived and unknown slugs |
 | `GET /actuator/health` | Public | 200 |

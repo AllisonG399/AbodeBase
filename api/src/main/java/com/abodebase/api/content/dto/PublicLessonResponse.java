@@ -12,6 +12,7 @@ import java.util.List;
  * and publishedAt (the first publish, for "Newest"). updatedAt is the latest
  * publish, so draft edits never show as an update.
  * Summary and area are always present, because publishing requires them.
+ * The counts say what the lesson holds, for the cards on the home page.
  */
 public class PublicLessonResponse {
 
@@ -36,6 +37,15 @@ public class PublicLessonResponse {
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime updatedAt;
 
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+    private int sectionCount;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+    private int keyWordCount;
+
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+    private int quizCount;
+
     public PublicLessonResponse(
         String slug,
         String title,
@@ -43,7 +53,10 @@ public class PublicLessonResponse {
         Area area,
         List<TopicResponse> topics,
         LocalDateTime publishedAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        int sectionCount,
+        int keyWordCount,
+        int quizCount
     ) {
         this.slug = slug;
         this.title = title;
@@ -52,6 +65,28 @@ public class PublicLessonResponse {
         this.topics = topics;
         this.publishedAt = publishedAt;
         this.updatedAt = updatedAt;
+        this.sectionCount = sectionCount;
+        this.keyWordCount = keyWordCount;
+        this.quizCount = quizCount;
+    }
+
+    /** What a lesson holds, counted from its published copy. */
+    public record LessonCounts(int sections, int keyWords, int quizzes) {
+
+        public static LessonCounts of(PublishedDocument document) {
+            int keyWords = 0;
+            int quizzes = 0;
+            for (PublishedDocument.Section section : document.sections()) {
+                for (PublishedBlock block : section.blocks()) {
+                    if (block instanceof PublishedBlock.KeyWord) {
+                        keyWords++;
+                    } else if (block instanceof PublishedBlock.Quiz) {
+                        quizzes++;
+                    }
+                }
+            }
+            return new LessonCounts(document.sections().size(), keyWords, quizzes);
+        }
     }
 
     // ============================================
@@ -84,5 +119,17 @@ public class PublicLessonResponse {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public int getSectionCount() {
+        return sectionCount;
+    }
+
+    public int getKeyWordCount() {
+        return keyWordCount;
+    }
+
+    public int getQuizCount() {
+        return quizCount;
     }
 }
