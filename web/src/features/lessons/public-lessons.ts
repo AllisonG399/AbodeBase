@@ -47,6 +47,19 @@ export async function listPublishedLessons({
   return data;
 }
 
+/** The newest published lessons, for the home page. */
+export async function listNewestLessons(count: number) {
+  const { data, response } = await publicApi().GET("/api/lessons", {
+    params: { query: { sort: "NEWEST", page: 0, size: count } },
+  });
+
+  if (!response.ok || !data) {
+    throw new Error(`Loading lessons failed with status ${response.status}.`);
+  }
+
+  return data.items;
+}
+
 /** The areas and languages and tools that published lessons use. */
 export async function getLessonFilters() {
   const { data, response } = await publicApi().GET("/api/lessons/filters");
