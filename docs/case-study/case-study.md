@@ -180,7 +180,7 @@ AbodeBase is in development. The account API is largely built, and lessons are t
 
 **Current capabilities (website)**
 
-- A home page that points to the lessons, a header, footer and skip link, with friendly error and not-found pages
+- A home page that says what AbodeBase is and shows the newest lessons, each with what it holds (sections, key words, quizzes), and the subjects to browse; a header, footer and skip link, with friendly error and not-found pages
 - Shared components for buttons, fields, containers, tags, and loading, empty and error states
 - Layouts checked automatically for accessibility at phone, tablet, laptop and desktop sizes
 - The admin log in page, a protected admin area that only the admin can open, and logging out
@@ -204,7 +204,7 @@ The first release covers the admin login, courses, modules, lessons, the block e
 
 #### Development Direction
 
-With the learning blocks finished (milestone 6), the next stage is the home page, then courses and modules, then articles. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
+With the learning blocks and the home page finished, the next stage is courses and modules (milestone 7), then articles. The long-term aim is a platform that guides learners along complete paths and remembers their progress. The remaining chapters cover the design, architecture, features and decisions behind it.
 
 ---
 
@@ -1049,12 +1049,12 @@ Rules and permissions are tested automatically, because they are easy to break u
 | Architecture tests | ArchUnit | Controllers never use entities or repositories; each domain keeps its internals private | Written |
 | API contract | springdoc, openapi-typescript | The website's types match the API's document | Checked in CI |
 | Database / integration tests | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.0) | Endpoints, security and stored data | Written for accounts and lessons |
-| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), an image block's file checks, writing a quiz, a published lesson's page with its sections, copy button, vocabulary list and quiz, and the header's Menu, at four screen sizes; plus the Markdown rules | Written (64 tests) |
+| UI tests | Playwright | Page title, one heading and main area, the skip link, no sideways scrolling, the not-found page, the log in form's errors and password button, signing in and out as the admin, the admin lesson screens from a new lesson to finding it archived, the block editor (writing, moving by arrow and by drag, outline, checks, preview), an image block's file checks, writing a quiz, a published lesson's page with its sections, copy button, vocabulary list and quiz, and the header's Menu, and the home page reaching a new lesson, at four screen sizes; plus the Markdown rules | Written (68 tests) |
 | Security tests | MockMvc, Playwright, log capture | Security headers on the API and the website, the content security policy blocking nothing on our own pages, unknown paths refused, request IDs, no secrets in logs, and nothing personal in error reports | Written |
 | Accessibility tests | axe in Playwright | WCAG 2.2 A and AA on every page, at four screen sizes, including the admin pages once signed in and a published lesson's page | Written (16 tests, plus checks inside the sign-in and lesson tests) |
 | Manual / user testing | Short sessions with learners | Navigation and clarity | Planned |
 
-There are 501 automated tests as of 2026-12-30: 405 for the API and 96 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 96% and 89% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
+There are 507 automated tests as of 2026-12-31: 407 for the API and 100 in the browser. GitHub Actions runs them on every pull request, together with a coverage minimum for the API (90% of lines and 80% of branches, from 96% and 89% measured) and formatting, lint and build checks. The browser tests run against the production build, as the hosted site serves it. Each run starts a fresh MySQL 8.0 database in Docker with Testcontainers and throws it away afterwards, so tests that delete accounts can never touch real data. For the browser tests, CI also starts a throwaway MySQL and the real API, so the sign-in test goes through the same path as a visitor. MySQL 8.0 was chosen because TiDB, the hosted database, behaves like it.
 
 ### 6.2. User Testing & Stakeholder Feedback
 
@@ -1262,7 +1262,7 @@ The complete list is kept in [AGENTS.md](../../AGENTS.md).
 | Phase | Deliverables | Target date | Status |
 |---|---|---|---|
 | 1. Foundation | Safe login, design basics, admin login, security baseline | December 2026 | Done (2026-12-25) |
-| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28); learning blocks done (milestone 6, 2026-12-30: key words, images, quizzes) |
+| 2. Content | Courses, lessons, block editor, articles, key words, images, lesson quizzes | **TODO** | In progress: lessons done (milestone 4, 2026-12-27); lesson editor and reader done (milestone 5, 2026-12-28); learning blocks done (milestone 6, 2026-12-30: key words, images, quizzes); home page done (2026-12-31) |
 | 3. First release | Security fixes, hosting, backups | **TODO** | Planned |
 | 4. Study tools and accounts | Flashcards, learner accounts, highlight to flashcard, progress | After launch | Planned |
 | 5. Finding the way | Search and learning paths | After launch | Planned |

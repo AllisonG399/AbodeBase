@@ -8,7 +8,7 @@
 
 AbodeBase is a technology learning platform for college students and anyone learning tech. It is being built to show people where to start, what comes next and how to make it stick, with short lessons in a clear order and study tools that work for code.
 
-> **Status: in development.** The account API is built, and lessons are the first content: the admin writes their sections, headings, text and code in a block editor, previews and publishes them, and anyone can find them on the Learn page and read them on their own page, with a lesson's key words in a vocabulary list beside it, its pictures, stored in Cloudinary, and short quizzes that answer at once. The home page comes next, then courses. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
+> **Status: in development.** The account API is built, and lessons are the first content: the admin writes their sections, headings, text and code in a block editor, previews and publishes them, and anyone can find them on the Learn page and read them on their own page, with a lesson's key words in a vocabulary list beside it, its pictures, stored in Cloudinary, and short quizzes that answer at once. The home page says what AbodeBase is and shows the newest lessons. Courses come next. Security headers, logging, error monitoring and uptime checks are in place, and a trial copy runs on free hosting.
 
 ## Why
 
@@ -44,6 +44,7 @@ Learning technology often means using one site for explanations, another for str
 - The admin's lesson library (status filter, title search) and lesson form, with a "Ready to publish?" checklist
 - A block editor in the lesson form: changes save as they are made, blocks move by dragging (mouse or touch) or with arrow buttons, a live outline sits beside it, and a preview shows the saved draft as readers will see it
 - The Learn page at `/lessons`, with area, language and sort choices, and a page for each published lesson with its sections, an outline and code examples with a copy button, a vocabulary list whose words open their definitions, pictures sized for each screen, and quizzes that say at once whether an answer is right and why; lesson text is a small Markdown subset drawn safely, never as raw HTML
+- A home page that says what AbodeBase is, with the newest lessons (and what each holds) and the subjects to browse, loading even while the free API wakes
 - The site's main links in the header, behind a Menu button on smaller screens
 
 **Built: security and monitoring**
